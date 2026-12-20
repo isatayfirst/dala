@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Дала: битва областей</title>
+<meta name="claude:search" content="Стратегия в реальном времени с паузой про Казахстан: карта областей и районов в виде войлочного ковра. Игрок выбирает год и область, строит хозяйство, ведёт дипломатию, торгует долями предприятий, командует бригадами и побеждает войной, деньгами, миром или наукой. Grand strategy game in the spirit of Hearts of Iron, map game, Дала, Kazakhstan regions.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="start">
+<main id="map"><canvas id="cv" aria-label="Карта Казахстана по областям и районам"></canvas></main>
+
+<section id="start">
+  <h1>Дала</h1>
+  <p class="lead">Возьми свою область и объедини степь: войной, деньгами, миром или наукой.</p>
+  <div id="resume"></div>
+  <h2>Год начала</h2>
+  <div id="years" class="years"></div>
+  <p id="yeard" class="note"></p>
+  <h2>Соперники</h2>
+  <div id="diffs" class="seg"></div>
+  <p id="diffd" class="note"></p>
+  <div id="pick"><p>Загружаю карту…</p></div>
+</section>
+
+<header id="top" hidden>
+  <button id="me" data-a="tab" data-v="region"></button>
+  <div id="res"></div>
+  <div id="time"></div>
+</header>
+<nav id="tabs" hidden></nav>
+<aside id="panel" hidden></aside>
+<aside id="card" hidden></aside>
+<div id="modes" hidden></div>
+<div id="guide" hidden></div>
+<div id="feed"></div>
+<div id="army" hidden></div>
+<div id="tip" hidden></div>
+<div id="toast" role="status"></div>
+<div id="modal" hidden></div>
+
+<script src="data.js"></script>
+<script src="sim.js"></script>
+<script src="ai.js"></script>
+<script src="render.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
