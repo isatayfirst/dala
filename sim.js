@@ -262,7 +262,7 @@ const Sim = (() => {
       let t = d.o === d.c ? clamp(45 + R.happy * .6 + gm(R, 'loy') * 12, 0, 100) : clamp(R.happy * .75 + gm(R, 'loy') * 25, 0, 92);
       t = clamp(t + ((d.k || NOK).loy || 0) - Math.max(0, (d.g || 0) - 35) * .4, 0, 100);
       d.loy += clamp(t - d.loy, -1, 1) * (t > d.loy ? .055 * (1 + gm(R, 'loy')) : .05);
-      if (d.o !== d.c && d.loy > 80) d.c = d.o; // стал своим
+      if (d.o !== d.c && d.loy > 80 && S.day - (d.sn || 0) > 3650) d.c = d.o; // стал своим
     }
   }
   function doneFocus(S, id, F) {
@@ -714,18 +714,18 @@ const Sim = (() => {
   const steps = (S, d) => (S.d[d].st || {}).done || [];
   const life = (S, d) => { const x = S.d[d], n = needs(S, d), R = S.r[x.o], enR = R.f.enR === undefined ? 1 : R.f.enR; return clamp(.7 * (n.home * 27 + n.water * 25 + n.road * 18 + n.work * 20 + enR * 10) + .3 * Math.min(100, R.happy * 1.25) + steps(S, d).length * 4, 0, 100); };
   // чего люди ждут: с годами больше, а в слишком большой области до районов труднее дотянуться
-  const expect = (S, o) => 46 + Math.min(12, S.day / 365 * .3) + clamp(((S.r[o].f.n || 0) - 25) * .25, 0, 10);
+  const expect = (S, o) => 50 + Math.min(14, S.day / 365 * .35) + clamp(((S.r[o].f.n || 0) - 20) * .4, 0, 24);
   const dev = (S, d) => used(S, d) + steps(S, d).length;
   function strong(S, d) { const x = S.d[d], ds = own(S, x.o); if (d === S.r[x.o].cap || x.aut || x.pop < 60 || ds.length < 4) return false; const v = dev(S, d); return v >= 8 && v >= 2 * (ds.reduce((a, q) => a + dev(S, q), 0) - v) / (ds.length - 1); }
   function mood(S, d) { // сколько недовольства прибавится за год и почему
     const x = S.d[d], C = DATA.chars[charOf(S, d)], L = life(S, d), th = expect(S, x.o), alien = x.o !== x.c;
     let v = 0, why = '';
-    if (L < th) { v = FAST * Math.min(1, (th - L) / 22) * C.q * (x.aut ? .5 : 1) * (S.day - (x.at === undefined ? -9999 : x.at) < 1095 ? .5 : 1); why = 'poor'; } else v = -3 - Math.min(9, (L - th) * .6);
-    if (alien) { v += 3.5 * C.q; why = why || (v > 0 ? 'alien' : ''); }
+    if (L < th) { v = FAST * Math.min(1, (th - L) / 16) * C.q * (x.aut ? .5 : 1) * (S.day - (x.at === undefined ? -9999 : x.at) < 1095 ? .5 : 1); why = 'poor'; } else v = -3 - Math.min(9, (L - th) * .6);
+    if (alien) { v += 5 * C.q; why = why || (v > 0 ? 'alien' : ''); }
     if (v <= 0 && strong(S, d)) { v = 6 * C.s * clamp((95 - x.loy) / 15, .15, 1); why = 'strong'; }
     return { v: Math.min(v, FAST * C.q), why, life: L, th };
   }
-  const calm = (S, d) => { const x = S.d[d]; x.g = 0; delete x.pr; delete x.lv; delete x.na; delete x.aut; delete x.at; if (x.st) x.st.cur = null; if (S.ask) S.ask = S.ask.filter(a => a.d !== d); }; // новый хозяин начинает с чистого листа
+  const calm = (S, d) => { const x = S.d[d]; x.g = 0; delete x.pr; delete x.lv; delete x.na; delete x.aut; delete x.at; x.sn = S.day; if (x.st) x.st.cur = null; if (S.ask) S.ask = S.ask.filter(a => a.d !== d); }; // новый хозяин начинает с чистого листа
   const ease = (S, d, v) => { const x = S.d[d]; x.g = clamp((x.g || 0) - v, 0, RISE); };
   // чего не хватает сильнее всего и что для этого построить
   function lack(S, d) {
@@ -761,7 +761,7 @@ const Sim = (() => {
   // варианты ответа: [ключ, цена]
   function askOpts(S, a) { const k = evK(S, a.r), big = own(S, a.r).length > 1; return a.k === 'act' ? [...(a.b ? [['promise', 0]] : []), ['pay', Math.round(30 * k)], ['no', 0]] : a.k === 'more' ? [['aut', 0], ['pay', Math.round(45 * k)], ['no', 0]] : [['plan', Math.round(100 * k)], ...(S.d[a.d].aut ? [] : [['aut', 0]]), ...(big ? [['go', 0]] : []), ['no', 0]]; }
   function reply(S, a, i) {
-    const [k, c] = askOpts(S, a)[i], x = S.d[a.d], R = S.r[a.r], nd = D0[a.d].n, C = DATA.chars[charOf(S, a.d)]; if (R.money < c) return no(`Нужно ${c} млрд ₸`);
+    const [k, c] = askOpts(S, a)[i], x = S.d[a.d], R = S.r[a.r], nd = D0[a.d].n, C = DATA.chars[charOf(S, a.d)]; if (c && R.money < c) return no(`Нужно ${c} млрд ₸`);
     S.ask = S.ask.filter(q => q !== a); R.money -= c;
     if (k === 'promise') { x.pr = { b: a.b, n: (x.b[a.b] || 0) + 1, e: S.day + 730 }; ease(S, a.d, 6); return yes(`Обещано за два года: ${DATA.buildings[a.b].n.toLowerCase()}, ${nd}`); }
     if (k === 'pay') { ease(S, a.d, 14 * C.m); x.at = S.day; x.loy = Math.min(100, x.loy + 5); return yes(`${nd}: помощь отправлена`); }
