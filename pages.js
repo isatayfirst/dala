@@ -23,11 +23,11 @@ const Pages = (() => {
   function home() {
     after = null; forget = null;
     const me = Profiles.current(), sv = ui.autosave();
-    const items = [sv && ['resume', 'Продолжить', esc(sv)], ['single', 'Одиночная игра', 'Ты против ИИ'], ['multi', 'Мультиплеер', 'Комнаты и игра с друзьями'], ['profile', 'Профиль', me ? esc(me.name) : 'Не выбран'], ['settings', 'Настройки', 'Звук, подсказки, карта'], ['help', 'Как играть', 'Победа, клавиши, откуда данные']].filter(Boolean);
+    const items = [['resume', 'Продолжить', sv ? esc(sv) : 'Сохранений пока нет', !sv], ['single', 'Одиночная игра', 'Ты против ИИ'], ['multi', 'Мультиплеер', 'Комнаты и игра с друзьями'], ['profile', 'Профиль', me ? esc(me.name) : 'Не выбран'], ['settings', 'Настройки', 'Звук, подсказки, карта'], ['help', 'Как играть', 'Победа, клавиши, откуда данные']];
     show('home', `<h1>Дала</h1><p class="sub">Битва областей</p><div class="orn"></div><p class="lead">Возьми свою область и объедини степь: войной, деньгами, миром или наукой.</p>
-      <nav class="menu">${items.map(([k, t, d], i) => `<button class="mi" data-m="${k}"><kbd>${i + 1}</kbd><b>${t}</b><small>${d}</small></button>`).join('')}</nav>
+      <nav class="menu">${items.map(([k, t, d, off], i) => `<button class="mi" data-m="${k}" ${off ? 'disabled' : ''}><kbd>${i + 1}</kbd><b>${t}</b><small>${d}</small></button>`).join('')}</nav>
       <p class="hint"><span><kbd>↑</kbd> <kbd>↓</kbd> выбрать</span><span><kbd>Enter</kbd> открыть</span><span><kbd>1</kbd>–<kbd>${items.length}</kbd> сразу</span></p>`);
-    $('net').className = 'home'; ui.relayout(); const first = $('net').querySelector('.mi'); if (first && innerWidth > 860) first.focus({ preventScroll: true });
+    $('net').className = 'home'; ui.relayout(); const first = $('net').querySelector('.mi:not([disabled])'); if (first && innerWidth > 860) first.focus({ preventScroll: true });
   }
   function profile(next) {
     if (next !== undefined) after = next;
@@ -41,8 +41,8 @@ const Pages = (() => {
     show('settings', page('Настройки', `<div class="one">${row('snd', 'Звук', 'Домбра на событиях и нажатиях')}${row('guide', 'Первые шаги', 'Подсказка «С чего начать» в игре')}${row('anim', 'Анимация карты', 'Плавные перелёты и мигание боёв')}</div>`));
   }
   function help() {
-    show('help', page('Как играть', `<div class="cols"><section><h3>Как победить</h3><p><b>Войной:</b> объединить страну или набрать три четверти населения.</p><p><b>Деньгами:</b> собрать 42% долей в предприятиях страны и удержать год.</p><p><b>Миром:</b> год жить без войн, в договорах со всеми, с хорошим бытом и природой.</p><p><b>Наукой:</b> изучить всё и закончить проект «Будущее».</p></section>
-      <section><h3>Управление</h3><p>Пробел: пауза. Цифры 1–5: скорость (по сети 1–3). Колесо, щипок, + и −: масштаб. Стрелки: карта. C: моя область. Shift и рамка мышью: выбрать несколько армий. Esc: закрыть или меню.</p><p>Разделы: Q область, B стройка, A армия, F развитие, N наука, D соседи, M рынок, S агенты, V победа, L лента. H: список клавиш в игре.</p><p class="note">В игре по сети паузу ставит любой, скорость меняет хозяин комнаты.</p><h3>Откуда данные</h3><p class="note">Население: переписи 1999, 2009 и 2021 годов, 2026 год с оценкой по части областей. ВРП за 2024 год: Бюро национальной статистики. Акимы по датам: Википедия, декабрь 2026. Границы районов: geoBoundaries, реки и озёра: Natural Earth. Часть больших районов разделена для игры. Войны, решения и всё после 2026 года выдуманы.</p></section></div>`));
+    show('help', page('Как играть', `<div class="cols three"><section><h3>Как победить</h3><p><b>Войной:</b> объединить страну или набрать три четверти населения.</p><p><b>Деньгами:</b> собрать 42% долей в предприятиях страны и удержать год.</p><p><b>Миром:</b> год жить без войн, в договорах со всеми, с хорошим бытом и природой.</p><p><b>Наукой:</b> изучить всё и закончить проект «Будущее».</p></section>
+      <section><h3>Управление</h3><p>Пробел: пауза. Цифры 1–5: скорость (по сети 1–3). Колесо, щипок, + и −: масштаб. Стрелки: карта. C: моя область. Shift и рамка мышью: выбрать несколько армий. Esc: закрыть или меню.</p><p>Разделы: Q область, B стройка, A армия, F развитие, N наука, D соседи, M рынок, S агенты, V победа, L лента. H: список клавиш в игре.</p><p class="note">В игре по сети паузу ставит любой, скорость меняет хозяин комнаты.</p></section><section><h3>Откуда данные</h3><p class="note">Население: переписи 1999, 2009 и 2021 годов, 2026 год с оценкой по части областей. ВРП за 2024 год: Бюро национальной статистики. Акимы по датам: Википедия, декабрь 2026. Границы районов: geoBoundaries, реки и озёра: Natural Earth. Часть больших районов разделена для игры. Войны, решения и всё после 2026 года выдуманы.</p></section></div>`));
   }
 
   document.addEventListener('click', e => {
@@ -64,9 +64,9 @@ const Pages = (() => {
     const net = !$('net').hidden, kind = net ? $('net').className : !$('start').hidden ? 'start' : '';
     const click = b => { if (b) { e.preventDefault(); b.click(); } };
     if (kind === 'home') {
-      const items = [...$('net').querySelectorAll('.mi')], at = items.indexOf(document.activeElement), n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+      const all = [...$('net').querySelectorAll('.mi')], items = all.filter(b => !b.disabled), at = items.indexOf(document.activeElement), n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus(); }
-      else if (n) click(items[n[1] - 1]);
+      else if (n) { if (all[n[1] - 1] && !all[n[1] - 1].disabled) click(all[n[1] - 1]); }
       else if (e.key === 'Enter' && at < 0) click(items[0]);
     } else if (kind === 'page' && e.key === 'Escape' && /^(profile|settings|help)$/.test($('net').dataset.page)) click($('net').querySelector('[data-back]'));
     else if (kind === 'start') {
