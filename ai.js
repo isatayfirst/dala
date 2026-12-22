@@ -23,6 +23,8 @@ const AI = (() => {
   // ---------- хозяйство ----------
   function economy(S, id, h) {
     const R = S.r[id], f = R.f, w = X.enemies(S, id).length, mode = h ? R.adv : 1, res = h ? 60 : w ? 30 : 25;
+    if (!h) finance(S, id, w);
+    if (h && w) army(S, id, h, w, res); // в войну советник сначала собирает войска, потом строит
     for (let k = 0; k < 2 && R.q.length < X.slots(S, id) + 1; k++) {
       const soon = b => R.q.filter(p => p.b === b).length; let b = null;
       if (f.enS + soon('tec') * 6 + soon('green') * 4 < f.enD * 1.04) b = R.tech.energy >= 4 && R.money > 700 ? 'aes' : (R.tech.energy >= 1 && (R.eco < 50 || rnd(S) < .35) ? 'green' : 'tec');
@@ -39,6 +41,12 @@ const AI = (() => {
     army(S, id, h, w, res);
     if (h && R.money > 350 && !w) business(S, id);
   }
+  // займы: в войну или в кассовый разрыв берёт, при запасе возвращает
+  function finance(S, id, w) {
+    const R = S.r[id];
+    if ((R.money < 0 || (w && R.money < 25)) && (R.debt || 0) < X.loanLimit(S, id) * .6) X.cmd(S, id, { t: 'loan', v: 1 });
+    else if (R.debt > 0 && !w && R.money > X.LOAN + 120) X.cmd(S, id, { t: 'loan', v: -1 });
+  }
   function wpick(S, W) { let s = 0; for (const k in W) s += W[k]; let x = rnd(S) * s; for (const k in W) { x -= W[k]; if (x <= 0) return k; } return 'fact'; }
   function site(S, id, b) {
     const R = S.r[id]; let best = null, bs = -1e9;
@@ -50,9 +58,11 @@ const AI = (() => {
     return best;
   }
   function army(S, id, h, w, res) {
-    const R = S.r[id]; if (h && R.adv !== 4 && !w) return; if (h && R.adv && R.adv !== 4) return;
+    const R = S.r[id]; if (h && !R.adv) return;
+    // в мирное время советник (кроме режима «Армия») держит гарнизон и не набирает в убыток
+    const calm = h && !w && R.adv !== 4; if (calm && R.f.net < .3) return;
     const us = X.unitsOf(S, id), n = us.length + R.rq.length, cp = X.cap(S, id), fear = Math.max(0, ...X.neighbours(S, id).filter(b => !X.ally(S, id, b)).map(b => X.strength(S, b) / Math.max(20, X.strength(S, id)) - 1));
-    const want = w ? cp : Math.round(cp * Math.min(1, .42 + R.ai.aggr * .28 + Math.min(.25, fear * .15) + S.diff * .05 + Math.min(.15, S.day / 9000)));
+    const want = w ? cp : calm ? Math.round(cp * .45) : Math.round(cp * Math.min(1, .42 + R.ai.aggr * .28 + Math.min(.25, fear * .15) + S.diff * .05 + Math.min(.15, S.day / 9000)));
     for (let k = 0; k < (w ? 3 : 1) && n + k < want; k++) {
       const c = { inf: 0, art: 0, arm: 0, air: 0 }; us.forEach(u => c[u.t]++); R.rq.forEach(u => c[u.t]++); const t = n + k + 1; let u = 'inf';
       if (R.tech.mil >= 3 && c.air / t < .22 && R.fuel > 40) u = 'air'; else if (R.tech.mil >= 1 && c.arm / t < .2 && R.fuel > 60) u = 'arm'; else if (c.art / t < .24) u = 'art';
