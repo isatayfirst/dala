@@ -22,8 +22,8 @@ html{font-size:16px}
 #top{height:var(--toph);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:3rem 1fr}#me{padding:0 .8rem;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #time{display:flex;align-items:center;padding-right:.2rem}#time button{width:2.6rem;height:2.6rem}#time .sp{display:none}#date{font-size:.75rem;width:6.6rem}
 #res{grid-area:2/1/3/3;display:grid;grid-template-columns:1.35fr repeat(5,minmax(0,1fr));padding:.2rem .3rem .5rem}.rs{position:relative;display:flex;align-items:center;gap:.25rem;padding:0 .2rem}.rs .i{width:1rem;height:1rem;opacity:.8}.rs b{font-size:.84rem}.rs small{font-size:0;margin-left:-.1rem}.rs small.up::before,.rs small.dn::before{content:"▲";font-size:.5rem}.rs small.dn::before{content:"▼"}
-/* разделы: два ряда по пять, видны все сразу */
-#tabs{left:0;right:0;bottom:0;height:calc(var(--nav) + var(--safe));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:.15rem;padding:.3rem .3rem calc(.3rem + var(--safe))}#tabs button{font-size:.75rem;gap:.15rem}#tabs .i{width:1.35rem;height:1.35rem}#tabs em{right:1.2rem}
+/* разделы: два ряда по шесть, видны все сразу */
+#tabs{left:0;right:0;bottom:0;height:calc(var(--nav) + var(--safe));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:.1rem;padding:.3rem .2rem calc(.3rem + var(--safe))}#tabs button{font-size:.7rem;gap:.15rem}#tabs .i{width:1.35rem;height:1.35rem}#tabs em{right:1.2rem}
 /* раздел: лист снизу, над ним остаётся полоса карты */
 #panel{left:0;right:0;top:calc(var(--toph) + 24vh);bottom:calc(var(--nav) + var(--safe));border-radius:1rem 1rem 0 0}#panel>header{flex-wrap:wrap;gap:.2rem .8rem;padding:.5rem .5rem .55rem 1rem}#panel h2{flex:1;font-size:1.05rem;order:1;white-space:normal}#panel>header .x{order:2}#panel dl{order:3;flex:1 0 100%;margin:0;flex-wrap:wrap;gap:.1rem 1.1rem;font-size:.875rem}#panel .of{order:4}
 #panel .bd{flex:1;overflow-y:auto;overscroll-behavior:contain;display:grid;gap:.6rem;align-content:start;padding:.6rem}.bx{padding:.8rem}
@@ -46,13 +46,16 @@ html{font-size:16px}
 .slots{display:grid;gap:.5rem}.sv{grid-template-columns:auto 1fr 1fr;padding:.5rem .6rem}.sv>i{grid-row:1/3}.sv p{grid-column:2/-1;font-size:.875rem}.sv p :is(b,small){display:inline!important}.sv small{margin-left:.5rem}.sv .b{padding:.2rem .5rem;font-size:.8125rem}.saves>h3 span{display:none}.crew{display:grid;gap:.4rem}
 #modal.docked{top:0;padding:0;place-items:end stretch;overflow:hidden}#modal.docked .mo{height:56vh;border-radius:1rem 1rem 0 0}#modal.docked .horn,#modal.docked .mo>header p{display:none}.docked .op{grid-template-columns:1fr 1fr;gap:.4rem}.docked .op button{padding:.5rem .7rem;font-size:.9rem}.docked .bd{gap:.4rem!important;font-size:.92rem!important}.pkok{position:sticky;bottom:-1rem;background:var(--deep);padding:.7rem 0 1rem;margin-bottom:-1rem}
 /* телефон боком: разделы слева, содержимое справа */
+/* карточка своего района: сначала вкладки и действия, сведения ниже */
+#card .dtabs{order:-2;position:sticky;top:-.5rem;z-index:1}#card:has(.dtabs) .facts{order:1}#card .kv b small{display:inline;margin-left:.4rem}#card .kv2{gap:0 .8rem}#card .kv{gap:.4rem}
 @media(orientation:landscape){
+  .op{grid-template-columns:1fr 1fr}#modal:not(.docked) .op button{padding:.5rem .8rem}#modal:not(.docked) .mo .horn{display:none}
   html{font-size:15px}:root{--toph:3.1rem;--nav:0rem}
   .home{background:linear-gradient(270deg,rgba(23,52,59,0) 38%,var(--pan) 52%)}.menu{right:auto;width:46vw;grid-template-columns:1fr 1fr 1fr}.home h1{font-size:3.2rem}.menu .tile{height:28vh}.menu .tile b{font-size:.72rem}
   .ph{height:3rem}.body{grid-template-columns:1fr 1fr}.pnew,.rnew{order:0}.body .ways{grid-column:1/-1;grid-template-columns:1fr 1fr}.body .ways>h3{grid-column:1/-1}.three{grid-template-columns:repeat(3,1fr)}
   #start,#net.lobby{grid-template-rows:3rem minmax(0,1fr)}.sides{grid-row:2;margin-left:44vw}div.go{left:44vw}
   #top{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:1fr}#me{max-width:7rem;font-size:.7rem;padding:0 .5rem}#res{grid-area:1/2;grid-template-columns:repeat(11,minmax(0,1fr));padding:0 0 .3rem}.rs{flex-direction:column;justify-content:center;gap:0}.rs .i{width:.85rem;height:.85rem}.rs b{font-size:.72rem}.rs small{display:none}#time{grid-area:1/3}#time button{width:2.2rem}#date{font-size:.66rem;width:5.8rem}
-  #tabs{top:var(--toph);right:auto;width:6.4rem;height:auto;grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,1fr);padding:.2rem}#tabs button{font-size:.62rem}#tabs .i{width:1.2rem;height:1.2rem}#tabs em{right:.3rem}
+  #tabs{top:var(--toph);right:auto;width:6.4rem;height:auto;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,1fr);padding:.2rem}#tabs button{font-size:.62rem}#tabs .i{width:1.2rem;height:1.2rem}#tabs em{right:.3rem}
   #panel{left:6.4rem;right:auto;width:54vw;top:var(--toph);bottom:0;border-radius:0}#panel dl{display:none}body:has(#panel:not([hidden])) #modes{display:none}#panel>header{flex-wrap:nowrap;padding:.2rem .4rem .2rem 1rem}#panel h2{white-space:nowrap}
   #panel .cards{grid-template-columns:1fr 1fr}#panel[data-tab=sci] .bd,#panel[data-tab=log] .bd{grid-template-columns:1fr 1fr}
   #card{left:auto;right:.4rem;width:21rem;top:calc(var(--toph) + .4rem);bottom:.4rem;max-height:none}#modes{left:auto;top:auto;bottom:.4rem}#modes button{padding:.2rem .5rem}#guide{left:6.9rem;right:auto;bottom:3rem}#feed{left:auto;width:19rem;bottom:3rem}#army{left:6.9rem;bottom:3rem}

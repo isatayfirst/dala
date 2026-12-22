@@ -207,3 +207,15 @@ div.go .b{width:100%;min-height:3.3rem;font:600 1.15rem var(--u)}
 .meter i,.own u,.rb u{transition:width .5s ease-out,left .5s ease-out}.sb u,.bars i{transition:--v .4s ease-out}#date{transition:none}
 html.calm :is(*,*::before,*::after){animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* районы: строка списка, шаги пути и решения в карточке */
+.ds{display:grid;grid-template-columns:2rem minmax(0,1fr) minmax(0,1fr);gap:.15rem .7rem;align-items:center;align-content:center;padding:.35rem .75rem;border-radius:.55rem;background:var(--card);transition:background-color .15s,box-shadow .15s}.ds>.fi{grid-row:1/4;width:2rem;height:2rem;color:var(--gold)}.ds>b{font-weight:600;line-height:1.15;grid-column:2/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds>span{grid-column:2/-1;font-size:.8rem;line-height:1.15;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds:hover{background:var(--card2)}.ds.on{box-shadow:0 0 0 2px var(--felt)}.ds.w1{box-shadow:inset .25rem 0 0 var(--gold)}.ds.w2{box-shadow:inset .25rem 0 0 var(--red)}.ds:is(.w1,.w2)>span{color:var(--bad)}.ds.w1>span{color:var(--gold)}.ds.on:is(.w1,.w2){box-shadow:0 0 0 2px var(--felt)}
+.ds .sb,.two2 .sb{grid-template-columns:auto 1fr 1.6rem;gap:.4rem;font-size:.78rem;color:var(--mut)}.sb.g u{background:linear-gradient(90deg,var(--bad) var(--v),rgba(0,0,0,.32) var(--v))!important}.two2{display:grid;gap:.4rem;padding:.35rem 0}
+.way,.rls{display:grid;gap:.3rem}.way button,.rl1{display:grid;grid-template-columns:1.9rem minmax(0,1fr) auto;gap:0 .6rem;align-items:center;padding:.3rem .6rem;border-radius:.5rem;background:var(--card);line-height:1.2;width:100%}.way i{grid-row:1/3;width:1.7rem;height:1.7rem;color:var(--gold)}.way b,.rl1 b{font-weight:600;font-size:.9rem}.way small,.rl1 small{grid-column:2;font-size:.78rem;color:var(--mut)}.way span{grid-column:3;grid-row:1/3;font-weight:600;white-space:nowrap}
+.way button[data-a]:hover:not(.lock),.rl1:hover:not(:disabled){background:var(--card2);box-shadow:0 0 0 2px var(--gold)}.way .lock{opacity:.55}.way .done{background:none;box-shadow:inset 0 0 0 1px var(--line)}.way .done span{color:var(--good)}.way .cur{box-shadow:0 0 0 2px var(--gold)}
+.way button:is(:nth-child(2),:nth-child(3)){margin-left:.9rem;width:calc(100% - .9rem)}
+.rl1 .i{grid-row:1/3;width:1.6rem;height:1.6rem;color:var(--gold)}.rl1:disabled{opacity:.55}.rls+.note{margin-top:.5rem}.op button:disabled{opacity:.5}.op button span{font-weight:500}
+
+.kv2 .kv{border:0!important}.kv2{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:0 .9rem;border-top:1px solid var(--line)}.kv2+.kv{border-top:1px solid var(--line)}.kv b small{display:block;font-weight:400;font-size:.78rem;color:var(--mut)}.bl .need{box-shadow:inset 0 0 0 .1rem var(--gold)}
+.kv2 .kv{gap:.5rem}.kv2 b{white-space:nowrap}

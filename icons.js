@@ -75,9 +75,11 @@ const FIcons = (() => {
     zht: 'drop train sprout sun gate apple bolt horse', kyz: 'drop wheat rocket flask star cross tree sign'
   };
   I.rocket = f('M24 4c9 7 11 18 7 29H17C13 22 15 11 24 4z') + s('M24 4c9 7 11 18 7 29H17C13 22 15 11 24 4zM17 25l-8 8v8l9-6M31 25l8 8v8l-9-6M21 38l3 6 3-6') + c(24, 18, 4);
+  // области, выросшие из районов: пять шагов по типу района и три общих
+  const TYPE = { people: 'city road dome factory star', farm: 'sprout drop road gears wheat', herd: 'cow drop tent factory horse', water: 'drop fish road factory ship', oil: 'rig yurt road gears flame', coal: 'bolt yurt train factory pylon', metal: 'ore yurt train factory helmet', uran: 'ore cross flask factory atom', space: 'road city cap factory rocket', trade: 'gate yurt shop factory train', nature: 'road tent tree wrench mountain' };
   const BRANCH = { e: 'coin', b: 'crane', n: 'flask', a: 'shield', d: 'dove', s: 'people', own: 'shanyrak' };
-  const key = (region, F) => F.br !== 'own' ? COMMON[F.br].split(' ')[+F.id.slice(1) - 1] : OWN[region].split(' ')[+F.id.slice(1) - 1 + (F.own === 2 ? 5 : 0)];
+  const key = (region, F) => F.br !== 'own' ? COMMON[F.br].split(' ')[+F.id.slice(1) - 1] : (OWN[region] || TYPE[DATA.districts.find(d => 'd' + d.id === region).type] + ' yurt coin shield').split(' ')[+F.id.slice(1) - 1 + (F.own === 2 ? 5 : 0)];
   const svg = k => `<svg class="fi" viewBox="0 0 48 48" aria-hidden="true">${I[k] || I.horns}</svg>`;
-  return { svg, of: (region, F) => svg(key(region, F)), branch: k => svg(BRANCH[k]), key, has: k => !!I[k] };
+  return { svg, of: (region, F) => svg(key(region, F)), branch: k => svg(BRANCH[k]), key, step: (type, n) => svg(TYPE[type].split(' ')[n]), has: k => !!I[k] };
 })();
 if (typeof module !== 'undefined') module.exports = FIcons;
