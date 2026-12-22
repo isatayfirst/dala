@@ -13,16 +13,19 @@
 <main id="map"><canvas id="cv" aria-label="Карта Казахстана по областям и районам"></canvas></main>
 
 <section id="start">
-  <button class="b s back" data-a="home">← Главное меню</button>
-  <h1>Дала</h1>
-  <p class="lead">Одиночная игра: выбери год, соперников и область.</p>
-  <h2>Год начала</h2>
-  <div id="years" class="years"></div>
-  <p id="yeard" class="note"></p>
-  <h2>Соперники</h2>
-  <div id="diffs" class="seg"></div>
-  <p id="diffd" class="note"></p>
-  <div id="pick"><p>Загружаю карту…</p></div>
+  <header class="ph"><button class="back" data-a="home" data-back>← <span>Главное меню</span> <kbd>Esc</kbd></button><h2 class="nt">Одиночная игра</h2></header>
+  <div class="sides">
+    <div class="col left">
+      <h3>Год начала</h3>
+      <div id="years" class="years"></div>
+      <p id="yeard" class="note"></p>
+      <h3>Соперники</h3>
+      <div id="diffs" class="seg"></div>
+      <p id="diffd" class="note"></p>
+    </div>
+    <div class="col right"><div id="pick"><p>Загружаю карту…</p></div></div>
+  </div>
+  <footer class="keys"><span><kbd>←</kbd><kbd>→</kbd> год</span><span><kbd>1</kbd>–<kbd>4</kbd> соперники</span><span><kbd>Enter</kbd> играть</span><span><kbd>Esc</kbd> меню</span><span class="mut">Область можно выбрать нажатием на карту</span></footer>
 </section>
 
 <section id="net" hidden></section>

@@ -13,22 +13,23 @@ const Net = (() => {
   }
 
   // ---------- экраны ----------
-  function show(name, html, full) { if (name !== 'rooms' && name !== 'lobby') stop(); screen = name; const e = $('net'), same = e.dataset.page === name; e.className = full ? 'full' : 'side'; e.dataset.page = name; if (same) ui.morph(e, html); else { e.innerHTML = html; e.scrollTop = 0; } }
+  function show(name, html) { if (name !== 'rooms' && name !== 'lobby') stop(); screen = name; const e = $('net'), same = e.dataset.page === name; e.className = name === 'lobby' ? 'lobby' : 'page'; e.dataset.page = name; if (same) ui.morph(e, html); else { e.innerHTML = html; ui.relayout(); } }
   function stop() { gen++; clearTimeout(timer); }
-  const head = (title, back, label) => `<header class="ph"><button class="b" data-n="${back}">← ${label}</button><h2 class="nt">${title}</h2></header>`;
+  const head = (title, back, label, aside) => `<header class="ph"><button class="back" data-n="${back}" data-back>← <span>${label}</span> <kbd>Esc</kbd></button><h2 class="nt">${title}</h2>${aside ? `<div class="aside">${aside}</div>` : ''}</header>`;
+  const keys = l => `<footer class="keys">${l.map(([k, t]) => `<span><kbd>${k}</kbd> ${t}</span>`).join('')}</footer>`;
 
   async function open() {
     stop(); ui.showNet();
-    try { if (!(await (await fetch('api/ping')).json()).ok) throw 0; } catch { return show('off', `<div class="wrap">${head('Мультиплеер', 'close', 'Главное меню')}<section class="card"><p>Сервер игры не запущен. Запусти в папке игры <b>start.bat</b> (или <b>node server.js</b>) и открой http://localhost:3000</p></section></div>`, true); }
+    try { if (!(await (await fetch('api/ping')).json()).ok) throw 0; } catch { return show('off', `${head('Мультиплеер', 'close', 'Главное меню')}<div class="body"><div class="one"><p>Сервер игры не запущен. Запусти в папке игры <b>start.bat</b> (или <b>node server.js</b>) и открой http://localhost:3000</p></div></div>${keys([['Esc', 'меню']])}`); }
     me = Profiles.current();
     if (me) return roomsScreen(); Pages.profile('multi');
   }
   function roomsScreen() {
     stop(); joining = null; room = null; ui.showNet();
-    show('rooms', `<div class="wrap">${head('Мультиплеер', 'close', 'Главное меню')}<p class="who mut">Профиль: <b>${esc(me.name)}</b> <button class="b s" data-n="profile">Сменить</button></p>
-      <div class="cols wide"><section class="card"><h3>Активные комнаты</h3><div id="rooms" class="ls"><p class="mut">Загружаю…</p></div></section>
-      <section class="card"><h3>Своя комната</h3><form data-f="create"><input name="name" maxlength="32" placeholder="Название комнаты" required autocomplete="off"><input name="pass" type="password" maxlength="100" placeholder="Пароль (можно пустой)" autocomplete="new-password"><button class="b p">Создать комнату</button></form></section></div></div>`, true);
-    shown = []; refresh(gen);
+    show('rooms', `${head('Мультиплеер', 'close', 'Главное меню', `<span><i>Профиль: </i><b>${esc(me.name)}</b></span><button data-n="profile">Сменить</button>`)}
+      <div class="body"><div class="cols wide"><section><h3>Активные комнаты</h3><div id="rooms" class="ls"><p class="mut">Загружаю…</p></div></section>
+      <section><h3>Своя комната</h3><form data-f="create"><input name="name" maxlength="32" placeholder="Название комнаты" required autocomplete="off"><input name="pass" type="password" maxlength="100" placeholder="Пароль (можно пустой)" autocomplete="new-password"><button class="b p">Создать комнату</button></form></section></div></div>${keys([['N', 'новая комната'], ['1', '…9 войти в комнату'], ['Enter', 'подтвердить'], ['Esc', 'меню']])}`);
+    shown = []; $('rooms')._h = ''; refresh(gen);
   }
   let shown = [];
   function drawRooms() {
@@ -59,13 +60,12 @@ const Net = (() => {
     const mapChanged = first || room.cfg.y !== y || room.you !== d.you; room = d;
     const taken = new Set(d.players.filter(p => !p.you && p.region).map(p => p.region)), others = d.players.filter(p => !p.host);
     const seg = (name, items, cur) => `<div class="seg">${items.map(([val, label]) => `<button data-n="${name}" data-v="${val}" class="${val === cur ? 'on' : ''}" ${d.host ? '' : 'disabled'}>${label}</button>`).join('')}</div>`;
-    const html = `${head(esc(d.name), 'leave', 'Выйти из комнаты')}<h3>Игроки: ${d.players.length} из ${regions.length}</h3><div class="ls">${d.players.map(p => `<div class="pl-row"><span class="sw" style="background:${p.region ? DATA.regions[p.region].col : 'transparent'}"></span><b>${esc(p.name)}${p.you ? ' (ты)' : ''}</b><span class="mut">${p.region ? esc(regName(p.region, y)) : 'Случайная'}</span><span class="${p.host || p.ready ? 'good' : 'mut'}">${p.host ? 'хозяин' : p.ready ? 'готов' : 'ждём'}</span></div>`).join('')}</div>
-      <h3>Моя область</h3><select data-c="pick" aria-label="Моя область"><option value="">Случайная</option>${regions.sort((a, b) => regName(a, y).localeCompare(regName(b, y), 'ru')).map(r => `<option value="${r}" ${d.you === r ? 'selected' : ''} ${taken.has(r) ? 'disabled' : ''}>${esc(regName(r, y))}${taken.has(r) ? ' (занята)' : ''}</option>`).join('')}</select><p class="note">Область можно выбрать и нажатием на карту.</p>
+    const html = `${head(esc(d.name), 'leave', 'Выйти из комнаты')}<div class="sides"><div class="col left"><h3>Игроки: ${d.players.length} из ${regions.length}</h3><div>${d.players.map(p => `<div class="pl-row"><span class="sw" style="background:${p.region ? DATA.regions[p.region].col : 'transparent'}"></span><b>${esc(p.name)}${p.you ? ' (ты)' : ''}</b><span class="rg mut">${p.region ? esc(regName(p.region, y)) : 'Случайная'}</span><span class="st ${p.host || p.ready ? 'good' : 'mut'}">${p.host ? 'хозяин' : p.ready ? 'готов' : 'ждём'}</span></div>`).join('')}</div></div><div class="col right"><h3>Моя область</h3><select data-c="pick" aria-label="Моя область"><option value="">Случайная</option>${regions.sort((a, b) => regName(a, y).localeCompare(regName(b, y), 'ru')).map(r => `<option value="${r}" ${d.you === r ? 'selected' : ''} ${taken.has(r) ? 'disabled' : ''}>${esc(regName(r, y))}${taken.has(r) ? ' (занята)' : ''}</option>`).join('')}</select><p class="note">Область можно выбрать и нажатием на карту.</p>
       <h3>Период</h3>${seg('year', DATA.scenarios.map(s => [s.y, s.y]), y)}<p class="note">${esc(sc.t)}. ${esc(sc.d)}</p>
       <h3>Сложность ИИ</h3>${seg('diff', DATA.difficulty.map(x => [x.id, x.n]), d.cfg.diff)}<p class="note">${esc(DATA.difficulty[d.cfg.diff].d)} Остальными областями играет ИИ.</p>
-      <div class="go">${d.host ? `<button class="b p" data-n="start" ${others.every(p => p.ready) ? '' : 'disabled'}>Начать игру</button>` : `<button class="b p ${d.ready ? 'on' : ''}" data-n="ready">${d.ready ? 'Готов ✓ (отменить)' : 'Я готов'}</button>`}</div>`;
+      <div class="go">${d.host ? `<button class="b p" data-n="start" ${others.every(p => p.ready) ? '' : 'disabled'}>Начать игру</button>` : `<button class="b p ${d.ready ? 'on' : ''}" data-n="ready">${d.ready ? 'Готов ✓ (отменить)' : 'Я готов'}</button>`}</div></div></div>${keys(d.host ? [['Enter', 'начать игру'], ['Esc', 'дважды: выйти']] : [['Пробел', 'готов'], ['Esc', 'дважды: выйти']])}`;
     ui.showNet(); show('lobby', html);
-    if (mapChanged) ui.showMap(y, d.you);
+    if (mapChanged) { ui.showMap(y, d.you); ui.relayout(); }
   }
   function game(d) {
     const S = d.S; speed = d.speed; room = d; screen = null;
@@ -93,6 +93,18 @@ const Net = (() => {
     else if (k === 'ready') act('lobby/ready', { ready: !room.ready });
     else if (k === 'start') act('lobby/start');
   });
+  // горячие клавиши комнат и лобби
+  let esc1 = 0;
+  document.addEventListener('keydown', e => {
+    if ($('net').hidden || !$('modal').hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName), press = sel => { const b = $('net').querySelector(sel); if (b && !b.disabled) { e.preventDefault(); b.click(); } };
+    if (e.key === 'Escape') { if (typing) return e.target.blur(); if (screen === 'lobby' && Date.now() - esc1 > 3000) { esc1 = Date.now(); return ui.say('Нажми Esc ещё раз, чтобы выйти из комнаты'); } return press('[data-back]'); }
+    if (typing || e.target.tagName === 'BUTTON') return;
+    if (screen === 'lobby') { if (e.code === 'Space') press('[data-n=ready]'); if (e.key === 'Enter') press('[data-n=start]'); }
+    if (screen === 'rooms') { if (e.code === 'KeyN') { e.preventDefault(); $('net').querySelector('[data-f=create] input').focus(); } const n = /^Digit([1-9])$/.exec(e.code); if (n) press(`#rooms .room:nth-child(${n[1]}) [data-n=want]`); }
+  });
+  // после клика мышью кнопка не держит фокус: Enter и пробел остаются горячими клавишами
+  document.addEventListener('click', e => { const b = e.detail && e.target.closest('button'); if (b && !b.closest('#modal')) b.blur(); });
   document.addEventListener('submit', e => {
     const f = e.target.dataset && e.target.dataset.f; if (!f) return; e.preventDefault(); const q = new FormData(e.target);
     if (f === 'create') act('room/create', { name: q.get('name'), pass: q.get('pass') }).then(x => x.ok && enterRoom());

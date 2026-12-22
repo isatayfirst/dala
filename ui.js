@@ -52,8 +52,17 @@
   }
   function newGame() { S = Sim.create({ y: cfg.y, me: cfg.r, diff: cfg.diff, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 }); enter(); tab = 'region'; speed = 0; paint(1); SND.ev(); }
   function enter(my) { me = my || S.hum[0]; R = S.r[me]; $('net').hidden = true; screen = 'game'; place = null; sel = null; who = null; logSeen = S.log.length; lastMonth = -1; shownWin = !!S.win; shownLost = !R.alive; document.body.className = Net.online ? 'game online' : 'game'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes']) $(i).hidden = false; document.documentElement.style.setProperty('--me', DATA.regions[me].col); View.st.pick = null; View.st.units.clear(); View.st.sel = null; View.st.mode = 'pol'; View.set(S, me); layout(); View.focusOn(Sim.own(S, me).length ? Sim.own(S, me) : Object.keys(S.d), .88); $('feed').innerHTML = ''; tabsDraw(); modes(); }
-  function toStart() { screen = 'start'; speed = 0; S = null; tab = null; $('net').hidden = true; $('tip').hidden = true; document.body.className = 'start'; $('start').hidden = false; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; layout(); preview(); View.fit(); }
-  function layout() { const w = innerWidth, sm = w <= 860; if (screen === 'start') View.pad(sm ? { l: 8, r: 8, t: 8, b: innerHeight * .6 + 8 } : { l: 460, r: 16, t: 10, b: 10 }); else View.pad(sm ? { l: 0, r: 0, t: 100, b: tab ? innerHeight * .55 : 70 } : { l: 90 + (tab ? 400 : 0), r: 10, t: 70, b: 10 }); }
+  function toStart() { screen = 'start'; speed = 0; S = null; tab = null; $('net').hidden = true; $('tip').hidden = true; document.body.className = 'start'; $('start').hidden = false; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; preview(); relayout(); }
+  function layout() { const w = innerWidth, h = innerHeight, sm = w <= 860; if (screen === 'start' || screen === 'net') View.pad(menuPad()); else View.pad(sm ? { l: 0, r: 0, t: 100, b: tab ? innerHeight * .55 : 70 } : { l: 90 + (tab ? 400 : 0), r: 10, t: 70, b: 10 }); }
+
+  // где на странице остаётся место для карты
+  function menuPad() {
+    const sm = innerWidth <= 860, h = innerHeight, page = screen === 'net' ? $('net') : $('start');
+    if (screen === 'net' && page.className === 'home') return sm ? { l: 0, r: 0, t: h * .14, b: h * .48 } : { l: innerWidth * .46, r: 24, t: 24, b: 24 };
+    if (sm) return { l: 6, r: 6, t: 60, b: h - 56 - h * .3 };
+    const a = page.querySelector('.col.left'), b = page.querySelector('.col.right'); return { l: (a ? a.offsetWidth : 0) + 16, r: (b ? b.offsetWidth : 0) + 16, t: 90, b: 58 };
+  }
+  function relayout() { layout(); View.fit(); }
 
   // ---------- страницы меню ----------
   function autosave() { if (!store.get('auto')) return ''; try { const m = JSON.parse(store.get('auto.m') || '{}'); return `${m.n || 'последняя игра'}${m.d ? ', ' + m.d : ''}`; } catch { return 'последняя игра'; } }
@@ -61,7 +70,7 @@
   const calm = () => !opt.anim || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // ---------- по сети ----------
-  function showNet() { if (screen !== 'net') { screen = 'net'; S = null; speed = 0; tab = null; document.body.className = 'start'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; layout(); showMap(cfg.y, null); View.fit(); } $('net').hidden = false; }
+  function showNet() { $('tip').hidden = true; if (screen !== 'net') { screen = 'net'; S = null; speed = 0; tab = null; document.body.className = 'start'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; layout(); showMap(cfg.y, null); View.fit(); } $('net').hidden = false; }
   function remote(next, my, sp, first) { // новое состояние мира с сервера
     S = next; speed = sp; if (sp) prev = sp;
     if (first) { modalOff(); for (const k in last) delete last[k]; enter(my); tab = 'region'; shownWin = false; SND.ev(); paint(1); return; }
@@ -103,7 +112,9 @@
   }
   const last = {}; function html(id, h) { if (last[id] !== h) { morph($(id), h); last[id] = h; } }
   const TABS = [['region', 'region', 'Область'], ['build', 'build', 'Стройка'], ['army', 'army', 'Армия'], ['focus', 'focus', 'Развитие'], ['sci', 'sci', 'Наука'], ['dip', 'dip', 'Соседи'], ['market', 'market', 'Рынок'], ['spy', 'spy', 'Агенты'], ['win', 'win', 'Победа'], ['log', 'log', 'Лента']];
-  function tabsDraw() { const al = { focus: !R.foc.cur && R.foc.done.length < 17, sci: !R.res && Object.values(R.tech).some(v => v < 5), build: !R.q.length && R.money > 90 && !R.adv, army: !R.rq.length && Sim.enemies(S, me).length > 0 && Sim.unitsOf(S, me).length < Sim.cap(S, me) }; html('tabs', TABS.map(([k, i, n]) => `<button data-a="tab" data-v="${k}" class="${tab === k ? 'on' : ''}">${ic(i)}${n}${al[k] ? '<em title="Ждёт решения"></em>' : ''}</button>`).join('')); }
+  const TABKEY = { region: 'Q', build: 'B', army: 'A', focus: 'F', sci: 'N', dip: 'D', market: 'M', spy: 'S', win: 'V', log: 'L' };
+  function keysHelp() { pause(); const row = (k, t) => `<div class="kv"><span>${t}</span><b>${k}</b></div>`; modalOn(`<div class="mo"><header>${HORN}<h2>Горячие клавиши</h2></header><div class="bd">${row('Пробел', 'Пауза')}${row(`1–${maxSpeed()}`, 'Скорость')}${TABS.map(([k, , n]) => row(TABKEY[k], n)).join('')}${row('C', 'Показать мою область')}${row('+ и −', 'Масштаб')}${row('Стрелки', 'Двигать карту')}${row('Esc', 'Закрыть, меню')}<div class="row" style="margin-top:14px"><button class="b p" data-a="closem">Понятно</button></div></div></div>`); }
+  function tabsDraw() { const al = { focus: !R.foc.cur && R.foc.done.length < 17, sci: !R.res && Object.values(R.tech).some(v => v < 5), build: !R.q.length && R.money > 90 && !R.adv, army: !R.rq.length && Sim.enemies(S, me).length > 0 && Sim.unitsOf(S, me).length < Sim.cap(S, me) }; html('tabs', TABS.map(([k, i, n]) => `<button data-a="tab" data-v="${k}" class="${tab === k ? 'on' : ''}" title="${n}: клавиша ${TABKEY[k]}"><kbd>${TABKEY[k]}</kbd>${ic(i)}${n}${al[k] ? '<em title="Ждёт решения"></em>' : ''}</button>`).join('')); }
   const LEG = { res: [['Нефть и газ', '#3a3440'], ['Металл', '#a9683f'], ['Уголь', '#5a5f68'], ['Уран', '#7f9a35'], ['Земля', '#d8b54e']], pop: [['Мало людей', '#eceae1'], ['Много', '#9c2f45']], loy: [['Готовы уйти', '#b3202e'], ['Верны', '#2f7d6b']], dip: [['Мы', '#2b8ea0'], ['Союз', '#2f7d4f'], ['Дружат', '#6fae84'], ['Не любят', '#c9584a'], ['Война', '#8e1622']] };
   function modes() { const L = LEG[View.st.mode]; html('modes', (L ? `<p class="leg">${L.map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('')}</p>` : '') + [['pol', 'Области'], ['res', 'Ресурсы'], ['pop', 'Люди'], ['loy', 'Лояльность'], ['dip', 'Отношения']].map(([k, n]) => `<button data-a="mode" data-v="${k}" class="${View.st.mode === k ? 'on' : ''}">${n}</button>`).join('')); }
 
@@ -271,7 +282,11 @@
   document.addEventListener('change', e => { const c = e.target.dataset && e.target.dataset.c; if (c === 'region') { cfg.r = e.target.value; start(); } if (c === 'who') { who = e.target.value; e.target.blur(); paint(1); } });
   document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (el) { $('tip')._k = el.dataset.tip; showTip(el, tipFor(el.dataset.tip)); } else if (!$('tip').hidden) $('tip').hidden = true; });
   addEventListener('pointerdown', () => down = true, true); addEventListener('pointerup', () => setTimeout(() => down = false, 30), true); addEventListener('pointercancel', () => down = false, true);
-  addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || screen !== 'game') return; if (e.code === 'Space') { e.preventDefault(); if ($('modal').hidden || Net.online) A.pause(); } else if (/^Digit[1-5]$/.test(e.code) && $('modal').hidden) A.speed({ v: e.code.slice(5) }); else if (e.key === 'Escape') { if (!$('modal').hidden) { if (!mk) { modalOff(); } } else if (place) setPlace(null); else if (View.st.units.size) View.st.units.clear(); else if (sel) { sel = null; View.st.sel = null; } else if (tab) { tab = null; layout(); } else menu(); View.touch(); paint(1); } else if (e.key.startsWith('Arrow')) { View.pan(e.key === 'ArrowLeft' ? 60 : e.key === 'ArrowRight' ? -60 : 0, e.key === 'ArrowUp' ? 60 : e.key === 'ArrowDown' ? -60 : 0); } });
+  addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || screen !== 'game') return; if (e.code === 'Space') { e.preventDefault(); if ($('modal').hidden || Net.online) A.pause(); } else if (/^Digit[1-5]$/.test(e.code) && $('modal').hidden) A.speed({ v: e.code.slice(5) }); else if (e.ctrlKey || e.metaKey || e.altKey) return;
+    else if ($('modal').hidden && Object.values(TABKEY).some(k => e.code === 'Key' + k)) A.tab({ v: Object.keys(TABKEY).find(k => e.code === 'Key' + TABKEY[k]) }); // по коду клавиши: работает и в русской раскладке
+    else if ($('modal').hidden && e.code === 'KeyC') View.focusOn(Sim.own(S, me).length ? Sim.own(S, me) : Object.keys(S.d), .88);
+    else if ($('modal').hidden && (e.code === 'Equal' || e.code === 'NumpadAdd' || e.code === 'Minus' || e.code === 'NumpadSubtract')) View.zoom(e.code === 'Equal' || e.code === 'NumpadAdd' ? 1.25 : .8, innerWidth / 2, innerHeight / 2);
+    else if ($('modal').hidden && (e.code === 'KeyH' || e.code === 'F1')) { e.preventDefault(); keysHelp(); } else if (e.key === 'Escape') { if (!$('modal').hidden) { if (!mk) { modalOff(); } } else if (place) setPlace(null); else if (View.st.units.size) View.st.units.clear(); else if (sel) { sel = null; View.st.sel = null; } else if (tab) { tab = null; layout(); } else menu(); View.touch(); paint(1); } else if (e.key.startsWith('Arrow')) { View.pan(e.key === 'ArrowLeft' ? 60 : e.key === 'ArrowRight' ? -60 : 0, e.key === 'ArrowUp' ? 60 : e.key === 'ArrowDown' ? -60 : 0); } });
 
   // ---------- карта: мышь и пальцы ----------
   const cv = $('cv'), pts = new Map(); let mv = 0, pin = 0, box = null;
@@ -305,9 +320,10 @@
     else Pages.home();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => View.touch()); requestAnimationFrame(frame);
     addEventListener('resize', () => { layout(); if (screen !== 'game') View.fit(); paint(1); });
+    
   }
-  Net.attach({ morph, say, showNet, showMap, remote, toStart });
-  Pages.attach({ showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
+  Net.attach({ relayout, morph, say, showNet, showMap, remote, toStart });
+  Pages.attach({ relayout, showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
   window.game = { get S() { return S; }, set speed(v) { speed = v; }, View };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S: screen === 'game' && !Net.online ? S : null, cfg, tab })); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 })();
