@@ -22,7 +22,7 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 .sides{display:flex;justify-content:space-between;min-height:0;pointer-events:none!important}
 .side.left{width:30rem!important}.side{width:27rem;padding:1rem 1.2rem;pointer-events:auto;display:flex;flex-direction:column;min-height:0}.side h3{margin-bottom:.5rem}.side .years+h3{margin-top:.9rem}
 #years{flex:1.35;grid-template-rows:repeat(4,minmax(0,1fr))}#diffs{flex:1;grid-template-rows:repeat(4,minmax(0,1fr))}.side .ch{padding:.15rem .8rem;min-height:0;overflow:hidden}.side .years{min-height:0}.side .ch small{font-size:.8rem;line-height:1.22}
-#pick{flex:1;display:flex;flex-direction:column;gap:.8rem}#pick .band{margin:-1rem -1.2rem 0;padding:.9rem 1.2rem 1rem}#pick label{display:grid;gap:.35rem}#pick .td{min-height:4.2em}.bars{gap:.6rem 1.2rem}.go{margin-top:auto}
+#pick{flex:1;display:flex;flex-direction:column;gap:.8rem}#pick .band{margin:-1rem -1.2rem 0;padding:.9rem 1.2rem 1rem}#pick label{display:grid;gap:.35rem}#pick .td{min-height:4.2em}.bars{gap:.6rem 1.2rem}div.go{margin-top:auto}
 .right>.note{margin:.4rem 0 1.3rem}.l3{min-height:4.1em}.pl-row{grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr) auto;gap:.6rem;height:2.05rem;font-size:.95rem}.pl-row .rg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* верхняя полоса */
 #top{height:var(--toph);display:flex;align-items:stretch}#me{width:12.5rem;flex:none;padding:0 1rem;overflow-wrap:anywhere;hyphens:auto}

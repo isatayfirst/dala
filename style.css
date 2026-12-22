@@ -189,5 +189,5 @@ body.split :is(#tabs,#panel,#card,#guide,#modes,#feed,#army){display:none!import
 .bars{display:grid;grid-template-columns:1fr 1fr}.bars div{display:grid;grid-template-columns:6rem 1fr;align-items:center;font-size:.9rem}.bars i{height:.55rem;border-radius:.3rem;background:linear-gradient(90deg,var(--gold) var(--v),rgba(255,255,255,.12) var(--v))}
 .years{display:grid;gap:.4rem}.yr{display:grid;grid-template-columns:auto 1fr;gap:.05rem .9rem;align-content:center}.yr strong{grid-row:1/3;font:600 1.25rem/1 var(--u);align-self:center}
 .pl-row{display:grid;align-items:center;border-top:1px solid var(--line)}.pl-row.free{color:#7f9a9f}.pl-row.free .sw{box-shadow:inset 0 0 0 2px #456a72}.pl-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.go .b{width:100%;min-height:3.3rem;font:600 1.15rem var(--u)}
+div.go .b{width:100%;min-height:3.3rem;font:600 1.15rem var(--u)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
