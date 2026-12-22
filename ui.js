@@ -262,14 +262,33 @@
     html('feed', of.map(o => `<div style="--c:${DATA.regions[o.a].col}" title="${esc(OFT[o.t][1])}">${sw(o.a)} <b>${OFT[o.t][0]}: ${esc(S.r[o.a].s)}</b>${all.length > 1 ? `<span class="more">ещё ${all.length - 1}</span>` : ''}${o.foe ? `<br>Противник: ${esc(S.r[o.foe].s)}` : ''}<div class="row"><button class="b s p" data-a="ans" data-i="${o.id}" data-y="1">${o.t === 'help' || o.t === 'join' ? 'Воевать' : 'Принять'}</button><button class="b s" data-a="ans" data-i="${o.id}" data-y="">Отказать</button><button class="b s" data-a="who" data-v="${o.a}">Кто это?</button></div></div>`).join('') + nws.slice(of.length ? -1 : -2).map(n => `<div class="nw ${n.k}">${esc(n.t)}</div>`).join(''));
     $('feed').style.bottom = sel && !tab && innerWidth > 860 ? $('card').offsetHeight + 20 + 'px' : ''; $('feed').style.display = (tab && innerWidth > 860) || (innerWidth <= 860 && (tab || sel) && !of.length) ? 'none' : '';
   }
-  function modalOn(h) { $('modal').innerHTML = h; $('modal').hidden = false; const b = $('modal').querySelector('button'); if (b) b.focus({ preventScroll: true }); } function modalOff() { $('modal').hidden = true; $('modal').innerHTML = ''; mk = ''; }
+  function endSplit() { if (!View.st.split) return; View.st.split = null; document.body.classList.remove('split'); $('modal').classList.remove('side'); if (screen === 'game') layout(); View.touch(); }
+  function modalOn(h) { endSplit(); $('modal').innerHTML = h; $('modal').hidden = false; const b = $('modal').querySelector('button'); if (b) b.focus({ preventScroll: true }); } function modalOff() { endSplit(); $('modal').hidden = true; $('modal').innerHTML = ''; mk = ''; }
   // выбор районов при дележе с союзниками
   const picked = new Set(); const mySplit = () => (S.split || []).find(s => s.order[s.turn] === me);
   const teamLine = (x, T, sh) => T.map((r, i) => `<div class="kv"><span>${sw(r)} ${esc(S.r[r].s)}${i ? '' : ' (выбирает первым)'}</span><b>${pc(sh[i])}</b></div>`).join('');
   function splitModal(s) {
     const k = Sim.splitSize(S, s), pool = Sim.splitPool(S, s), near = d => Sim.M.nb[d].some(n => S.d[n].o === me && !pool.includes(n)), res = d => { const q = Sim.D0[d]; return [q.oil && 'нефть', q.metal && 'металл', q.coal && 'уголь', q.uran && 'уран', q.food >= 2 && 'зерно'].filter(Boolean); };
     for (const d of picked) if (!pool.includes(d)) picked.delete(d);
-    mk = 'split:' + s.id; modalOn(`<div class="mo"><header>${HORN}<p>${dt(Sim.iso(S), 1)}</p><h2>Делим земли: ${esc(S.r[s.x].s)}</h2></header><div class="bd" style="overflow:auto"><p>Доли по вкладу в войну:</p>${teamLine(s.x, s.team, s.team.map(r => s.pct[r] / 100))}<p style="margin-top:12px">Выбери районы: <b id="pickn">${picked.size}</b> из ${k}. Остальные достанутся союзникам${s.rest === s.x ? ' и вассалу' : ''}.</p><div class="op" style="margin-top:10px">${pool.map(d => `<button class="pk ${picked.has(d) ? 'on' : ''}" data-a="pick" data-v="${d}">${esc(Sim.D0[d].n)}<small>${[popT(Sim.D0[d].pop), ...res(d), near(d) ? 'граничит с нами' : ''].filter(Boolean).join(', ')}</small></button>`).join('')}</div><div class="row" style="margin-top:14px"><button class="b p" id="pickok" data-a="pickok" data-i="${s.id}" ${picked.size === k ? '' : 'disabled'}>Забрать</button><button class="b" data-a="pickauto" data-i="${s.id}">Выбрать за меня</button></div></div></div>`);
+    modalOn(`<div class="mo"><header>${HORN}<p>${dt(Sim.iso(S), 1)}</p><h2>Делим земли: ${esc(S.r[s.x].s)}</h2></header><div class="bd" style="overflow:auto"><p>Доли по вкладу в войну:</p>${teamLine(s.x, s.team, s.team.map(r => s.pct[r] / 100))}<p class="mut" style="margin-top:12px">Нажимай на район в списке или прямо на карте.</p><p>Выбери районы: <b id="pickn">${picked.size}</b> из ${k}. Остальные достанутся союзникам${s.rest === s.x ? ' и вассалу' : ''}.</p><div class="op" style="margin-top:10px">${pool.map(d => `<button class="pk ${picked.has(d) ? 'on' : ''}" data-a="pick" data-v="${d}">${esc(Sim.D0[d].n)}<small>${[popT(Sim.D0[d].pop), ...res(d), near(d) ? 'граничит с нами' : ''].filter(Boolean).join(', ')}</small></button>`).join('')}</div><div class="row pkok"><button class="b p" id="pickok" data-a="pickok" data-i="${s.id}" ${picked.size === k ? '' : 'disabled'}>Забрать</button><button class="b" data-a="pickauto" data-i="${s.id}">Выбрать за меня</button></div></div></div>`);
+    mk = 'split:' + s.id; showSplit(pool);
+  }
+  // карта остаётся видна: окно уезжает вбок (на телефоне вниз), а камера летит к спорным районам
+  function showSplit(pool) {
+    const s = mySplit(), sm = innerWidth <= 860; document.body.classList.add('split'); $('modal').classList.add('side'); $('tip').hidden = true;
+    View.st.sel = null; View.st.units.clear(); sel = null; if (place) setPlace(null);
+    View.st.split = { pool: new Set(pool), mine: new Set(picked), anim: {}, hover: null, other: null }; splitOther(s);
+    View.pad(sm ? { l: 0, r: 0, t: 100, b: innerHeight * .56 } : { l: 0, r: $('modal').querySelector('.mo').offsetWidth + 32, t: 70, b: 0 });
+    View.focusOn(pool, 1.7); View.touch();
+  }
+  // когда наша доля набрана, остальные районы красятся цветом того, кому они уйдут
+  function splitOther(s) { const rest = s.rest === s.x || s.team.length === 2 ? (s.rest === s.x ? s.x : s.team.find(r => r !== me)) : null; View.st.split.other = picked.size === Sim.splitSize(S, s) ? rest : null; }
+  function togglePick(d) {
+    const s = mySplit(), V = View.st.split; if (!s || !V || !V.pool.has(d)) return; const k = Sim.splitSize(S, s);
+    if (picked.has(d)) picked.delete(d); else if (picked.size < k) { picked.add(d); V.anim[d] = performance.now(); } else return say(`Можно взять только ${k}. Сначала убери один`, 1);
+    V.mine = new Set(picked); V.hover = d; splitOther(s); SND.mv();
+    const b = $('modal').querySelector(`[data-v="${d}"]`); b.classList.toggle('on', picked.has(d)); b.scrollIntoView({ block: 'nearest' });
+    $('pickn').textContent = picked.size; $('pickok').disabled = picked.size !== k; View.touch();
   }
   let mk = ''; function popups() {
     if (mk.startsWith('split:') && !(mySplit() && mk === 'split:' + mySplit().id)) modalOff();
@@ -296,7 +315,7 @@
     who(d) { who = d.v || null; tab = 'dip'; layout(); paint(1); }, dip(d) { if (d.k === 'war') return confirmWar(d.b); go({ t: 'dip', k: d.k, b: d.b }); }, warok(d) { modalOff(); go({ t: 'dip', k: 'war', b: d.b }); SND.war(); }, call(d) { go({ t: 'dip', k: 'call', b: d.b, foe: d.f }); }, blocname() { go({ t: 'blocname', n: $('bloc-name').value }); say('Название изменено'); $('bloc-name').blur(); paint(1); },
     deal(d) { go({ t: 'deal', g: d.g, n: +d.n }); }, auto(d) { go({ t: 'auto', g: d.g, v: R.auto[d.g] ? 0 : 1 }); }, cof(d) { coF = d.v; coPage = 0; paint(1); }, copage(d) { coPage += +d.v; paint(1); }, buyco(d) { if (go({ t: 'buyco', c: +d.c }).ok) S.gc = 1; }, sellco(d) { go({ t: 'sellco', c: +d.c }); }, growco(d) { go({ t: 'growco', c: +d.c }); }, askco(d) { go({ t: 'askco', c: +d.c, b: d.b, x: +d.x }); }, op(d) { go({ t: 'op', k: d.v, b: who }); }, proj() { go({ t: 'proj' }); }, capital() { go({ t: 'capital', d: sel }); },
     ans(d) { modalOff(); go({ t: 'answer', id: +d.i, y: !!d.y }); },
-    pick(d, el) { const s = mySplit(); if (!s) return; const k = Sim.splitSize(S, s); if (picked.has(d.v)) picked.delete(d.v); else if (picked.size < k) picked.add(d.v); else return say(`Можно взять только ${k}`, 1); el.classList.toggle('on', picked.has(d.v)); $('pickn').textContent = picked.size; $('pickok').disabled = picked.size !== k; },
+    pick(d) { togglePick(d.v); },
     pickok(d) { const ds = [...picked]; modalOff(); go({ t: 'split', id: +d.i, d: ds }); if (!Net.online && !mySplit()) speed = prev; paint(1); }, pickauto(d) { modalOff(); go({ t: 'split', id: +d.i, auto: 1 }); if (!Net.online && !mySplit()) speed = prev; paint(1); }, event(d) { modalOff(); go({ t: 'event', id: +d.i, o: +d.o }); if (!Net.online && !S.ev.some(e => e.r === me) && !S.of.some(o => o.t === 'fall')) speed = prev; paint(1); }, unsel() { sel = null; View.st.sel = null; View.touch(); paint(1); }, desel() { View.st.units.clear(); View.touch(); paint(1); },
     stop() { go({ t: 'stop', ids: [...View.st.units] }); }, half() { const u = [...View.st.units]; u.slice(Math.ceil(u.length / 2)).forEach(i => View.st.units.delete(i)); paint(1); }, disband() { go({ t: 'disband', ids: [...View.st.units] }); }, selt(d) { View.st.units = new Set(Sim.unitsOf(S, me).filter(u => d.v === 'all' || u.t === d.v).map(u => u.id)); tab = null; layout(); View.touch(); paint(1); }
   };
@@ -306,7 +325,7 @@
   function calcPlace() { if (!place) return; const o = {}; for (const d of Sim.own(S, me)) if (!Sim.canBuild(S, me, d, place)) o[d] = 1; View.st.place = o; }
   document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el) { $('tip').hidden = true; return; } if (el.disabled) return; if (el.dataset.a !== 'tip') $('tip').hidden = true; A[el.dataset.a](el.dataset, el); });
   document.addEventListener('change', e => { const c = e.target.dataset && e.target.dataset.c; if (c === 'region') { cfg.r = e.target.value; start(); } if (c === 'who') { who = e.target.value; e.target.blur(); paint(1); } });
-  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (el) { $('tip')._k = el.dataset.tip; showTip(el, tipFor(el.dataset.tip)); } else if (!$('tip').hidden) $('tip').hidden = true; });
+  document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[data-tip]'); const pk = View.st.split && e.target.closest && e.target.closest('.pk'); if (pk) { View.st.split.hover = pk.dataset.v; View.touch(); } if (el) { $('tip')._k = el.dataset.tip; showTip(el, tipFor(el.dataset.tip)); } else if (!$('tip').hidden) $('tip').hidden = true; });
   addEventListener('pointerdown', () => down = true, true); addEventListener('pointerup', () => setTimeout(() => down = false, 30), true); addEventListener('pointercancel', () => down = false, true);
   addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || screen !== 'game') return; if (e.code === 'Space') { e.preventDefault(); if ($('modal').hidden || Net.online) A.pause(); } else if (/^Digit[1-5]$/.test(e.code) && $('modal').hidden) A.speed({ v: e.code.slice(5) }); else if (e.ctrlKey || e.metaKey || e.altKey) return;
     else if ($('modal').hidden && Object.values(TABKEY).some(k => e.code === 'Key' + k)) A.tab({ v: Object.keys(TABKEY).find(k => e.code === 'Key' + TABKEY[k]) }); // по коду клавиши: работает и в русской раскладке
@@ -324,7 +343,7 @@
   const up = e => { const p = pos(e), had = pts.has(e.pointerId); pts.delete(e.pointerId); cv.classList.remove('grab'); if (box) { const ids = View.inBox(...box); if (mv > 8) { View.st.units = new Set(ids); setPlace(null); } box = null; View.st.box = null; View.touch(); paint(1); return; } if (had && mv <= 6 && e.type === 'pointerup') tap(p[0], p[1], e.button === 2, e.shiftKey); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('wheel', e => { e.preventDefault(); View.zoom(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)), ...pos(e)); }, { passive: false }); cv.addEventListener('dblclick', e => View.zoom(1.7, ...pos(e)));
   function tap(x, y, right, shift) {
-    const h = View.hit(x, y); if (screen === 'net') { if (h && pre) Net.mapPick(pre.d[h].o); return; } if (screen === 'start') { if (h && pre) { cfg.r = pre.d[h].o; start(); SND.mv(); } return; }
+    const h = View.hit(x, y); if (View.st.split) { if (h) togglePick(h); return; } if (screen === 'net') { if (h && pre) Net.mapPick(pre.d[h].o); return; } if (screen === 'start') { if (h && pre) { cfg.r = pre.d[h].o; start(); SND.mv(); } return; }
     const U = View.st.units; if (place) { if (h && View.st.place[h]) { go({ t: 'build', d: h, b: place }); calcPlace(); } else if (h) say(Sim.canBuild(S, me, h, place) || 'Сюда нельзя', 1); return; }
     const g = View.stackAt(x, y); if (g && g.o === me && !right) { if (!shift) U.clear(); g.us.forEach(u => U.add(u.id)); SND.mv(); sel = null; View.st.sel = null; if (innerWidth <= 860) tab = null; View.touch(); paint(1); return; }
     if (U.size && h && Net.online) { go({ t: 'move', ids: [...U], d: h }, 1); SND.mv(); return; }

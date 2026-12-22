@@ -2,7 +2,7 @@
 const View = (() => {
   let cv, cx, W = 0, H = 0, dpr = 1, map, S = null, me = null, dirty = true, soft = false, lastD = 0, fight = false, hatch = {}, felt = null;
   const P = { d: {}, land: [], sea: null, lake: [], river: [], all: null, arcs: [], arcD: [], city: [] };
-  const cam = { x: 1480, y: 900, k: .4 }, st = { mode: 'pol', hover: null, sel: null, units: new Set(), place: null, box: null, pick: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
+  const cam = { x: 1480, y: 900, k: .4 }, st = { mode: 'pol', hover: null, sel: null, units: new Set(), place: null, box: null, pick: null, split: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
   let own = { big: null, war: null, thin: null, lab: [], vis: {} };
   const IVORY = '#f7f6f1', INK = '#1b2629', WAR = '#b3202e';
   const ICON = {
@@ -65,7 +65,7 @@ const View = (() => {
   }
   function draw(now) {
     if (fl) { const t = Math.min(1, (now - fl.t) / 520), e = 1 - Math.pow(1 - t, 3); for (const k of ['x', 'y', 'k']) cam[k] = fl.a[k] + (fl.b[k] - fl.a[k]) * e; if (t >= 1) fl = null; dirty = true; }
-    const k = cam.k; if (!S || !dirty && !(soft && now - lastD > 32) && !(fight && !st.calm && now - lastD > 80)) return; dirty = soft = fight = false; lastD = now;
+    const k = cam.k; if (!S || !dirty && !(soft && now - lastD > 32) && !(fight && !st.calm && now - lastD > 80) && !(st.split && !st.calm && now - lastD > 40)) return; dirty = soft = fight = false; lastD = now;
     const T = () => cx.setTransform(dpr * k, 0, 0, dpr * k, dpr * (W / 2 - cam.x * k), dpr * (H / 2 - cam.y * k)), scr = () => cx.setTransform(dpr, 0, 0, dpr, 0, 0), px = n => n / k;
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#dcdfd8'; cx.fillRect(0, 0, cv.width, cv.height); T(); cx.lineJoin = cx.lineCap = 'round';
     cx.fillStyle = '#a3c6ce'; cx.fill(P.sea); cx.strokeStyle = '#88b1bb'; cx.lineWidth = px(1); cx.stroke(P.sea); cx.strokeStyle = '#c2c7bf'; cx.lineWidth = px(1.2); for (const p of P.land) cx.stroke(p);
@@ -82,11 +82,23 @@ const View = (() => {
     // выбор места под стройку
     if (st.place) { cx.fillStyle = 'rgba(247,246,241,.72)'; for (const id in P.d) if (!st.place[id] && on(P.d[id].b)) cx.fill(P.d[id].p, 'evenodd'); }
     if (st.pick) { cx.fillStyle = 'rgba(220,223,216,.5)'; for (const id in S.d) if (S.d[id].o !== st.pick && on(P.d[id].b)) cx.fill(P.d[id].p, 'evenodd'); }
+    // делёж земель: всё лишнее приглушено, свободные районы светлые, выбранные — нашим цветом
+    const SP = st.split;
+    if (SP) {
+      cx.fillStyle = 'rgba(220,223,216,.66)'; for (const id in P.d) if (!SP.pool.has(id) && on(P.d[id].b)) cx.fill(P.d[id].p, 'evenodd');
+      for (const id of SP.pool) { const mine = SP.mine.has(id); cx.fillStyle = mine ? col(me) : SP.other ? col(SP.other) : IVORY; cx.globalAlpha = mine ? 1 : SP.other ? .55 : .82; cx.fill(P.d[id].p, 'evenodd'); cx.globalAlpha = 1; }
+    }
     // шнур: тёмная подкладка, белый стежок
     const b = Math.max(1, Math.min(2.1, k * 2.2)); cx.strokeStyle = INK; cx.lineWidth = px(4.2 * b); cx.stroke(own.big); cx.strokeStyle = IVORY; cx.lineWidth = px(1.7 * b); cx.setLineDash([px(6 * b), px(4 * b)]); cx.stroke(own.big);
     cx.setLineDash([]); cx.strokeStyle = IVORY; cx.lineWidth = px(6.6 * b); cx.stroke(own.war); cx.strokeStyle = WAR; cx.lineWidth = px(4.4 * b); cx.stroke(own.war);
     if (st.hover && P.d[st.hover]) { cx.fillStyle = 'rgba(255,255,255,.16)'; cx.fill(P.d[st.hover].p, 'evenodd'); }
     if (st.sel && P.d[st.sel]) { cx.strokeStyle = INK; cx.lineWidth = px(5); cx.stroke(P.d[st.sel].p); cx.strokeStyle = '#fff'; cx.lineWidth = px(2.6); cx.stroke(P.d[st.sel].p); }
+    if (SP) {
+      const wave = st.calm ? .5 : (Math.sin(now / 220) + 1) / 2;
+      for (const id of SP.pool) { const p = P.d[id].p, mine = SP.mine.has(id); cx.setLineDash(mine ? [] : [px(7), px(5)]); cx.strokeStyle = INK; cx.lineWidth = px(mine ? 5 + wave * 2 : 2); cx.stroke(p); if (mine) { cx.strokeStyle = '#fff'; cx.lineWidth = px(2 + wave * 2); cx.stroke(p); } }
+      cx.setLineDash([]);
+      if (SP.hover && SP.pool.has(SP.hover)) { const p = P.d[SP.hover].p; cx.strokeStyle = INK; cx.lineWidth = px(9 + wave * 3); cx.stroke(p); cx.strokeStyle = '#f2c14e'; cx.lineWidth = px(5 + wave * 3); cx.stroke(p); }
+    }
     scr(); const halo = (t, x, y, f, c, w) => { cx.font = f; cx.lineWidth = w || 3; cx.strokeStyle = 'rgba(20,28,30,.72)'; cx.strokeText(t, x, y); cx.fillStyle = c || IVORY; cx.fillText(t, x, y); };
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     const lf = k < .9 ? 1 : Math.max(0, 1 - (k - .9) * 6);
@@ -95,6 +107,14 @@ const View = (() => {
     cx.textAlign = 'left'; for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; const cap = S.r && Object.values(S.r).some(r => r.cap === c.d && r.alive && c.t < 3), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } if (k > (c.t === 1 ? .34 : .62)) halo(c.n, x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
     if (k > 1.7 && S.d) builds(on);
     if (S.u) armies(now, on);
+    if (SP) { // названия свободных районов, отметка и расходящееся кольцо на только что взятом
+      cx.textAlign = 'center'; cx.textBaseline = 'middle';
+      for (const id of SP.pool) {
+        const [x, y] = toS(...P.d[id].c), mine = SP.mine.has(id), age = now - (SP.anim[id] || -1e9);
+        if (mine && !st.calm && age < 700) { const t = age / 700; cx.beginPath(); cx.arc(x, y, 14 + t * 70, 0, 7); cx.strokeStyle = `rgba(242,193,78,${1 - t})`; cx.lineWidth = 6 * (1 - t) + 1; cx.stroke(); }
+        halo((mine ? '✓ ' : '') + Sim.D0[id].n, x, y, `${mine ? 700 : 600} ${id === SP.hover ? 16 : 13}px "Golos Text", sans-serif`, id === SP.hover ? '#f2c14e' : '#fff', 4);
+      }
+    }
     if (st.box) { cx.strokeStyle = INK; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.strokeRect(st.box[0], st.box[1], st.box[2] - st.box[0], st.box[3] - st.box[1]); cx.setLineDash([]); }
   }
   let DATA_N = null;
