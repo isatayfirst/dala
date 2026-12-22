@@ -9,6 +9,7 @@ const View = (() => {
     inf: new Path2D('M4 15a8 8 0 0 1 16 0v1H4zM2.5 17.2h19v2.3h-19z'), arm: new Path2D('M2 14h20l-2.6 5H4.6zM6.5 8.6h8.4V13H6.5zM15 9.6h7.4v1.7H15z'),
     art: new Path2D('M3 16.5a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0-8.4 0M8.8 11.6L20.2 4l1.9 2.9L11 14.4zM11.5 18h9v2.2h-9z'), air: new Path2D('M2 6.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M15.2 6.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M2 17.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M15.2 17.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M8 9.5l2-1.5h4l2 1.5v5L14 16h-4l-2-1.5z')
   };
+  const kzCity = n => KZ.cities[n] || n; // подписи на карте — по-казахски, см. kz.js
   const ring = (p, r) => { r.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); };
   function init(canvas, m) {
     cv = canvas; cx = cv.getContext('2d'); map = m; const arcs = m.filter(r => r.k === 'arc').map(r => r.p); P.all = new Path2D();
@@ -50,7 +51,7 @@ const View = (() => {
     own.big = new Path2D(); own.war = new Path2D(); own.thin = new Path2D(); own.lab = []; const ag = {};
     P.arcs.forEach((p, i) => { const D = P.arcD[i] || []; const a = S.d[D[0]].o, b = D[1] !== undefined ? S.d[D[1]].o : null; if (b === a) own.thin.addPath(p); else if (b && S.war && Sim.war(S, a, b)) own.war.addPath(p); else own.big.addPath(p); });
     for (const d in S.d) { const o = S.d[d].o, q = P.d[d], g = ag[o] = ag[o] || { x: 0, y: 0, a: 0, l: [], x0: 1e9, x1: -1e9 }; g.x += q.c[0] * q.ar; g.y += q.c[1] * q.ar; g.a += q.ar; g.l.push(d); g.x0 = Math.min(g.x0, q.b[0]); g.x1 = Math.max(g.x1, q.b[2]); }
-    for (const o in ag) { const g = ag[o]; let x = g.x / g.a, y = g.y / g.a; let best = null, bd = 1e9; for (const d of g.l) { const c = P.d[d].c, q = Math.hypot(c[0] - x, c[1] - y); if (q < bd) { bd = q; best = c; } } if (bd > 150) { x = best[0]; y = best[1]; } const t = (S.r[o] ? S.r[o].s : DATA.regions[o].s).replace(/(но|ско)-/, '$1-\n').split('\n'); const w = Math.max(...t.map(s => s.length)); own.lab.push({ o, x, y, t, s: Math.max(15, Math.min(42, Math.sqrt(g.a) * .07, (g.x1 - g.x0) / w * 1.02)) }); }
+    for (const o in ag) { const g = ag[o]; let x = g.x / g.a, y = g.y / g.a; let best = null, bd = 1e9; for (const d of g.l) { const c = P.d[d].c, q = Math.hypot(c[0] - x, c[1] - y); if (q < bd) { bd = q; best = c; } } if (bd > 150) { x = best[0]; y = best[1]; } const t = (KZ.regions[o] || (S.r[o] ? S.r[o].s : DATA.regions[o].s)).replace(/^(Шығыс|Батыс|Солтүстік) /, '$1\n').split('\n'); const w = Math.max(...t.map(s => s.length)); own.lab.push({ o, x, y, t, s: Math.max(15, Math.min(42, Math.sqrt(g.a) * .07, (g.x1 - g.x0) / w * 1.02)) }); }
     vis(); dirty = true;
   }
   function vis() { own.vis = {}; if (!S.u || !me) return; const R = S.r[me]; for (const o in S.r) { if (o === me || Sim.ally(S, me, o) || Sim.war(S, me, o) || (R.intel[o] || 0) > S.day || !R.alive) own.vis[o] = 1; } own.near = new Set(); for (const d in S.d) if (S.d[d].o === me) for (const n of Sim.M.nb[d]) own.near.add(n); }
@@ -104,8 +105,8 @@ const View = (() => {
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     const lf = k < .9 ? 1 : Math.max(0, 1 - (k - .9) * 6);
     if (lf > 0) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9); for (const L of own.lab) { if (k < .2 && L.o !== st.pick && L.o !== me) continue; const s = Math.max(9.5, Math.min(34, L.s * k * 1.15)), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); } cx.globalAlpha = 1; }
-    if (k > 1.02) { cx.globalAlpha = Math.min(1, (k - 1.02) * 6); for (const id in P.d) { const q = P.d[id]; if (!on(q.b) || (q.b[2] - q.b[0]) * k < 80) continue; const [x, y] = toS(...q.c); halo(DATA_N[id], x, y + 15, `500 ${k > 2 ? 13 : 11.5}px "Golos Text", sans-serif`, '#fff', 3); } cx.globalAlpha = 1; }
-    cx.textAlign = 'left'; for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; const cap = S.r && Object.values(S.r).some(r => r.cap === c.d && r.alive && c.t < 3), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } if (k > (c.t === 1 ? .34 : .62)) halo(c.n, x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
+    if (k > 1.02) { cx.globalAlpha = Math.min(1, (k - 1.02) * 6); for (const id in P.d) { const q = P.d[id]; if (!on(q.b) || (q.b[2] - q.b[0]) * k < 80) continue; const [x, y] = toS(...q.c); halo(id === 'astana' ? kzCity(Sim.D0.astana.n) : KZ.districts[id], x, y + 15, `500 ${k > 2 ? 13 : 11.5}px "Golos Text", sans-serif`, '#fff', 3); } cx.globalAlpha = 1; }
+    cx.textAlign = 'left'; for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; const cap = S.r && Object.values(S.r).some(r => r.cap === c.d && r.alive && c.t < 3), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
     if (k > 1.7 && S.d) builds(on);
     if (S.u) armies(now, on);
     if (SP) { // названия свободных районов, отметка и расходящееся кольцо на только что взятом
@@ -113,12 +114,11 @@ const View = (() => {
       for (const id of SP.pool) {
         const [x, y] = toS(...P.d[id].c), mine = SP.mine.has(id), age = now - (SP.anim[id] || -1e9);
         if (mine && !st.calm && age < 700) { const t = age / 700; cx.beginPath(); cx.arc(x, y, 14 + t * 70, 0, 7); cx.strokeStyle = `rgba(242,193,78,${1 - t})`; cx.lineWidth = 6 * (1 - t) + 1; cx.stroke(); }
-        halo((mine ? '✓ ' : '') + Sim.D0[id].n, x, y, `${mine ? 700 : 600} ${id === SP.hover ? 16 : 13}px "Golos Text", sans-serif`, id === SP.hover ? '#f2c14e' : '#fff', 4);
+        halo((mine ? '✓ ' : '') + KZ.districts[id], x, y, `${mine ? 700 : 600} ${id === SP.hover ? 16 : 13}px "Golos Text", sans-serif`, id === SP.hover ? '#f2c14e' : '#fff', 4);
       }
     }
     if (st.box) { cx.strokeStyle = INK; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.strokeRect(st.box[0], st.box[1], st.box[2] - st.box[0], st.box[3] - st.box[1]); cx.setLineDash([]); }
   }
-  let DATA_N = null;
   function terrain(px, on) { // горы, пески, леса: редкие стежки по войлоку
     cx.lineWidth = 1.5; for (const d of DATA.districts) { const q = P.d[d.id]; if (!on(q.b)) continue; const n = Math.min(9, Math.round(q.ar / 2600) + 2), r = Math.sqrt(q.ar) * .32; let s = q.c[0] * 7 + q.c[1]; const rn = () => (s = (s * 9301 + 49297) % 233280) / 233280; if (d.ter === 's' || d.ter === 'c' || d.ter === 'r') continue;
       cx.strokeStyle = d.ter === 'm' ? 'rgba(20,28,30,.42)' : d.ter === 'f' ? 'rgba(20,50,35,.35)' : 'rgba(60,40,20,.28)'; cx.beginPath(); for (let i = 0; i < n; i++) { const a = rn() * 6.28, m = Math.sqrt(rn()) * r, x = q.c[0] + Math.cos(a) * m * 1.2, y = q.c[1] + Math.sin(a) * m * .8; if (d.ter === 'm') { cx.moveTo(x - 8, y + 5); cx.lineTo(x, y - 8); cx.lineTo(x + 8, y + 5); cx.moveTo(x, y - 8); cx.lineTo(x + 2, y + 1); } else if (d.ter === 'f') { cx.moveTo(x, y + 5); cx.lineTo(x, y - 5); cx.moveTo(x - 4, y + 1); cx.lineTo(x, y - 5); cx.lineTo(x + 4, y + 1); } else { cx.moveTo(x - 7, y); cx.quadraticCurveTo(x - 3, y - 4, x, y); cx.quadraticCurveTo(x + 3, y + 4, x + 7, y); } } cx.stroke(); }
@@ -149,5 +149,5 @@ const View = (() => {
   }
   const stackAt = (x, y) => { for (let i = stacks.length - 1; i >= 0; i--) { const s = stacks[i]; if (Math.abs(x - s.x) < s.w / 2 + 5 && Math.abs(y - s.y) < s.h / 2 + 5) return s.g; } return null; };
   const inBox = (a, b, c, d) => stacks.filter(s => s.g.o === me && s.x > Math.min(a, c) && s.x < Math.max(a, c) && s.y > Math.min(b, d) && s.y < Math.max(b, d)).flatMap(s => s.g.us.map(u => u.id));
-  return { init, draw, rebuild, vis, fit, focusOn, zoom, pan, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; if (DATA_N) DATA_N.astana = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; DATA_N = DATA_N || Object.fromEntries(DATA.districts.map(d => [d.id, d.n])); rebuild(); }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
+  return { init, draw, rebuild, vis, fit, focusOn, zoom, pan, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
 })();
