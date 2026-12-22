@@ -5,7 +5,8 @@ globalThis.DATA = require('./data.js'); globalThis.Sim = require('./sim.js'); gl
 Sim.init(JSON.parse(fs.readFileSync(path.join(__dirname, 'map.json'), 'utf8')));
 
 const PORT = +process.env.PORT || 3000;
-const RATE = [0, 1.4, 4, 9, 20, 45];            // дней в секунду, как в одиночной игре
+const RATE = [0, 1.4, 4, 9];                     // дней в секунду
+const MAX_SPEED = RATE.length - 1;               // по сети только 1–3
 const LOBBY_GONE = +process.env.LOBBY_GONE || 25000; // не отвечает в лобби: убираем
 const GAME_AWAY = +process.env.GAME_AWAY || 20000;   // не отвечает в партии: область берёт ИИ
 const ROOM_GONE = 15 * 60000;                   // в партии никого: комнату удаляем
@@ -86,7 +87,7 @@ const API = {
   },
   'game/speed'(pid, name, b) {
     const [room, p] = mine(pid); if (!room.S) fail('Игра ещё не началась');
-    const n = b.speed; if (!Number.isInteger(n) || n < 0 || n > 5) fail('Неверная скорость');
+    const n = b.speed; if (!Number.isInteger(n) || n < 0 || n > MAX_SPEED) fail('Неверная скорость');
     if (n === 0) { if (room.speed) { room.prev = room.speed; room.speed = 0; note(room, `${p.name}: пауза`); } return; }
     if (n === -1) return;
     if (room.speed && room.host !== pid) fail('Скорость меняет хозяин комнаты');

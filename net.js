@@ -13,7 +13,7 @@ const Net = (() => {
   }
 
   // ---------- экраны ----------
-  function show(name, html, full) { if (name !== 'rooms' && name !== 'lobby') stop(); screen = name; const e = $('net'), same = e.dataset.page === name; e.className = full ? 'full' : 'side'; e.dataset.page = name; const top = e.scrollTop; e.innerHTML = html; e.scrollTop = same ? top : 0; }
+  function show(name, html, full) { if (name !== 'rooms' && name !== 'lobby') stop(); screen = name; const e = $('net'), same = e.dataset.page === name; e.className = full ? 'full' : 'side'; e.dataset.page = name; if (same) ui.morph(e, html); else { e.innerHTML = html; e.scrollTop = 0; } }
   function stop() { gen++; clearTimeout(timer); }
   const head = (title, back, label) => `<header class="ph"><button class="b" data-n="${back}">← ${label}</button><h2 class="nt">${title}</h2></header>`;
 
@@ -70,7 +70,7 @@ const Net = (() => {
   function game(d) {
     const S = d.S; speed = d.speed; room = d; screen = null;
     S.ev = S.ev.filter(e => !answered.ev.has(e.id)); S.of = S.of.filter(o => !answered.of.has(o.id));
-    ui.remote(S, d.you, speed, !inGame); inGame = true;
+    const first = !inGame; inGame = true; ui.remote(S, d.you, speed, first);
   }
   function leave() { stop(); inGame = false; act('room/leave').then(() => me && roomsScreen()); }
 

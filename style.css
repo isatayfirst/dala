@@ -82,11 +82,11 @@ h1,h2,h3,p{margin:0}
 .rs{display:grid;grid-template-columns:auto auto;column-gap:5px;align-items:center;padding:5px 6px;border-radius:8px;flex:none;text-align:left;line-height:1.15;cursor:help}
 .rs:hover{background:rgba(255,255,255,.1)}
 .rs .i{grid-row:span 2;width:20px;height:20px;opacity:.85}
-.rs b{font-size:15px;font-weight:600}.rs small{font-size:12.5px;opacity:.82}
+.rs b{font-size:15px;font-weight:600;min-width:4ch}.rs small{font-size:12.5px;opacity:.82;min-width:5ch}
 .rs small.dn{color:#ffb4a5;opacity:1}.rs small.up{color:#a9e6c4;opacity:1}
 .rs.warn b{color:#ffb4a5}
 #time{display:flex;align-items:center;gap:4px;padding-right:10px;flex:none}
-#date{font:600 15px var(--u);min-width:118px;text-align:center;padding:0 4px}
+#date{font:600 15px var(--u);width:9.6em;flex:none;white-space:nowrap;text-align:center;padding:0 4px}
 #time button{width:30px;height:40px;border-radius:8px;display:grid;place-items:center;color:var(--topt);font-weight:700}
 #time button:hover{background:rgba(255,255,255,.14)}#time button.on{background:#fff;color:var(--top)}
 #time .pl{width:44px}
@@ -156,6 +156,7 @@ button.it:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--sky)}
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast.e{background:var(--bad)}
 #tip{position:absolute;z-index:50;background:var(--ink);color:#fff;border-radius:10px;padding:11px 14px;width:270px;font-size:14px;pointer-events:none;box-shadow:0 10px 26px rgba(0,0,0,.35)}
 #tip b.h{display:block;font-weight:600;font-size:15px;margin-bottom:5px}#tip .kv{font-size:13.5px;padding:1px 0}#tip .good{color:#a9e6c4}#tip .bad{color:#ffb4a5}#tip p{opacity:.85;margin-top:6px;font-size:13.5px}
+body.online #modal{top:var(--toph)} /* по сети время идёт: пауза остаётся под рукой */
 #modal{position:absolute;inset:0;z-index:45;background:rgba(23,38,42,.45);display:grid;place-items:center;padding:16px;overflow:auto}
 .mo{width:min(540px,100%);background:var(--felt);border-radius:18px;overflow:hidden;box-shadow:0 24px 60px rgba(10,20,20,.45);max-height:100%;display:flex;flex-direction:column}
 .mo>header{background:var(--me);color:#fff;padding:18px 24px 15px;flex:none}.mo>header p{font-size:14.5px;opacity:.95}.mo>header h2{font:600 24px/1.15 var(--u);margin-top:4px}
@@ -165,10 +166,10 @@ button.it:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--sky)}
 table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left;white-space:normal}th{font-weight:500;color:var(--mut)}tr.me td{font-weight:700}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-@media(max-width:1180px){.rs{padding:5px 6px}#date{min-width:104px;font-size:13.5px}#me{max-width:140px;font-size:12.5px}}
+@media(max-width:1180px){.rs{padding:5px 6px}#date{font-size:13.5px}#me{max-width:140px;font-size:12.5px}}
 @media(max-width:860px){
   :root{--toph:98px;--rail:0px}
-  #top{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:48px 50px;gap:0}#me{max-width:none;font-size:12.5px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#time{padding-right:4px;gap:2px}#time button{width:38px}#time .pl{width:46px}#time .sp{display:none}#time .cyc{display:grid}#me{grid-area:1/1}#time{grid-area:1/2}#date{min-width:98px;font-size:12.5px}#res{grid-area:2/1/3/3;padding:0 4px}
+  #top{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:48px 50px;gap:0}#me{max-width:none;font-size:12.5px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#time{padding-right:4px;gap:2px}#time button{width:38px}#time .pl{width:46px}#time .sp{display:none}#time .cyc{display:grid}#me{grid-area:1/1}#time{grid-area:1/2}#date{font-size:12.5px;width:9em}#res{grid-area:2/1/3/3;padding:0 4px}
   #tabs{top:auto;bottom:0;left:0;right:0;width:auto;flex-direction:row;padding:5px 6px calc(5px + env(safe-area-inset-bottom,0px));overflow-x:auto}#tabs button{min-width:68px;min-height:50px;padding:5px 3px;font-size:13px}
   #panel,#panel.wide{left:0;right:0;width:auto;top:auto;bottom:64px;height:min(58%,520px);border-radius:16px 16px 0 0}
   #card{left:8px;right:8px;width:auto;top:auto;bottom:70px;max-height:46%}

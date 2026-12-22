@@ -425,7 +425,7 @@ const Sim = (() => {
     return { s: why.reduce((q, w) => q + w[1], 0), why };
   }
   function leader(S) { const ids = alive(S); let b = null, m = 0, sum = 0; for (const r of ids) { const p = S.r[r].f.pop || 0; sum += p; if (p > m) { m = p; b = r; } } const ds = own(S, b).filter(d => S.d[d].c !== b || S.d[d].pre).length; return m > sum * .24 && (S.r[b].threat > 18 || ds > 3) ? b : null; }
-  function offer(S, t, a, b, x) { if (S.of.some(o => o.t === t && o.a === a && o.b === b)) return; S.of.push(Object.assign({ id: S.oid++, t, a, b, e: S.day + (S.hum.length > 1 && isHum(S, b) ? 120 : 25) }, x || {})); }
+  function offer(S, t, a, b, x) { if (S.of.some(o => o.t === t && o.a === a && o.b === b)) return; S.of.push(Object.assign({ id: S.oid++, t, a, b, e: S.day + (isHum(S, b) ? 180 : 25) }, x || {})); }
   function deal(S, t, a, b) {
     if (t === 'trade') { S.trade[key(a, b)] = 1; addRel(S, a, b, 8); log(S, `Торговый договор: ${nm(S, a)} и ${nm(S, b)}`, 'd', [a, b]); }
     if (t === 'pact') { S.pact[key(a, b)] = S.day + 730; addRel(S, a, b, 10); log(S, `Мирный договор: ${nm(S, a)} и ${nm(S, b)}`, 'd', [a, b]); }

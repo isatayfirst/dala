@@ -51,7 +51,7 @@
     View.st.pick = id; View.touch();
   }
   function newGame() { S = Sim.create({ y: cfg.y, me: cfg.r, diff: cfg.diff, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 }); enter(); tab = 'region'; speed = 0; paint(1); SND.ev(); }
-  function enter(my) { me = my || S.hum[0]; R = S.r[me]; $('net').hidden = true; screen = 'game'; place = null; sel = null; who = null; logSeen = S.log.length; lastMonth = -1; shownWin = !!S.win; shownLost = !R.alive; document.body.className = 'game'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes']) $(i).hidden = false; document.documentElement.style.setProperty('--me', DATA.regions[me].col); View.st.pick = null; View.st.units.clear(); View.st.sel = null; View.st.mode = 'pol'; View.set(S, me); layout(); View.focusOn(Sim.own(S, me).length ? Sim.own(S, me) : Object.keys(S.d), .88); $('feed').innerHTML = ''; tabsDraw(); modes(); }
+  function enter(my) { me = my || S.hum[0]; R = S.r[me]; $('net').hidden = true; screen = 'game'; place = null; sel = null; who = null; logSeen = S.log.length; lastMonth = -1; shownWin = !!S.win; shownLost = !R.alive; document.body.className = Net.online ? 'game online' : 'game'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes']) $(i).hidden = false; document.documentElement.style.setProperty('--me', DATA.regions[me].col); View.st.pick = null; View.st.units.clear(); View.st.sel = null; View.st.mode = 'pol'; View.set(S, me); layout(); View.focusOn(Sim.own(S, me).length ? Sim.own(S, me) : Object.keys(S.d), .88); $('feed').innerHTML = ''; tabsDraw(); modes(); }
   function toStart() { screen = 'start'; speed = 0; S = null; tab = null; $('net').hidden = true; $('tip').hidden = true; document.body.className = 'start'; $('start').hidden = false; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; layout(); preview(); View.fit(); }
   function layout() { const w = innerWidth, sm = w <= 860; if (screen === 'start') View.pad(sm ? { l: 8, r: 8, t: 8, b: innerHeight * .6 + 8 } : { l: 460, r: 16, t: 10, b: 10 }); else View.pad(sm ? { l: 0, r: 0, t: 100, b: tab ? innerHeight * .55 : 70 } : { l: 90 + (tab ? 400 : 0), r: 10, t: 70, b: 10 }); }
 
@@ -73,6 +73,7 @@
   function load(k) { const t = store.get(k); if (!t) return say('Сохранения нет', 1); try { S = JSON.parse(t); } catch { return say('Сохранение повреждено', 1); } Sim.recompute(S); modalOff(); enter(); speed = 0; tab = null; paint(1); say('Игра загружена'); }
 
   // ---------- шапка ----------
+  const maxSpeed = () => Net.online ? 3 : 5;
   function top() {
     const f = R.f, at = Sim.iso(S), gd = g => f[g] - f[g + 'D'];
     $('me').innerHTML = `${esc(R.s)}`;
@@ -81,9 +82,26 @@
     html('res', it('money', 'money', n0(R.money), dl(f.total === undefined ? f.net : f.net + (R.mkA || 0), n2), R.money < 0) + it('food', 'food', n0(R.food), dl(gd('food')), R.food < 40) + it('fuel', 'fuel', n0(R.fuel), dl(gd('fuel')), R.fuel < 30) + it('metal', 'metal', n0(R.metal), dl(gd('metal')), R.metal < 30)
       + it('energy', 'energy', pc(f.enS / f.enD), ['свет', f.enR < .995 ? 'dn' : ''], f.enS < f.enD) + it('water', 'water', pc(f.waS / f.waD), ['вода', f.waR < .995 ? 'dn' : ''], f.waS < f.waD) + it('happy', 'happy', n0(R.happy), ['быт', f.happyT > R.happy + 1 ? 'up' : f.happyT < R.happy - 1 ? 'dn' : ''], R.happy < 40) + it('eco', 'eco', n0(R.eco), ['природа', f.ecoT > R.eco + 1 ? 'up' : f.ecoT < R.eco - 1 ? 'dn' : ''], R.eco < 35)
       + it('infl', 'infl', n0(R.infl), dl(f.infl, n2)) + it('sci', 'sci', n1(f.sci), ['в день', '']) + it('mp', 'mp', n1(R.mp) + 'к', [`${Sim.unitsOf(S, me).length}/${Sim.cap(S, me)} бр.`, '']));
-    html('time', `<button class="pl${speed ? '' : ' on'}" data-a="pause" aria-label="${speed ? 'Пауза' : 'Продолжить'}" title="Пробел">${ic(speed ? 'pause' : 'play')}</button><span id="date">${dt(at)}</span>${[1, 2, 3, 4, 5].map(i => `<button data-a="speed" data-v="${i}" class="sp ${speed === i ? 'on' : ''}" aria-label="Скорость ${i}">${i}</button>`).join('')}<button class="cyc" data-a="cyc" aria-label="Скорость">×${speed || prev}</button><button data-a="menu" aria-label="Меню">${ic('menu')}</button>`);
+    html('time', `<button class="pl${speed ? '' : ' on'}" data-a="pause" aria-label="${speed ? 'Пауза' : 'Продолжить'}" title="Пробел">${ic(speed ? 'pause' : 'play')}</button><span id="date">${dt(at)}</span>${[1, 2, 3, 4, 5].slice(0, maxSpeed()).map(i => `<button data-a="speed" data-v="${i}" class="sp ${speed === i ? 'on' : ''}" aria-label="Скорость ${i}">${i}</button>`).join('')}<button class="cyc" data-a="cyc" aria-label="Скорость">×${speed || Math.min(prev, maxSpeed())}</button><button data-a="menu" aria-label="Меню">${ic('menu')}</button>`);
   }
-  const last = {}; function html(id, h) { if (last[id] !== h) { const e = $(id); const s = e.scrollLeft; e.innerHTML = h; e.scrollLeft = s; last[id] = h; } }
+  // Экран меняется на месте: кнопки не пересоздаются, поэтому нажатие не теряется, пока идёт время.
+  function morph(to, h) { const t = document.createElement('template'); t.innerHTML = h; sync(to, t.content); }
+  function sync(a, b) {
+    const next = [...b.childNodes];
+    next.forEach((n, i) => {
+      const o = a.childNodes[i];
+      if (!o) return void a.appendChild(n);
+      if (o.nodeName !== n.nodeName) return void a.replaceChild(n, o);
+      if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+      if (['a', 'v', 'b', 'i', 'c', 'k', 'n', 'm', 'f'].some(k => o.dataset[k] !== n.dataset[k])) return void a.replaceChild(n, o); // другая кнопка: не переиспользуем
+      const picked = o.nodeName === 'OPTION' && o.hasAttribute('selected') !== n.hasAttribute('selected');
+      for (const x of [...o.attributes]) if (!n.hasAttribute(x.name)) o.removeAttribute(x.name);
+      for (const x of n.attributes) if (o.getAttribute(x.name) !== x.value) o.setAttribute(x.name, x.value);
+      sync(o, n); if (picked) o.selected = o.hasAttribute('selected');
+    });
+    while (a.childNodes.length > next.length) a.lastChild.remove();
+  }
+  const last = {}; function html(id, h) { if (last[id] !== h) { morph($(id), h); last[id] = h; } }
   const TABS = [['region', 'region', 'Область'], ['build', 'build', 'Стройка'], ['army', 'army', 'Армия'], ['focus', 'focus', 'Развитие'], ['sci', 'sci', 'Наука'], ['dip', 'dip', 'Соседи'], ['market', 'market', 'Рынок'], ['spy', 'spy', 'Агенты'], ['win', 'win', 'Победа'], ['log', 'log', 'Лента']];
   function tabsDraw() { const al = { focus: !R.foc.cur && R.foc.done.length < 17, sci: !R.res && Object.values(R.tech).some(v => v < 5), build: !R.q.length && R.money > 90 && !R.adv, army: !R.rq.length && Sim.enemies(S, me).length > 0 && Sim.unitsOf(S, me).length < Sim.cap(S, me) }; html('tabs', TABS.map(([k, i, n]) => `<button data-a="tab" data-v="${k}" class="${tab === k ? 'on' : ''}">${ic(i)}${n}${al[k] ? '<em title="Ждёт решения"></em>' : ''}</button>`).join('')); }
   const LEG = { res: [['Нефть и газ', '#3a3440'], ['Металл', '#a9683f'], ['Уголь', '#5a5f68'], ['Уран', '#7f9a35'], ['Земля', '#d8b54e']], pop: [['Мало людей', '#eceae1'], ['Много', '#9c2f45']], loy: [['Готовы уйти', '#b3202e'], ['Верны', '#2f7d6b']], dip: [['Мы', '#2b8ea0'], ['Союз', '#2f7d4f'], ['Дружат', '#6fae84'], ['Не любят', '#c9584a'], ['Война', '#8e1622']] };
@@ -191,7 +209,7 @@
   }
   let pk = ''; function panel() {
     const p = $('panel'); if (!tab) { p.hidden = true; pk = ''; return; } const [t, b, wide, c] = P[tab](); const key = tab + (tab === 'dip' ? who : ''), bd = p.querySelector('.bd'), sc = bd && pk === key ? bd.scrollTop : 0; const h = `<header><h2>${esc(t)}</h2><button class="x" data-a="tab" data-v="" aria-label="Закрыть">${ic('x')}</button></header><div class="bd">${b}</div>`;
-    p.hidden = false; p.className = wide ? 'wide' : ''; p.style.setProperty('--c', c || ''); if (!c) p.style.removeProperty('--c'); if (p._h !== h) { const a = document.activeElement; if (a && a.id === 'bloc-name' && p.contains(a)) return; if (a && a.tagName === 'SELECT' && p.contains(a) && pk === key) return; p.innerHTML = h; p._h = h; p.querySelector('.bd').scrollTop = sc; } pk = key;
+    p.hidden = false; p.className = wide ? 'wide' : ''; p.style.setProperty('--c', c || ''); if (!c) p.style.removeProperty('--c'); if (p._h !== h) { const a = document.activeElement; if (a && a.id === 'bloc-name' && p.contains(a)) return; if (a && a.tagName === 'SELECT' && p.contains(a) && pk === key) return; morph(p, h); p._h = h; p.querySelector('.bd').scrollTop = sc; } pk = key;
   }
   function card() {
     const c = $('card'); if (!sel || screen !== 'game') { c.hidden = true; c._h = ''; return; } const d = S.d[sel], q = Sim.D0[sel], o = d.o, mine = o === me, rs = [['Земля', q.food], ['Вода', q.water], ['Нефть и газ', q.oil], ['Уголь', q.coal], ['Металл', q.metal], ['Уран', q.uran]].filter(x => x[1]);
@@ -202,7 +220,7 @@
       <h3>Здания: ${Sim.used(S, sel)} из ${Sim.slotsOf(S, sel)}</h3><div class="bl">${bs.filter(b => d.b[b]).map(b => `<button data-tip="b:${b}" data-a="tip" data-v="b:${b}">${ic(b)}${DATA.buildings[b].n}${lv(d.b[b], DATA.buildings[b].max)}</button>`).join('') || '<span class="mut">Пока пусто</span>'}</div>
       ${mine ? `<h3>Построить</h3><div class="bl">${can.map(b => { const k = Sim.cost(S, me, 'b', b, sel); return `<button data-a="build" data-v="${b}" data-tip="b:${b}" class="${k > R.money ? 'mut' : ''}">${ic(b)}<span>${DATA.buildings[b].n}<br><b class="${k > R.money ? 'bad' : ''}">${k}</b></span></button>`; }).join('') || '<span class="mut">Места больше нет</span>'}</div>` : ''}
       ${co.length ? `<h3>Предприятия</h3>${co.map(x => `<div class="kv"><span>${esc(x.n)}</span><b>${x.sh[me] ? x.sh[me] + '% наши' : x.free ? `в продаже ${x.free}%` : 'занято'}</b></div>`).join('')}` : ''}${mine && sel !== R.cap ? `<div class="row" style="margin-top:14px"><button class="b s" data-a="capital">Сделать центром: 60 влияния</button></div>` : ''}</div>`;
-    c.style.setProperty('--c', DATA.regions[o].col); const sc = c._s === sel && c.querySelector('.bd') ? c.querySelector('.bd').scrollTop : 0; if (c._h !== h) { c.innerHTML = h; c._h = h; c.querySelector('.bd').scrollTop = sc; } c._s = sel; c.hidden = innerWidth <= 860 && (!!tab || View.st.units.size > 0);
+    c.style.setProperty('--c', DATA.regions[o].col); const sc = c._s === sel && c.querySelector('.bd') ? c.querySelector('.bd').scrollTop : 0; if (c._h !== h) { morph(c, h); c._h = h; c.querySelector('.bd').scrollTop = sc; } c._s = sel; c.hidden = innerWidth <= 860 && (!!tab || View.st.units.size > 0);
   }
   function army() {
     const a = $('army'), ids = View.st.units; for (const i of [...ids]) if (!S.u.some(u => u.id === i && u.o === me)) ids.delete(i); if (place) { a.hidden = false; html('army', `${ic(place)}<div><b>${DATA.buildings[place].n}</b><p>Нажми на светлый район, чтобы построить</p></div><button class="b s" data-a="place" data-v="">Готово</button>`); return; } if (!ids.size) { a.hidden = true; return; }
@@ -237,7 +255,7 @@
   // ---------- нажатия ----------
   const A = {
     year(d) { cfg.y = +d.v; preview(); }, diff(d) { cfg.diff = +d.v; start(); }, play() { newGame(); }, load(d) { load(d.v); }, save(d) { say(save(d.v) ? 'Сохранено' : 'Браузер не дал сохранить', !store.get(d.v)); menu(); },
-    tab(d) { tab = d.v && tab !== d.v ? d.v : null; if (d.v === 'dip') who = null; if (tab !== 'build') setPlace(null); if (tab && innerWidth <= 860) sel = null, View.st.sel = null; layout(); paint(1); }, pause() { if (Net.online) return Net.time(speed ? 0 : prev || 1); speed = speed ? (prev = speed, 0) : prev; if (!R.alive && !speed) speed = 0; paint(1); }, speed(d) { if (Net.online) return Net.time(+d.v); speed = prev = +d.v; paint(1); }, cyc() { if (Net.online) return Net.time((speed || prev) % 5 + 1); speed = prev = (speed || prev) % 5 + 1; paint(1); }, menu, mode(d) { View.st.mode = d.v; View.touch(); modes(); },
+    tab(d) { tab = d.v && tab !== d.v ? d.v : null; if (d.v === 'dip') who = null; if (tab !== 'build') setPlace(null); if (tab && innerWidth <= 860) sel = null, View.st.sel = null; layout(); paint(1); }, pause() { if (Net.online) return Net.time(speed ? 0 : Math.min(prev || 1, 3)); speed = speed ? (prev = speed, 0) : prev; if (!R.alive && !speed) speed = 0; paint(1); }, speed(d) { if (+d.v > maxSpeed()) return; if (Net.online) return Net.time(+d.v); speed = prev = +d.v; paint(1); }, cyc() { if (Net.online) return Net.time(Math.min(speed || prev, 3) % 3 + 1); speed = prev = (speed || prev) % 5 + 1; paint(1); }, menu, mode(d) { View.st.mode = d.v; View.touch(); modes(); },
     tip(d, el) { const t = $('tip'); if (t.hidden || t._k !== d.v) { t._k = d.v; showTip(el, tipFor(d.v)); } else t.hidden = true; }, closem() { modalOff(); paint(1); }, tostart() { if (Net.online) { modalOff(); Net.leave(); return; } if (S && R.alive) save('auto'); modalOff(); toStart(); }, home() { if (S && R && R.alive) save('auto'); const online = Net.online; modalOff(); if (online) Net.leave(); else Pages.home(); }, snd() { opt.snd = opt.snd ? 0 : 1; store.set('opt', JSON.stringify(opt)); menu(); }, noguide() { opt.guide = 0; store.set('opt', JSON.stringify(opt)); paint(1); }, showguide() { opt.guide = 1; modalOff(); tab = null; paint(1); },
     adv(d) { go({ t: 'adv', v: +d.v }, 1); }, pol(d) { go({ t: 'pol', k: d.k, v: +d.v }); }, gen(d) { go({ t: 'gen', v: d.v }, 1); }, place(d) { setPlace(place === d.v ? null : d.v || null); if (place && innerWidth <= 860) { tab = null; } paint(1); }, build(d) { go({ t: 'build', d: sel, b: d.v }); }, unbuild(d) { go({ t: 'unbuild', i: +d.i }); }, rec(d) { go({ t: 'recruit', u: d.v }); }, unrec(d) { go({ t: 'unrecruit', i: +d.i }); }, res(d) { go({ t: 'res', k: d.v }); }, focus(d) { go({ t: 'focus', f: d.v }); },
     who(d) { who = d.v || null; tab = 'dip'; layout(); paint(1); }, dip(d) { if (d.k === 'war') return confirmWar(d.b); go({ t: 'dip', k: d.k, b: d.b }); }, warok(d) { modalOff(); go({ t: 'dip', k: 'war', b: d.b }); SND.war(); }, call(d) { go({ t: 'dip', k: 'call', b: d.b, foe: d.f }); }, blocname() { go({ t: 'blocname', n: $('bloc-name').value }); say('Название изменено'); $('bloc-name').blur(); paint(1); },
@@ -253,7 +271,7 @@
   document.addEventListener('change', e => { const c = e.target.dataset && e.target.dataset.c; if (c === 'region') { cfg.r = e.target.value; start(); } if (c === 'who') { who = e.target.value; e.target.blur(); paint(1); } });
   document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (el) { $('tip')._k = el.dataset.tip; showTip(el, tipFor(el.dataset.tip)); } else if (!$('tip').hidden) $('tip').hidden = true; });
   addEventListener('pointerdown', () => down = true, true); addEventListener('pointerup', () => setTimeout(() => down = false, 30), true); addEventListener('pointercancel', () => down = false, true);
-  addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || screen !== 'game') return; if (e.code === 'Space') { e.preventDefault(); if ($('modal').hidden) A.pause(); } else if (/^Digit[1-5]$/.test(e.code) && $('modal').hidden) A.speed({ v: e.code.slice(5) }); else if (e.key === 'Escape') { if (!$('modal').hidden) { if (!mk) { modalOff(); } } else if (place) setPlace(null); else if (View.st.units.size) View.st.units.clear(); else if (sel) { sel = null; View.st.sel = null; } else if (tab) { tab = null; layout(); } else menu(); View.touch(); paint(1); } else if (e.key.startsWith('Arrow')) { View.pan(e.key === 'ArrowLeft' ? 60 : e.key === 'ArrowRight' ? -60 : 0, e.key === 'ArrowUp' ? 60 : e.key === 'ArrowDown' ? -60 : 0); } });
+  addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || screen !== 'game') return; if (e.code === 'Space') { e.preventDefault(); if ($('modal').hidden || Net.online) A.pause(); } else if (/^Digit[1-5]$/.test(e.code) && $('modal').hidden) A.speed({ v: e.code.slice(5) }); else if (e.key === 'Escape') { if (!$('modal').hidden) { if (!mk) { modalOff(); } } else if (place) setPlace(null); else if (View.st.units.size) View.st.units.clear(); else if (sel) { sel = null; View.st.sel = null; } else if (tab) { tab = null; layout(); } else menu(); View.touch(); paint(1); } else if (e.key.startsWith('Arrow')) { View.pan(e.key === 'ArrowLeft' ? 60 : e.key === 'ArrowRight' ? -60 : 0, e.key === 'ArrowUp' ? 60 : e.key === 'ArrowDown' ? -60 : 0); } });
 
   // ---------- карта: мышь и пальцы ----------
   const cv = $('cv'), pts = new Map(); let mv = 0, pin = 0, box = null;
@@ -288,7 +306,7 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => View.touch()); requestAnimationFrame(frame);
     addEventListener('resize', () => { layout(); if (screen !== 'game') View.fit(); paint(1); });
   }
-  Net.attach({ say, showNet, showMap, remote, toStart });
+  Net.attach({ morph, say, showNet, showMap, remote, toStart });
   Pages.attach({ showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
   window.game = { get S() { return S; }, set speed(v) { speed = v; }, View };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S: screen === 'game' && !Net.online ? S : null, cfg, tab })); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
