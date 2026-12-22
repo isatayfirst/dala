@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <title>Дала: битва областей</title>
 <meta name="claude:search" content="Стратегия в реальном времени с паузой про Казахстан: карта областей и районов в виде войлочного ковра. Игрок выбирает год и область, строит хозяйство, ведёт дипломатию, торгует долями предприятий, командует бригадами и побеждает войной, деньгами, миром или наукой. Grand strategy game in the spirit of Hearts of Iron, map game, Дала, Kazakhstan regions.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600;800&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="laptop.css" media="(min-width:861px) and (min-height:501px)">
+<link rel="stylesheet" href="phone.css" media="(max-width:860px),(max-height:500px)">
 </head>
 <body class="start">
 <main id="map"><canvas id="cv" aria-label="Карта Казахстана по областям и районам"></canvas></main>
@@ -18,14 +20,12 @@
     <div class="side left">
       <h3>Год начала</h3>
       <div id="years" class="years"></div>
-      <p id="yeard" class="note"></p>
       <h3>Соперники</h3>
-      <div id="diffs" class="seg"></div>
-      <p id="diffd" class="note"></p>
+      <div id="diffs" class="years"></div>
     </div>
     <div class="side right"><div id="pick"><p>Загружаю карту…</p></div></div>
   </div>
-  <footer class="keys"><span><kbd>←</kbd><kbd>→</kbd> год</span><span><kbd>1</kbd>–<kbd>4</kbd> соперники</span><span><kbd>Enter</kbd> играть</span><span><kbd>Esc</kbd> меню</span><span class="mut">Область можно выбрать нажатием на карту</span></footer>
+  <footer class="keys"><span><kbd>←</kbd><kbd>→</kbd> год</span><span><kbd>1</kbd>–<kbd>4</kbd> соперники</span><span><kbd>Enter</kbd> играть</span><span><kbd>Esc</kbd> меню</span></footer>
 </section>
 
 <section id="net" hidden></section>
