@@ -97,7 +97,7 @@ const AI = (() => {
   function spies(S, id, D) {
     const R = S.r[id]; if (S.diff < 1 || R.infl < 90 || R.ops.length || rnd(S) > .25 + D.aggr * .2) return;
     const c = X.neighbours(S, id).filter(b => X.rel(S, id, b) < -5 && !X.ally(S, id, b) && !X.pact(S, id, b)); if (!c.length) return; const b = X.pick(S, c), lure = X.own(S, b).some(d => d !== S.r[b].cap && S.d[d].loy < 34 && X.M.nb[d].some(n => S.d[n].o === id));
-    X.cmd(S, id, { t: 'op', k: lure ? 'lure' : X.pick(S, ['propaganda', 'sabotage', 'steal']), b });
+    X.cmd(S, id, { t: 'op', k: lure ? 'lure' : X.stirAt(S, b) && rnd(S) < .4 ? 'stir' : X.pick(S, ['propaganda', 'sabotage', 'steal']), b });
   }
 
   // ---------- дипломатия ----------
@@ -120,6 +120,8 @@ const AI = (() => {
     if (room && !R.lord && R.infl > 35 && rnd(S) < .18 + R.ai.dip * .25 + (lead && lead !== id ? .2 : 0)) { const b = friend.find(q => !X.ally(S, id, q) && !S.r[q].bloc && !S.r[q].lord && X.rel(S, id, q) > 36); if (b) ask('ally', b); }
     // помощь союзнику
     for (const b of X.blocOf(S, id)) if (b !== id) for (const e of X.enemies(S, b)) if (!X.war(S, id, e) && !X.ally(S, id, e) && !X.pact(S, id, e) && !X.isHum(S, e) && rnd(S) < .12 && X.rel(S, id, b) > 30) X.cmd(S, id, { t: 'dip', k: 'war', b: e });
+    // восстание у недруга: помочь деньгами
+    if (R.money > 260 && !en.length && R.ai.aggr > .3) { const b = al.find(b => X.rebels(S, b) && X.judges(S, b).includes(id) && X.rel(S, id, S.r[b].by0) < -10 && !X.ally(S, id, S.r[b].by0) && !cool('aid', b)); if (b && rnd(S) < .06) go('aid', b); }
     // смена соперника
     if (!R.rival || !S.r[R.rival].alive || X.ally(S, id, R.rival)) { const c = nb.filter(b => !X.ally(S, id, b)); R.rival = c.length ? X.pick(S, c) : null; }
     // союз живёт, пока выгоден

@@ -105,6 +105,7 @@ const Sim = (() => {
       for (const f of R.foc.done) { const F = focus(id, f); if (F && F.m) add(F.m); }
       for (const p in R.pol) add(DATA.policies[p].o[R.pol[p]][1]);
       for (const t of R.tm) m[t.k] = (m[t.k] || 0) + t.v;
+      if (unknown(S, id)) for (const k of ['money', 'sci', 'infl']) m[k] = (m[k] || 0) - UNKNOWN; // восставшую область ещё не признали
       const dif = DATA.difficulty[S.diff];
       if (isHum(S, id)) { if (dif.you !== 1) { m.money = (m.money || 0) + dif.you - 1; m.def = (m.def || 0) + dif.you - 1; } }
       else { m.money = (m.money || 0) + (dif.bonus - 1) * .8; m.sci = (m.sci || 0) + dif.bonus - 1; m.att = (m.att || 0) + (dif.bonus - 1) * .4; m.build = (m.build || 0) + dif.bonus - 1; }
@@ -451,6 +452,7 @@ const Sim = (() => {
     // освобождаем район союзника, а не забираем его себе
     let to = who; if (x.pre !== old && x.pre !== who && S.r[x.pre].alive && ally(S, who, x.pre)) to = x.pre;
     calm(S, d); x.o = to; if (x.pre === to) { delete x.pre; x.loy = Math.max(x.loy, 60); } else x.loy = x.c === to ? 70 : 12;
+    if (S.r[x.c] && S.r[x.c].by0 === to && S.r[x.c].rose !== undefined) x.back = S.day + 730;
     if (S.r[to].gen === 'man' || true) S.r[old].q = S.r[old].q.filter(p => p.d !== d);
     S.r[who].threat += 1.2; S.r[who].kills++; S.r[old].exh += .8 + (d === S.r[old].cap ? 6 : 0);
     if (isHum(S, who) || isHum(S, old)) log(S, isHum(S, old) ? `Потерян район ${D0[d].n}` : `Взят район ${D0[d].n}`, isHum(S, old) ? 'w' : 'v', [who, old]);
@@ -470,7 +472,7 @@ const Sim = (() => {
   function annex(S, x, w) {
     const R = S.r[x]; endWars(S, x);
     const T = team(S, x, w), pool = T.length > 1 ? Object.keys(S.d).filter(d => S.d[d].o === x || (S.d[d].pre === x && T.includes(S.d[d].o))) : [];
-    for (const d in S.d) { const q = S.d[d]; if (q.o === x) { calm(S, d); q.o = w; q.loy = Math.min(q.loy, 15); delete q.pre; } else if (q.pre === x) delete q.pre; }
+    for (const d in S.d) { const q = S.d[d]; if (q.o === x) { calm(S, d); q.o = w; q.loy = Math.min(q.loy, 15); delete q.pre; if (R.rose !== undefined && R.by0 === w) q.back = S.day + 730; } else if (q.pre === x) delete q.pre; }
     for (const c of S.co) if (c.sh[x]) { c.sh[w] = (c.sh[w] || 0) + c.sh[x]; delete c.sh[x]; }
     R.alive = false; R.by = w; R.out = null; R.diedAt = S.day; S.u = S.u.filter(u => u.o !== x); leaveBloc(S, x, 1); R.q = []; R.rq = []; R.ops = [];
     S.r[w].threat += 14; S.r[w].infl = Math.min(300, S.r[w].infl + 30); S.r[w].money += Math.max(0, R.money * .5); S.r[w].debt = (S.r[w].debt || 0) + (R.debt || 0); R.debt = 0; // долг переходит к новому хозяину
@@ -526,7 +528,8 @@ const Sim = (() => {
       }
     }
     delete S.war[key(a, b)]; S.truce[key(a, b)] = S.day + 540; S.rel[key(a, b)] = Math.max(-35, rel(S, a, b));
-    for (const d in S.d) { const q = S.d[d]; if ((q.pre === a && q.o === b) || (q.pre === b && q.o === a)) { if (mode === 'white') { q.o = q.pre; q.loy = Math.max(45, q.loy); } delete q.pre; } }
+    for (const [x, y] of [[a, b], [b, a]]) if (S.r[x].by0 === y && unknown(S, x)) accept(S, x); // прежняя область подписала мир: спорить больше не о чем
+    for (const d in S.d) { const q = S.d[d]; if ((q.pre === a && q.o === b) || (q.pre === b && q.o === a)) { if (mode === 'white') { q.o = q.pre; q.loy = Math.max(45, q.loy); delete q.back; } delete q.pre; } }
     if (pay) { S.r[b].money -= pay; S.r[a].money += pay; }
     for (const u of S.u) if (out.includes(u.o)) { u.path = []; u.p = 0; if (!ally(S, u.o, S.d[u.d].o) && !war(S, u.o, S.d[u.d].o)) home(S, u); }
     S.dirty = 1; log(S, `Мир: ${nm(S, a)} и ${nm(S, b)}${mode === 'keep' ? '. Границы по линии фронта' : '. Границы прежние'}`, 'p', [a, b]);
@@ -581,6 +584,11 @@ const Sim = (() => {
         if (o.t === 'sabotage') { const c = own(S, o.b).flatMap(d => ['tec', 'fact', 'oil', 'mine'].filter(b => S.d[d].b[b]).map(b => [d, b])); if (c.length) { const [d, b] = pick(S, c); S.d[d].b[b]--; x = `разрушено: ${DATA.buildings[b].n.toLowerCase()}, ${D0[d].n}`; if (hb) log(S, `Диверсия! ${DATA.buildings[b].n}, ${D0[d].n}`, 'w', [o.b]); } }
         if (o.t === 'steal') { R.sci += Object.keys(T.tech).some(k => T.tech[k] > R.tech[k]) ? 60 : 20; x = 'чертежи у нас'; }
         if (o.t === 'lure') { const c = own(S, o.b).filter(d => d !== T.cap && S.d[d].loy < 35 && M.nb[d].some(n => S.d[n].o === id)).sort((a, b) => S.d[a].loy - S.d[b].loy); if (c.length) { S.d[c[0]].o = id; delete S.d[c[0]].pre; S.d[c[0]].loy = 45; S.dirty = 1; calm(S, c[0]); x = `район ${D0[c[0]].n} переходит к нам`; log(S, `Район ${D0[c[0]].n} перешёл без боя. Теперь он под управлением: ${R.s}`, 'v', [id, o.b]); addRel(S, id, o.b, -25); fall(S, o.b, id); } else x = 'нет района, готового уйти'; }
+        if (o.t === 'stir') {
+          const g = stirAt(S, o.b); if (!g) x = 'район успокоился, поднять некого';
+          else if (g.r) { addUnit(S, g.r, 'inf', S.d[S.r[g.r].cap].o === g.r ? S.r[g.r].cap : own(S, g.r)[0]); addRel(S, id, g.r, 15); x = `оружие у повстанцев: ${S.r[g.r].s}`; }
+          else { const q = S.d[g.d]; q.g = Math.min(RISE, q.g + 22); q.loy = Math.max(0, q.loy - 12); delete q.na; if (q.lv !== undefined) q.lv -= 180; x = `${D0[g.d].n}: люди злы на свою область`; }
+        }
         if (hum) log(S, `${O.n} (${T.s}): ${x}`, 's', [id]);
       } else { if (hum) log(S, `${O.n} (${T.s}): провал`, 's', [id]); if (rnd(S) < .55) { addRel(S, id, o.b, -14); if (hb) log(S, `Поймали чужого агента. Его прислала область: ${R.s}`, 'w', [o.b]); } }
     }
@@ -625,7 +633,8 @@ const Sim = (() => {
     return false;
   }
   function cmd(S, id, c) {
-    const R = has(S.r, id) && S.r[id]; if (!R || !R.alive) return no('Область больше не играет');
+    const R = has(S.r, id) && S.r[id]; if (R && !R.alive && c && c.t === 'heir') return heir(S, id, c.b);
+    if (!R || !R.alive) return no('Область больше не играет');
     if (!c || !valid(S, id, c)) return no('');
     switch (c.t) {
       case 'build': { const e = canBuild(S, id, c.d, c.b); if (e) return no(e); const k = cost(S, id, 'b', c.b, c.d); if (R.money < k) return no(`Нужно ${k} млрд ₸`); R.money -= k; R.q.push({ d: c.d, b: c.b, p: 0, k }); return yes(`${DATA.buildings[c.b].n}: стройка началась`); }
@@ -652,7 +661,7 @@ const Sim = (() => {
         if (c.v > 0) { if (debt + LOAN > loanLimit(S, id)) return no('Лимит долга исчерпан'); R.debt = debt + LOAN; R.money += LOAN; return yes(`Взят заём: ${LOAN} млрд ₸`); }
         if (!debt) return no('Долга нет'); const k = Math.min(LOAN, debt); if (R.money < k) return no(`Нужно ${Math.round(k)} млрд ₸`); R.debt = debt - k; R.money -= k; return yes(`Возвращено ${Math.round(k)} млрд ₸`);
       }
-      case 'op': { const O = DATA.ops[c.k]; if (R.infl < O.c) return no(`Нужно влияния: ${O.c}`); if (R.ops.length >= 2) return no('Заняты обе группы агентов'); if (ally(S, id, c.b)) return no('Против союзника нельзя'); R.infl -= O.c; R.ops.push({ t: c.k, b: c.b, p: 0 }); return yes(`${O.n}: агенты выехали`); }
+      case 'op': { const O = DATA.ops[c.k]; if (R.infl < O.c) return no(`Нужно влияния: ${O.c}`); if (R.ops.length >= 2) return no('Заняты обе группы агентов'); if (ally(S, id, c.b)) return no('Против союзника нельзя'); if (c.k === 'stir' && !stirAt(S, c.b)) return no('Там нет недовольных районов'); R.infl -= O.c; R.ops.push({ t: c.k, b: c.b, p: 0 }); return yes(`${O.n}: агенты выехали`); }
       case 'dip': return dip(S, id, c);
       case 'answer': return answer(S, id, c);
       case 'split': return pickSplit(S, id, c);
@@ -671,6 +680,8 @@ const Sim = (() => {
     const cd = k + b; if ((R.cd[cd] || 0) > S.day) return no(`Повторить можно через ${R.cd[cd] - S.day} дн.`);
     if (k === 'visit') { if (R.infl < 15) return no('Нужно влияния: 15'); R.infl -= 15; R.cd[cd] = S.day + 30; addRel(S, a, b, 14); return yes('Делегация принята, отношения лучше'); }
     if (k === 'gift') { if (R.money < 40) return no('Нужно 40 млрд ₸'); R.money -= 40; B.money += 40; R.cd[cd] = S.day + 60; addRel(S, a, b, 18); return yes('Помощь отправлена'); }
+    if (k === 'recog') { const e = recogWhy(S, a, b); if (e) return no(e); recog(S, a, b); return yes(`Мы признали: ${B.n}`); }
+    if (k === 'aid') { if (!rebels(S, b)) return no('Восстание уже закончилось'); if (b === a || B.by0 === a) return no(''); if (ally(S, a, B.by0)) return no('Против союзника нельзя'); if (R.money < HELP) return no(`Нужно ${HELP} млрд ₸`); R.money -= HELP; B.money += HELP; R.cd[cd] = S.day + 120; addUnit(S, b, 'inf', S.d[B.cap].o === b ? B.cap : own(S, b)[0]); addRel(S, a, b, 20); addRel(S, a, B.by0, -18); log(S, `${R.s} помогает восставшим: ${B.s}`, 'w', [a, b, B.by0]); return yes('Деньги и бригада добровольцев отправлены'); }
     if (k === 'sanc') { if (sanc(S, a, b)) { delete S.sanc[a + '>' + b]; addRel(S, a, b, 10); return yes('Санкции сняты'); } if (R.infl < 20) return no('Нужно влияния: 20'); R.infl -= 20; S.sanc[a + '>' + b] = 1; delete S.trade[key(a, b)]; addRel(S, a, b, -30); log(S, `${R.s} вводит санкции. Под ударом: ${B.s}`, 'd', [a, b]); return yes('Санкции введены'); }
     if (k === 'leave') { leaveBloc(S, a); R.infl = Math.max(0, R.infl - 20); return yes('Вы вышли из союза'); }
     if (k === 'kick') { if (S.bloc[R.bloc].lead !== a) return no('Исключает только глава союза'); leaveBloc(S, b); addRel(S, a, b, -30); return yes(''); }
@@ -742,9 +753,11 @@ const Sim = (() => {
     }
     for (const a of (S.ask || []).filter(a => S.day >= a.e)) aiReply(S, a, 1); // полгода без ответа: это тоже ответ
     if (S.day % 30) return;
-    const busy = {}; for (const a of S.ask || []) busy[a.r] = 1;
+    const busy = {}; for (const a of S.ask || []) busy[a.r] = (busy[a.r] || 0) + 1;
+    rebellions(S);
     for (const d of Object.keys(S.d).sort((a, b) => (S.d[b].g || 0) - (S.d[a].g || 0))) {
       const x = S.d[d], o = x.o, R = S.r[o]; if (R.out || !R.alive || d === R.cap) { x.g = 0; continue; }
+      if ((x.back || 0) > S.day) { x.g = 30; continue; } delete x.back; // недавно вернули силой: злятся, но сил восстать пока нет
       if (x.pr) { if ((x.b[x.pr.b] || 0) >= x.pr.n) { delete x.pr; ease(S, d, 25); x.loy = Math.min(100, x.loy + 8); if (isHum(S, o)) log(S, `${D0[d].n}: обещание выполнено, люди довольны`, 'b', [o]); } else if (S.day >= x.pr.e) { const b = x.pr.b; delete x.pr; ease(S, d, -15); x.loy = Math.max(0, x.loy - 10); if (isHum(S, o)) log(S, `${D0[d].n}: обещание не выполнено (${DATA.buildings[b].n.toLowerCase()})`, 'w', [o]); } }
       const m = mood(S, d); ease(S, d, -m.v * 30 / 365); if (x.g < 1) delete x.bd; else if (x.bd === undefined) x.bd = S.day - 365; if (x.g < 15) { delete x.lv; }
       if (x.pr || x.g < ASK || (x.na || 0) > S.day) continue;
@@ -752,11 +765,46 @@ const Sim = (() => {
         const pal = M.nb[d].filter(n => S.d[n].o === o && n !== R.cap && (S.d[n].g || 0) >= 60).sort((a, b) => S.d[b].g - S.d[a].g)[0];
         if (own(S, o).length > (pal ? 2 : 1) && (alone(S, d) || pal)) { secede(S, alone(S, d) && !(pal && S.d[pal].g >= 90) ? [d] : [d, pal], 'rise'); continue; }
       }
-      if (busy[o]) continue; busy[o] = 1; // за месяц к области приходит один район
+      if ((busy[o] || 0) >= 2) continue; busy[o] = (busy[o] || 0) + 1; // не больше двух требований сразу
       const k = x.g >= LEAVE ? (m.why === 'strong' ? 'out' : 'leave') : m.why === 'strong' ? 'more' : 'act', l = lack(S, d); if (k === 'act' && !l) { x.na = S.day + 365; continue; }
       if (x.g >= LEAVE && x.lv === undefined) x.lv = S.day; x.na = S.day + (x.g >= LEAVE ? 540 : 730);
       const a = { id: S.oid++, r: o, d, k, n: l && l[0], b: l && l[1], v: Math.floor(rnd(S) * 97), e: S.day + 180 }; (S.ask || (S.ask = [])).push(a);
-      if (!isHum(S, o)) aiReply(S, a);
+      if (!isHum(S, o)) aiReply(S, a); else if (R.adv && k === 'act') adviser(S, a);
+    }
+  }
+  // мелкие просьбы решает советник: обещает стройку (сам её и построит) или даёт денег; нет ни того ни другого — спросит игрока
+  function adviser(S, a) {
+    const R = S.r[a.r], O = askOpts(S, a), due = own(S, a.r).filter(d => S.d[d].pr).length, i = O.findIndex(([k, c]) => k === 'promise' ? due < 2 : k === 'pay' && R.money > c + 60); if (i < 0) return;
+    if (reply(S, a, i).ok) log(S, `Советник ответил району ${D0[a.d].n}: ${O[i][0] === 'promise' ? `построим за два года (${DATA.buildings[a.b].n})` : `помощь ${O[i][1]} млрд ₸`}`, 'b', [a.r]);
+  }
+  // ---------- признание, помощь восставшим, игрок без области ----------
+  const UNKNOWN = .25, HELP = 60;
+  const unknown = (S, id) => { const R = S.r[id]; return R.rose !== undefined && !R.ok; };
+  const rebels = (S, id) => { const R = S.r[id]; return R.alive && R.rose !== undefined && !!S.r[R.by0] && war(S, id, R.by0); };
+  // чьё признание считается: соседи новой и прежней области
+  const judges = (S, id) => { const p = S.r[id].by0; return [...new Set([...neighbours(S, id), ...(S.r[p] && S.r[p].alive ? neighbours(S, p) : [])])].filter(b => b !== id && b !== p && S.r[b].alive); };
+  const recogNeed = (S, id) => Math.min(2, judges(S, id).length);
+  const recogs = (S, id) => (S.r[id].rec || []).length;
+  function recogWhy(S, a, b) { const B = S.r[b]; if (!unknown(S, b)) return 'Эту область уже признали'; if (B.by0 === a) return 'Наше признание — это мирный договор'; if ((B.rec || []).includes(a)) return 'Мы её уже признали'; if (ally(S, a, B.by0)) return 'Прежняя область наш союзник'; return ''; }
+  function accept(S, id) { S.r[id].ok = 1; recompute(S, id); log(S, `${S.r[id].n}: новую область признали`, 'p', [id, S.r[id].by0]); }
+  function recog(S, a, b) { const B = S.r[b]; (B.rec || (B.rec = [])).push(a); addRel(S, a, b, 25); addRel(S, a, B.by0, -15); log(S, `${S.r[a].s} признаёт новую область: ${B.s}`, 'd', [a, b, B.by0]); if (B.rec.length >= recogNeed(S, b)) accept(S, b); }
+  // за что могут зацепиться агенты: идущее восстание или самый обиженный район
+  function stirAt(S, b) { const r = alive(S).find(r => S.r[r].by0 === b && rebels(S, r)); if (r) return { r }; const d = own(S, b).filter(d => d !== S.r[b].cap && (S.d[d].g || 0) >= ASK && !((S.d[d].back || 0) > S.day)).sort((x, y) => S.d[y].g - S.d[x].g)[0]; return d ? { d } : null; }
+  // игрок без области может возглавить восставший район, сначала предлагаем свои бывшие
+  const heirs = (S, id) => S.r[id].alive ? [] : alive(S).filter(r => S.r[r].rose !== undefined && !isHum(S, r) && !S.r[r].out).sort((a, b) => (S.r[b].from === id) - (S.r[a].from === id) || S.r[b].rose - S.r[a].rose);
+  function heir(S, id, b) {
+    if (!isHum(S, id) || typeof b !== 'string' || !heirs(S, id).includes(b)) return no('Этот район уже не возглавить');
+    const name = S.r[id].akim; setHuman(S, id, false); setHuman(S, b, true); const B = S.r[b]; if (name) B.akim = name; B.gen = 'hold'; B.money += 150; for (let i = 0; i < 3; i++) addUnit(S, b, 'inf', S.d[B.cap].o === b ? B.cap : own(S, b)[0]); /* с акимом приходят его сторонники */ endWars(S, b); S.truce[key(b, B.by0)] = S.day + 365; /* год перемирия, чтобы встать на ноги */ delete S.lost; recompute(S); return Object.assign(yes(`Теперь ты аким: ${S.r[b].n}`), { region: b });
+  }
+  function rebellions(S) {
+    for (const id of alive(S)) {
+      if (!unknown(S, id)) continue; if (!recogNeed(S, id)) { accept(S, id); continue; }
+      const p = S.r[id].by0; for (const b of judges(S, id)) if (!isHum(S, b) && !recogWhy(S, b, id) && rnd(S) < .03 + Math.max(0, -rel(S, b, p)) * .0012 + Math.max(0, rel(S, b, id)) * .001) { recog(S, b, id); break; }
+    }
+    // игрок потерял всё: через три года под чужой властью поднимается один из его бывших районов
+    for (const id of S.hum) {
+      const R = S.r[id]; if (R.alive || R.sprung || S.day - R.diedAt < 1095 || heirs(S, id).some(r => S.r[r].from === id)) continue;
+      const d = Object.keys(S.d).filter(d => { const x = S.d[d], T = S.r[x.o]; return x.c === id && T.alive && !T.out && d !== T.cap && !x.pre && own(S, x.o).length > 1; }).sort((a, b) => S.d[b].pop - S.d[a].pop)[0]; if (d) { R.sprung = 1; const T = S.r[S.d[d].o], pal = M.nb[d].filter(n => S.d[n].o === S.d[d].o && S.d[n].c === id && n !== T.cap && !S.d[n].pre).sort((a, b) => S.d[b].pop - S.d[a].pop)[0]; secede(S, pal && own(S, S.d[d].o).length > 2 ? [d, pal] : [d], 'rise'); }
     }
   }
   // варианты ответа: [ключ, цена]
@@ -789,7 +837,7 @@ const Sim = (() => {
   // ---------- новая область ----------
   function secede(S, ds, how) { // how: rise — восстание, free — отпустили
     const o = S.d[ds[0]].o, P = S.r[o], id = 'd' + ds[0], rise = how === 'rise', pop = own(S, o).reduce((a, d) => a + S.d[d].pop, 0), part = ds.reduce((a, d) => a + S.d[d].pop, 0) / pop;
-    const R = S.r[id] = blank(id, 0); R.tech = { ...P.tech }; R.akim = dakim(S, ds[0]); R.by0 = o;
+    const from = S.d[ds[0]].c, R = S.r[id] = blank(id, 0); R.from = from; R.tech = { ...P.tech }; R.akim = dakim(S, ds[0]); R.by0 = o;
     for (const d of ds) { calm(S, d); const x = S.d[d]; x.o = x.c = id; delete x.pre; x.loy = 85; }
     // пройденное остаётся: общие шаги области и свой путь района
     R.foc.done = P.foc.done.filter(f => !/^[uv]\d/.test(f)).concat(steps(S, ds[0]).map(n => 'u' + (n + 1)));
@@ -917,6 +965,6 @@ const Sim = (() => {
     if (S.day % 10 === 0) victory(S);
     if (typeof AI !== 'undefined') AI.tick(S);
   }
-  return { needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, ftime, gm, tally, econ, coVal, coInc, coOpen, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key };
+  return { unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, ftime, gm, tally, econ, coVal, coInc, coOpen, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
