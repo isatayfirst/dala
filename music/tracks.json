@@ -1,0 +1,164 @@
+[
+ {
+  "file": "borodin-steppes.ogg",
+  "composer": "Бородин",
+  "title": "В Средней Азии",
+  "mood": "peace"
+ },
+ {
+  "file": "grieg-morning.ogg",
+  "composer": "Григ",
+  "title": "Пер Гюнт: Утро",
+  "mood": "peace"
+ },
+ {
+  "file": "smetana-vltava.ogg",
+  "composer": "Сметана",
+  "title": "Влтава",
+  "mood": "peace"
+ },
+ {
+  "file": "dvorak-american-1.ogg",
+  "composer": "Дворжак",
+  "title": "Американский квартет, 1 часть",
+  "mood": "peace"
+ },
+ {
+  "file": "dvorak-american-2.ogg",
+  "composer": "Дворжак",
+  "title": "Американский квартет, Lento",
+  "mood": "peace"
+ },
+ {
+  "file": "borodin-nocturne.ogg",
+  "composer": "Бородин",
+  "title": "Квартет № 2: Ноктюрн",
+  "mood": "peace"
+ },
+ {
+  "file": "mozart-figaro.ogg",
+  "composer": "Моцарт",
+  "title": "Свадьба Фигаро: увертюра",
+  "mood": "peace"
+ },
+ {
+  "file": "mozart-magic-flute.ogg",
+  "composer": "Моцарт",
+  "title": "Волшебная флейта: увертюра",
+  "mood": "peace"
+ },
+ {
+  "file": "mendelssohn-italian-2.ogg",
+  "composer": "Мендельсон",
+  "title": "Итальянская симфония, Andante",
+  "mood": "peace"
+ },
+ {
+  "file": "mendelssohn-hebrides.ogg",
+  "composer": "Мендельсон",
+  "title": "Гебриды",
+  "mood": "peace"
+ },
+ {
+  "file": "haydn-lark.ogg",
+  "composer": "Гайдн",
+  "title": "Квартет «Жаворонок», 1 часть",
+  "mood": "peace"
+ },
+ {
+  "file": "suk-meditation.ogg",
+  "composer": "Сук",
+  "title": "Размышление",
+  "mood": "peace"
+ },
+ {
+  "file": "brahms-3-3.ogg",
+  "composer": "Брамс",
+  "title": "Симфония № 3, Poco allegretto",
+  "mood": "peace"
+ },
+ {
+  "file": "bach-goldberg-aria.ogg",
+  "composer": "Бах",
+  "title": "Гольдберг-вариации: Ария",
+  "mood": "peace"
+ },
+ {
+  "file": "chopin-nocturne-9-2.ogg",
+  "composer": "Шопен",
+  "title": "Ноктюрн ми-бемоль мажор, op. 9 № 2",
+  "mood": "peace"
+ },
+ {
+  "file": "chopin-nocturne-32-2.ogg",
+  "composer": "Шопен",
+  "title": "Ноктюрн ля-бемоль мажор, op. 32 № 2",
+  "mood": "peace"
+ },
+ {
+  "file": "beethoven-egmont.ogg",
+  "composer": "Бетховен",
+  "title": "Эгмонт: увертюра",
+  "mood": "war"
+ },
+ {
+  "file": "beethoven-coriolan.ogg",
+  "composer": "Бетховен",
+  "title": "Кориолан: увертюра",
+  "mood": "war"
+ },
+ {
+  "file": "beethoven-eroica-1.ogg",
+  "composer": "Бетховен",
+  "title": "Героическая симфония, 1 часть",
+  "mood": "war"
+ },
+ {
+  "file": "beethoven-eroica-2.ogg",
+  "composer": "Бетховен",
+  "title": "Героическая симфония: Траурный марш",
+  "mood": "war"
+ },
+ {
+  "file": "grieg-mountain-king.ogg",
+  "composer": "Григ",
+  "title": "В пещере горного короля",
+  "mood": "war"
+ },
+ {
+  "file": "brahms-tragic.ogg",
+  "composer": "Брамс",
+  "title": "Трагическая увертюра",
+  "mood": "war"
+ },
+ {
+  "file": "brahms-4-4.ogg",
+  "composer": "Брамс",
+  "title": "Симфония № 4, финал",
+  "mood": "war"
+ },
+ {
+  "file": "tchaikovsky-6-3.ogg",
+  "composer": "Чайковский",
+  "title": "Патетическая симфония, 3 часть",
+  "mood": "war"
+ },
+ {
+  "file": "mozart-40-1.ogg",
+  "composer": "Моцарт",
+  "title": "Симфония № 40, 1 часть",
+  "mood": "war"
+ },
+ {
+  "file": "rimsky-easter.ogg",
+  "composer": "Римский-Корсаков",
+  "title": "Светлый праздник",
+  "mood": "war"
+ },
+ {
+  "file": "chopin-polonaise-53.ogg",
+  "composer": "Шопен",
+  "title": "Героический полонез, op. 53",
+  "mood": "war"
+ }
+]

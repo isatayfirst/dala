@@ -11,7 +11,7 @@ const LOBBY_GONE = +process.env.LOBBY_GONE || 25000; // не отвечает в
 const GAME_AWAY = +process.env.GAME_AWAY || 20000;   // не отвечает в партии: область берёт ИИ
 const ROOM_GONE = 15 * 60000;                   // в партии никого: комнату удаляем
 const MAX_ROOMS = 50;
-const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/data.js': 'data.js', '/events.js': 'events.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/ui.js': 'ui.js', '/icons.js': 'icons.js', '/map.json': 'map.json' };
+const FILES = { '/audio.js': 'audio.js', '/music/tracks.json': 'music/tracks.json', '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/data.js': 'data.js', '/events.js': 'events.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/ui.js': 'ui.js', '/icons.js': 'icons.js', '/map.json': 'map.json' };
 const TYPE = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
 
 const rooms = new Map(), where = new Map(); // where: игрок → номер комнаты
@@ -117,6 +117,13 @@ function send(req, res, code, body, type) {
   res.writeHead(code, head); res.end(body);
 }
 
+function music(req, res, name) { // музыка: без сжатия, браузеру можно хранить
+  fs.readFile(path.join(__dirname, name), (err, body) => {
+    if (err) return send(req, res, 404, 'Не найдено', 'text/plain');
+    res.writeHead(200, { 'Content-Type': name.endsWith('.ogg') ? 'audio/ogg' : 'audio/mpeg', 'Content-Length': body.length, 'Cache-Control': 'max-age=86400', 'X-Content-Type-Options': 'nosniff' }); res.end(body);
+  });
+}
+
 function sync(req, res, pid, since) { // долгий запрос: отвечаем, как только что-то изменилось
   const room = rooms.get(where.get(pid)); if (!room) return send(req, res, 200, view(null));
   const p = room.players.get(pid); p.seen = Date.now();
@@ -132,6 +139,7 @@ const server = http.createServer((req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     if (!url.pathname.startsWith('/api/')) {
+      if (req.method === 'GET' && /^\/music\/[\w-]+\.(ogg|mp3)$/.test(url.pathname)) return music(req, res, url.pathname);
       const f = Object.hasOwn(FILES, url.pathname) && FILES[url.pathname];
       if (!f || req.method !== 'GET') return send(req, res, 404, 'Не найдено', 'text/plain');
       return send(req, res, 200, fs.readFileSync(path.join(__dirname, f)), TYPE[path.extname(f)]);
