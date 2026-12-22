@@ -33,21 +33,40 @@ const View = (() => {
     for (let i = 0; i < 1500; i++) { const a = r() * 6.3, l = 3 + r() * 9, px = r() * 220, py = r() * 220; x.strokeStyle = r() < .5 ? `rgba(255,255,255,${.05 + r() * .13})` : `rgba(15,20,25,${.03 + r() * .09})`; x.lineWidth = .5 + r() * .9; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l, py + Math.sin(a) * l, px + Math.cos(a + .8) * l * 1.6, py + Math.sin(a + .8) * l * 1.6); x.stroke(); }
     felt = cx.createPattern(c, 'repeat');
   }
-  function size() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width) return; const f = !W; dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; if (f) fit(); dirty = true; }
+  function size() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width) return; const f = !W; dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; if (f) fit(); if (L) L.ok = L0.ok = false; stamps.clear(); dirty = true; }
   let pad = { l: 0, r: 0, t: 0, b: 0 };
-  function fit(p) { if (p) pad = p; const w = W - pad.l - pad.r, h = H - pad.t - pad.b; cam.k = Math.max(.1, Math.min(w / 3060, h / 1760)); cam.x = 1484 - (pad.l - pad.r) / 2 / cam.k; cam.y = 900 - (pad.t - pad.b) / 2 / cam.k; dirty = true; }
+  function fit(p) { if (p) pad = p; halt(); const w = W - pad.l - pad.r, h = H - pad.t - pad.b; cam.k = Math.max(.1, Math.min(w / 3060, h / 1760)); cam.x = 1484 - (pad.l - pad.r) / 2 / cam.k; cam.y = 900 - (pad.t - pad.b) / 2 / cam.k; dirty = true; }
   const toW = (x, y) => [(x - W / 2) / cam.k + cam.x, (y - H / 2) / cam.k + cam.y], toS = (x, y) => [(x - cam.x) * cam.k + W / 2, (y - cam.y) * cam.k + H / 2];
-  function zoom(f, x, y) { const a = toW(x, y); cam.k = Math.max(.12, Math.min(6, cam.k * f)); const b = toW(x, y); cam.x += a[0] - b[0]; cam.y += a[1] - b[1]; clampCam(); dirty = true; }
-  function pan(dx, dy) { cam.x -= dx / cam.k; cam.y -= dy / cam.k; clampCam(); dirty = true; }
+  // Камера двигается плавно: колесо задаёт цель (tz), стрелки и бросок карты мышью задают остаток пути (sl).
+  let tz = null, sl = null; const lim = k => Math.max(.12, Math.min(6, k));
+  function zoomTo(k, x, y) { const a = toW(x, y); cam.k = k; const b = toW(x, y); cam.x += a[0] - b[0]; cam.y += a[1] - b[1]; clampCam(); dirty = true; }
+  function zoom(f, x, y, now) { fl = sl = null; const k = lim((tz ? tz.k : cam.k) * f); if (now || st.calm) { tz = null; zoomTo(k, x, y); } else { tz = { k, x, y }; dirty = true; } }
+  function pan(dx, dy) { fl = tz = sl = null; move(dx, dy); }
+  function move(dx, dy) { cam.x -= dx / cam.k; cam.y -= dy / cam.k; clampCam(); dirty = true; }
+  function slide(dx, dy) { if (st.calm) return pan(dx, dy); fl = tz = null; sl = { x: (sl ? sl.x : 0) + dx, y: (sl ? sl.y : 0) + dy }; dirty = true; }
+  const halt = () => { fl = tz = sl = null; };
+  function step(now, dt) { // один шаг камеры; true, пока она в пути
+    if (fl) { const t = Math.min(1, (now - fl.t) / fl.ms), e = 1 - Math.pow(1 - t, 3); for (const k of ['x', 'y']) cam[k] = fl.a[k] + (fl.b[k] - fl.a[k]) * e; cam.k = fl.a.k * Math.pow(fl.b.k / fl.a.k, e); if (t >= 1) fl = null; return true; }
+    if (tz) { const r = tz.k / cam.k, e = 1 - Math.exp(-dt / 65); if (Math.abs(r - 1) < .002) { zoomTo(tz.k, tz.x, tz.y); tz = null; } else zoomTo(cam.k * Math.pow(r, e), tz.x, tz.y); return true; }
+    if (sl) { const e = 1 - Math.exp(-dt / 110), x = sl.x * e, y = sl.y * e; move(x, y); sl.x -= x; sl.y -= y; if (Math.hypot(sl.x, sl.y) < .5) sl = null; return true; }
+    return false;
+  }
   function clampCam() { cam.x = Math.max(-50, Math.min(3050, cam.x)); cam.y = Math.max(0, Math.min(1800, cam.y)); }
   function focusOn(list, kmax) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const d of list) { const b = P.d[d].b; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); } const w = Math.max(200, W - pad.l - pad.r), h = Math.max(200, H - pad.t - pad.b); const k = Math.min(kmax || 1.6, Math.min(w / (x1 - x0 + 160), h / (y1 - y0 + 160))); fly((x0 + x1) / 2 - (pad.l - pad.r) / 2 / k, (y0 + y1) / 2 - (pad.t - pad.b) / 2 / k, k); }
-  let fl = null; function fly(x, y, k) { if (st.calm) { cam.x = x; cam.y = y; cam.k = k; dirty = true; return; } fl = { a: { ...cam }, b: { x, y, k }, t: performance.now() }; }
+  let fl = null; function fly(x, y, k, ms = 560) { halt(); if (st.calm) { cam.x = x; cam.y = y; cam.k = k; dirty = true; return; } fl = { a: { ...cam }, b: { x, y, k }, t: performance.now(), ms }; dirty = true; }
+  function nudge(dx, dy) { const c = fl ? fl.b : cam; fly(c.x - dx / c.k, c.y - dy / c.k, c.k, 320); } // подвинуть вид, когда сбоку открылось окно
+  // показать районы, если их закрывает окно или они за краем экрана; масштаб не меняется
+  function reveal(list) { if (!list.length) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const c = fl ? fl.b : cam, X = v => (v - c.x) * c.k + W / 2, Y = v => (v - c.y) * c.k + H / 2; for (const d of list) { const [x, y] = P.d[d].c; x0 = Math.min(x0, X(x)); x1 = Math.max(x1, X(x)); y0 = Math.min(y0, Y(y)); y1 = Math.max(y1, Y(y)); }
+    const x = (x0 + x1) / 2, y = (y0 + y1) / 2, g = 60, cl = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)), nx = cl(x, pad.l + g, W - pad.r - g), ny = cl(y, pad.t + g, H - pad.b - g); if (Math.hypot(nx - x, ny - y) > 2) nudge(nx - x, ny - y); }
   function hit(x, y) { const w = toW(x, y); cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); let r = null, ar = 1e12; for (const d in P.d) { const q = P.d[d], b = q.b; if (w[0] < b[0] || w[0] > b[2] || w[1] < b[1] || w[1] > b[3]) continue; if (q.ar < ar && cx.isPointInPath(q.p, w[0], w[1], 'evenodd')) { r = d; ar = q.ar; } } cx.restore(); return r; }
 
   const col = o => DATA.regions[o] ? DATA.regions[o].col : '#999';
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
   function hatchOf(c) { if (hatch[c]) return hatch[c]; const q = document.createElement('canvas'); q.width = q.height = 10; const x = q.getContext('2d'); x.strokeStyle = c; x.lineWidth = 3.4; for (const o of [-10, 0, 10]) { x.beginPath(); x.moveTo(o - 2, 12); x.lineTo(o + 12, -2); x.stroke(); } return hatch[c] = cx.createPattern(q, 'repeat'); }
+  let ver = 0, owners = '', was = null; const flash = {};
   function rebuild() { // границы и подписи после смены владельцев
+    const key = Object.values(S.d).map(d => d.o).join() + Object.keys(S.war || {}).join(); if (key === owners) { vis(); dirty = true; return; } owners = key; ver++;
+    if (S.u && was) { const l = Object.keys(S.d).filter(d => was[d] !== S.d[d].o); if (l.length < 60 && !st.calm) for (const d of l) flash[d] = performance.now(); } was = S.u ? Object.fromEntries(Object.entries(S.d).map(([d, v]) => [d, v.o])) : null;
     own.big = new Path2D(); own.war = new Path2D(); own.thin = new Path2D(); own.lab = []; const ag = {};
     P.arcs.forEach((p, i) => { const D = P.arcD[i] || []; const a = S.d[D[0]].o, b = D[1] !== undefined ? S.d[D[1]].o : null; if (b === a) own.thin.addPath(p); else if (b && S.war && Sim.war(S, a, b)) own.war.addPath(p); else own.big.addPath(p); });
     for (const d in S.d) { const o = S.d[d].o, q = P.d[d], g = ag[o] = ag[o] || { x: 0, y: 0, a: 0, l: [], x0: 1e9, x1: -1e9 }; g.x += q.c[0] * q.ar; g.y += q.c[1] * q.ar; g.a += q.ar; g.l.push(d); g.x0 = Math.min(g.x0, q.b[0]); g.x1 = Math.max(g.x1, q.b[2]); }
@@ -64,17 +83,55 @@ const View = (() => {
     if (st.mode === 'dip' && me) { const o = d.o; if (o === me) return '#2b8ea0'; if (Sim.war(S, me, o)) return '#8e1622'; if (Sim.ally(S, me, o)) return '#2f7d4f'; const r = Sim.rel(S, me, o); return r >= 0 ? mix('#d9d6ca', '#6fae84', Math.min(1, r / 60)) : mix('#d9d6ca', '#c9584a', Math.min(1, -r / 60)); }
     return col(d.o);
   }
+  // Сама карта (суша, краски, фактура, границы) рисуется в отдельный холст с запасом по краям и дальше просто
+  // сдвигается и масштабируется. Заново она рисуется, только когда поменялась или камера остановилась на новом масштабе.
+  const isNight = () => !!document.querySelector('#net.home:not([hidden])'); // в главном меню вокруг страны темно, чтобы не было белого поля
+  const layer = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d', { alpha: false }), ok: false }; };
+  let L = null, L0 = null, urgent = '', fills = '', lastFill = 0, fadeT = -1e9; const FADE = 240;
+  const sigNow = () => { const SP = st.split; return [ver, st.mode, st.pick, isNight(), SP ? [...SP.pool].join() + '/' + [...SP.mine].join() + '/' + SP.other : '', st.place ? Object.keys(st.place).join() : ''].join('|'); };
+  const sigFill = () => { let s = ''; for (const id in S.d) s += fillOf(id) + (S.d[id].c === S.d[id].o ? '' : S.d[id].c); return s; };
+  const edge = () => Math.round(Math.min(180, Math.min(W, H) * .24)); // запас карты за краем экрана
+  function base(l, c) { // нарисовать карту в слой l для камеры c
+    const m = edge(), w = Math.round((W + 2 * m) * dpr), h = Math.round((H + 2 * m) * dpr); if (l.c.width !== w || l.c.height !== h) { l.c.width = w; l.c.height = h; }
+    const keep = [cx, W, H, cam.x, cam.y, cam.k]; cx = l.x; W += 2 * m; H += 2 * m; cam.x = c.x; cam.y = c.y; cam.k = c.k; ground(); [cx, W, H, cam.x, cam.y, cam.k] = keep; Object.assign(l, { ok: true, cx: c.x, cy: c.y, k: c.k, w: W + 2 * m, h: H + 2 * m });
+  }
+  const covers = (l, c) => { const q = c.k / l.k, dx = Math.abs(l.cx - c.x) * c.k, dy = Math.abs(l.cy - c.y) * c.k; return l.w * q / 2 - dx >= W / 2 - 1 && l.h * q / 2 - dy >= H / 2 - 1; };
+  function blit(l) { const q = cam.k / l.k; let x = (l.cx - cam.x) * cam.k + W / 2 - l.w * q / 2, y = (l.cy - cam.y) * cam.k + H / 2 - l.h * q / 2; if (q === 1) { x = Math.round(x * dpr) / dpr; y = Math.round(y * dpr) / dpr; } cx.drawImage(l.c, x, y, l.w * q, l.h * q); }
+  let live = false, lastF = 0, lastK = 0, stillT = 0, hov = {}, selId = null, selT = 0;
   function draw(now) {
-    if (fl) { const t = Math.min(1, (now - fl.t) / 520), e = 1 - Math.pow(1 - t, 3); for (const k of ['x', 'y', 'k']) cam[k] = fl.a[k] + (fl.b[k] - fl.a[k]) * e; if (t >= 1) fl = null; dirty = true; }
-    const k = cam.k; if (!S || !dirty && !(soft && now - lastD > 32) && !(fight && !st.calm && now - lastD > 80) && !(st.split && !st.calm && now - lastD > 40)) return; dirty = soft = fight = false; lastD = now;
-    const T = () => cx.setTransform(dpr * k, 0, 0, dpr * k, dpr * (W / 2 - cam.x * k), dpr * (H / 2 - cam.y * k)), scr = () => cx.setTransform(dpr, 0, 0, dpr, 0, 0), px = n => n / k;
-    cx.setTransform(1, 0, 0, 1, 0, 0); const night = !!document.querySelector('#net.home:not([hidden])'); // в главном меню вокруг страны темно, чтобы не было белого поля
-    cx.fillStyle = night ? '#17343b' : '#dcdfd8'; cx.fillRect(0, 0, cv.width, cv.height); T(); cx.lineJoin = cx.lineCap = 'round';
+    const dt = Math.min(60, now - lastF || 16); lastF = now; if (!S || !W) return;
+    const go = step(now, dt), fading = now - fadeT < FADE + 40;
+    if (!dirty && !go && !soft && !live && !fading && !(fight && !st.calm && now - lastD > 32) && !(st.split && !st.calm && now - lastD > 32)) return;
+    const hard = dirty; dirty = soft = fight = live = false; const gap = Math.min(120, now - lastD); lastD = now;
+    if (!L) { L = layer(); L0 = layer(); }
+    if (hard || !L.ok) { const u = sigNow(); if (u !== urgent) { urgent = u; if (L.ok && !st.calm) { [L, L0] = [L0, L]; fadeT = now; } L.ok = false; } }
+    if (L.ok && now - lastFill > (st.mode === 'pol' ? 200 : 500)) { lastFill = now; if (sigFill() !== fills) L.ok = false; }
+    if (cam.k !== lastK) { lastK = cam.k; stillT = now; }
+    const q = cam.k / L.k, rest = now - stillT > 90; // пока масштаб меняется, хватает растянутой картинки
+    if (!L.ok || !covers(L, cam) || q > 1.7 || q < .6 || rest && q !== 1) {
+      let to = cam; if (tz && tz.k < cam.k) { const a = toW(tz.x, tz.y), c = { k: tz.k, x: a[0] - (tz.x - W / 2) / tz.k, y: a[1] - (tz.y - H / 2) / tz.k }, m = 2 * edge(); if (cam.k / c.k < 1.7 && covers({ w: W + m, h: H + m, k: c.k, cx: c.x, cy: c.y }, cam)) to = c; } // при отдалении рисуем сразу конечный вид
+      if (!L.ok) { fills = sigFill(); lastFill = now; } base(L, to);
+    }
+    if (cam.k !== L.k) live = true;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.imageSmoothingQuality = 'medium';
+    const a = Math.min(1, (now - fadeT) / FADE); if (a < 1 && L0.ok) { cx.fillStyle = isNight() ? '#17343b' : '#dcdfd8'; cx.fillRect(0, 0, W, H); blit(L0); cx.globalAlpha = a; blit(L); cx.globalAlpha = 1; } else blit(L);
+    over(now, dt, gap);
+  }
+  const stamps = new Map(); // подписи с обводкой дорогие: пока масштаб не меняется, берём готовую картинку
+  function stamp(t, x, y, f, c, w = 3) {
+    const left = cx.textAlign === 'left', key = t + f + c + w + left; let s = stamps.get(key);
+    if (!s) { if (stamps.size > 500) stamps.clear(); cx.font = f; const hh = parseFloat(f.split(' ')[1]) * .9 + w, ww = cx.measureText(t).width + 2 * w + 4, e = document.createElement('canvas'); e.width = Math.ceil(ww * dpr); e.height = Math.ceil(hh * 2 * dpr); const g = e.getContext('2d'); g.scale(dpr, dpr); g.lineJoin = g.lineCap = 'round'; g.font = f; g.textBaseline = 'middle'; g.textAlign = cx.textAlign; const X = left ? w + 1 : ww / 2; g.lineWidth = w; g.strokeStyle = 'rgba(20,28,30,.72)'; g.strokeText(t, X, hh); g.fillStyle = c || IVORY; g.fillText(t, X, hh); s = { e, X, Y: hh }; stamps.set(key, s); }
+    cx.drawImage(s.e, Math.round((x - s.X) * dpr) / dpr, Math.round((y - s.Y) * dpr) / dpr, s.e.width / dpr, s.e.height / dpr);
+  }
+  const T = () => cx.setTransform(dpr * cam.k, 0, 0, dpr * cam.k, dpr * (W / 2 - cam.x * cam.k), dpr * (H / 2 - cam.y * cam.k)), scr = () => cx.setTransform(dpr, 0, 0, dpr, 0, 0), px = n => n / cam.k;
+  const view = () => { const [vx0, vy0] = toW(0, 0), [vx1, vy1] = toW(W, H); return b => b[2] > vx0 && b[0] < vx1 && b[3] > vy0 && b[1] < vy1; };
+  function ground() {
+    const k = cam.k, night = isNight(); cx.setTransform(1, 0, 0, 1, 0, 0);
+    cx.fillStyle = night ? '#17343b' : '#dcdfd8'; cx.fillRect(0, 0, cx.canvas.width, cx.canvas.height); T(); cx.lineJoin = cx.lineCap = 'round';
     cx.fillStyle = night ? '#245762' : '#a3c6ce'; cx.fill(P.sea); cx.strokeStyle = night ? '#32707c' : '#88b1bb'; cx.lineWidth = px(1); cx.stroke(P.sea); cx.strokeStyle = night ? 'rgba(238,243,240,.16)' : '#c2c7bf'; cx.lineWidth = px(1.2); for (const p of P.land) cx.stroke(p);
     // мягкая тень под ковром
     cx.save(); cx.translate(px(3), px(5)); cx.fillStyle = 'rgba(40,50,48,.25)'; cx.fill(P.all); cx.restore();
-    const [vx0, vy0] = toW(0, 0), [vx1, vy1] = toW(W, H), on = b => b[2] > vx0 && b[0] < vx1 && b[3] > vy0 && b[1] < vy1;
-    const C = {}; for (const id in P.d) { if (!on(P.d[id].b)) continue; const c = fillOf(id); (C[c] = C[c] || []).push(id); }
+    const on = view(), C = {}; for (const id in P.d) { if (!on(P.d[id].b)) continue; const c = fillOf(id); (C[c] = C[c] || []).push(id); }
     for (const c in C) { cx.fillStyle = cx.strokeStyle = c; cx.lineWidth = px(.8); for (const id of C[c]) { cx.fill(P.d[id].p, 'evenodd'); cx.stroke(P.d[id].p); } }
     if (st.mode === 'pol') for (const id in S.d) { const d = S.d[id]; if (d.c === d.o || !on(P.d[id].b)) continue; cx.save(); const h = hatchOf(col(d.c)); if (h.setTransform) h.setTransform(new DOMMatrix().scale(1 / k * 1.1)); cx.globalAlpha = .62; cx.fillStyle = h; cx.fill(P.d[id].p, 'evenodd'); cx.restore(); }
     if (felt.setTransform) felt.setTransform(new DOMMatrix().scale(1 / Math.max(.5, Math.min(1.4, k)) * .9)); cx.fillStyle = felt; cx.globalAlpha = .85; cx.fill(P.all); cx.globalAlpha = 1;
@@ -93,22 +150,28 @@ const View = (() => {
     // шнур: тёмная подкладка, белый стежок
     const b = Math.max(1, Math.min(2.1, k * 2.2)); cx.strokeStyle = INK; cx.lineWidth = px(4.2 * b); cx.stroke(own.big); cx.strokeStyle = IVORY; cx.lineWidth = px(1.7 * b); cx.setLineDash([px(6 * b), px(4 * b)]); cx.stroke(own.big);
     cx.setLineDash([]); cx.strokeStyle = IVORY; cx.lineWidth = px(6.6 * b); cx.stroke(own.war); cx.strokeStyle = WAR; cx.lineWidth = px(4.4 * b); cx.stroke(own.war);
-    if (st.hover && P.d[st.hover]) { cx.fillStyle = 'rgba(255,255,255,.16)'; cx.fill(P.d[st.hover].p, 'evenodd'); }
-    if (st.sel && P.d[st.sel]) { cx.strokeStyle = INK; cx.lineWidth = px(5); cx.stroke(P.d[st.sel].p); cx.strokeStyle = '#fff'; cx.lineWidth = px(2.6); cx.stroke(P.d[st.sel].p); }
+  }
+  function over(now, dt, gap) { // то, что меняется каждый кадр: подсветка, подписи, города, армии
+    const k = cam.k, on = view(), SP = st.split; T(); cx.lineJoin = cx.lineCap = 'round';
+    if (st.hover) hov[st.hover] = hov[st.hover] || 0;
+    for (const id in hov) { const up = id === st.hover, v = st.calm ? +up : Math.max(0, Math.min(1, hov[id] + (up ? 1 : -1) * gap / 130)); if (!v && !up || !P.d[id]) { delete hov[id]; continue; } if (v < 1) live = true; hov[id] = v; cx.fillStyle = `rgba(255,255,255,${.18 * v})`; cx.fill(P.d[id].p, 'evenodd'); }
+    for (const id in flash) { const t = (now - flash[id]) / 1100; if (t >= 1) { delete flash[id]; continue; } live = true; cx.fillStyle = `rgba(255,244,214,${.75 * (1 - t) * (1 - t)})`; cx.fill(P.d[id].p, 'evenodd'); }
+    if (st.sel !== selId) { selId = st.sel; selT = now; }
+    if (st.sel && P.d[st.sel]) { const t = st.calm ? 1 : Math.min(1, (now - selT) / 320), w = (1 - t) * (1 - t) * 9; if (t < 1) live = true; if (w > .1) { cx.strokeStyle = `rgba(255,255,255,${.5 * (1 - t)})`; cx.lineWidth = px(5 + w * 2); cx.stroke(P.d[st.sel].p); } cx.strokeStyle = INK; cx.lineWidth = px(5); cx.stroke(P.d[st.sel].p); cx.strokeStyle = '#fff'; cx.lineWidth = px(2.6); cx.stroke(P.d[st.sel].p); }
     if (SP) {
       const wave = st.calm ? .5 : (Math.sin(now / 220) + 1) / 2;
       for (const id of SP.pool) { const p = P.d[id].p, mine = SP.mine.has(id); cx.setLineDash(mine ? [] : [px(7), px(5)]); cx.strokeStyle = INK; cx.lineWidth = px(mine ? 5 + wave * 2 : 2); cx.stroke(p); if (mine) { cx.strokeStyle = '#fff'; cx.lineWidth = px(2 + wave * 2); cx.stroke(p); } }
       cx.setLineDash([]);
       if (SP.hover && SP.pool.has(SP.hover)) { const p = P.d[SP.hover].p; cx.strokeStyle = INK; cx.lineWidth = px(9 + wave * 3); cx.stroke(p); cx.strokeStyle = '#f2c14e'; cx.lineWidth = px(5 + wave * 3); cx.stroke(p); }
     }
-    scr(); const halo = (t, x, y, f, c, w) => { cx.font = f; cx.lineWidth = w || 3; cx.strokeStyle = 'rgba(20,28,30,.72)'; cx.strokeText(t, x, y); cx.fillStyle = c || IVORY; cx.fillText(t, x, y); };
+    scr(); const still = cam.k === L.k, halo = (t, x, y, f, c, w) => { if (still) return stamp(t, x, y, f, c, w); cx.font = f; cx.lineWidth = w || 3; cx.strokeStyle = 'rgba(20,28,30,.72)'; cx.strokeText(t, x, y); cx.fillStyle = c || IVORY; cx.fillText(t, x, y); };
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     const lf = k < .9 ? 1 : Math.max(0, 1 - (k - .9) * 6);
     if (lf > 0) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9); for (const L of own.lab) { if (k < .2 && L.o !== st.pick && L.o !== me) continue; const s = Math.max(9.5, Math.min(34, L.s * k * 1.15)), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); } cx.globalAlpha = 1; }
     if (k > 1.02) { cx.globalAlpha = Math.min(1, (k - 1.02) * 6); for (const id in P.d) { const q = P.d[id]; if (!on(q.b) || (q.b[2] - q.b[0]) * k < 80) continue; const [x, y] = toS(...q.c); halo(id === 'astana' ? kzCity(Sim.D0.astana.n) : KZ.districts[id], x, y + 15, `500 ${k > 2 ? 13 : 11.5}px "Golos Text", sans-serif`, '#fff', 3); } cx.globalAlpha = 1; }
-    cx.textAlign = 'left'; for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; const cap = S.r && Object.values(S.r).some(r => r.cap === c.d && r.alive && c.t < 3), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
+    cx.textAlign = 'left'; const caps = new Set(S.r ? Object.values(S.r).filter(r => r.alive).map(r => r.cap) : []); for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; const cap = c.t < 3 && caps.has(c.d), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
     if (k > 1.7 && S.d) builds(on);
-    if (S.u) armies(now, on);
+    if (S.u) armies(now, on, gap);
     if (SP) { // названия свободных районов, отметка и расходящееся кольцо на только что взятом
       cx.textAlign = 'center'; cx.textBaseline = 'middle';
       for (const id of SP.pool) {
@@ -128,10 +191,12 @@ const View = (() => {
   }
   let BI = {}; const setIcons = o => { for (const k in o) BI[k] = new Path2D(o[k]); };
   let stacks = [];
-  function armies(now, on) {
+  const at = new Map(); // где фишка нарисована сейчас: она догоняет расчётное место, а не прыгает раз в день
+  function armies(now, on, gap) { const ease = 1 - Math.exp(-gap / 260); if (at.size > S.u.length * 1.5 + 20) at.clear();
     const G = {}; stacks = [];
     for (const u of S.u) { if (!sees(u)) continue; const a = P.d[u.d].c; let tx = a[0], ty = a[1]; if (u.path.length) { const b = P.d[u.path[0]].c, hot = Sim.war(S, u.o, S.d[u.path[0]].o), t = hot ? Math.min(.42, .12 + u.p * .4) : u.p; tx += (b[0] - tx) * t; ty += (b[1] - ty) * t; }
-      const key = u.o + u.d + (u.path[0] || ''), g = G[key] = G[key] || { o: u.o, d: u.d, to: u.path[0], us: [], x: tx, y: ty }; g.us.push(u); g.x = g.us.length === 1 ? tx : Math.max(g.x, tx) === tx && u.p > g.us[0].p ? tx : g.x; g.y = g.us.length === 1 ? ty : g.y; }
+      const w = at.get(u.id), dx = w ? tx - w[0] : 0, dy = w ? ty - w[1] : 0, far = Math.hypot(dx, dy); if (!w || st.calm || far > 500) at.set(u.id, [tx, ty]); else if (far * cam.k > .25) { w[0] = tx = w[0] + dx * ease; w[1] = ty = w[1] + dy * ease; live = true; }
+      const key = u.o + u.d + (u.path[0] || ''), g = G[key] = G[key] || { o: u.o, d: u.d, to: u.path[0], us: [], x: tx, y: ty, p: u.p }; g.us.push(u); if (u.p > g.p) { g.x = tx; g.y = ty; g.p = u.p; } }
     const per = {}, L = Object.values(G); for (const g of L) { const n = per[g.d + g.to] = (per[g.d + g.to] || 0) + 1; g.off = n - 1; }
     // приказы
     for (const g of L) { const mine = g.o === me, sel = mine && g.us.some(u => st.units.has(u.id)); if (!g.to) continue; const hot = Sim.war(S, g.o, S.d[g.to].o); if (!(sel || hot)) continue; const a = toS(g.x, g.y), p = sel ? g.us[0].path.map(d => toS(...P.d[d].c)) : [toS(...P.d[g.to].c)]; cx.beginPath(); cx.moveTo(...a); for (const q of p) cx.lineTo(...q); cx.lineWidth = hot ? 5 : 3.6; cx.strokeStyle = 'rgba(20,28,30,.6)'; cx.stroke(); cx.lineWidth = hot ? 3 : 2; cx.strokeStyle = hot ? (mine ? '#ffd9c9' : '#e0606b') : '#fff'; cx.setLineDash(hot ? [] : [7, 5]); cx.stroke(); cx.setLineDash([]); const e = p[p.length - 1], f = p.length > 1 ? p[p.length - 2] : a, an = Math.atan2(e[1] - f[1], e[0] - f[0]); cx.fillStyle = cx.strokeStyle; cx.beginPath(); cx.moveTo(...e); cx.lineTo(e[0] - 11 * Math.cos(an - .45), e[1] - 11 * Math.sin(an - .45)); cx.lineTo(e[0] - 11 * Math.cos(an + .45), e[1] - 11 * Math.sin(an + .45)); cx.fill(); }
@@ -149,5 +214,5 @@ const View = (() => {
   }
   const stackAt = (x, y) => { for (let i = stacks.length - 1; i >= 0; i--) { const s = stacks[i]; if (Math.abs(x - s.x) < s.w / 2 + 5 && Math.abs(y - s.y) < s.h / 2 + 5) return s.g; } return null; };
   const inBox = (a, b, c, d) => stacks.filter(s => s.g.o === me && s.x > Math.min(a, c) && s.x < Math.max(a, c) && s.y > Math.min(b, d) && s.y < Math.max(b, d)).flatMap(s => s.g.us.map(u => u.id));
-  return { init, draw, rebuild, vis, fit, focusOn, zoom, pan, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
+  return { init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
 })();
