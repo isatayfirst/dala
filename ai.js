@@ -25,6 +25,7 @@ const AI = (() => {
     const R = S.r[id], f = R.f, w = X.enemies(S, id).length, mode = h ? R.adv : 1, res = h ? 60 : w ? 30 : 25;
     if (!h) finance(S, id, w);
     if (h && w) army(S, id, h, w, res); // в войну советник сначала собирает войска, потом строит
+    care(S, id, res);
     for (let k = 0; k < 2 && R.q.length < X.slots(S, id) + 1; k++) {
       const soon = b => R.q.filter(p => p.b === b).length; let b = null;
       if (f.enS + soon('tec') * 6 + soon('green') * 4 < f.enD * 1.04) b = R.tech.energy >= 4 && R.money > 700 ? 'aes' : (R.tech.energy >= 1 && (R.eco < 50 || rnd(S) < .35) ? 'green' : 'tec');
@@ -40,6 +41,17 @@ const AI = (() => {
     }
     army(S, id, h, w, res);
     if (h && R.money > 350 && !w) business(S, id);
+  }
+  // районы: сначала обещанное, потом самый обделённый из тех, кто уже недоволен
+  function care(S, id, res) {
+    const R = S.r[id]; if (R.q.length > X.slots(S, id)) return; const put = (d, b) => !R.q.some(p => p.d === d && p.b === b) && R.money > X.cost(S, id, 'b', b, d) + res && X.cmd(S, id, { t: 'build', d, b }).ok;
+    for (const d of X.own(S, id)) if (S.d[d].pr && put(d, S.d[d].pr.b)) return;
+    if (rnd(S) > .22 - R.ai.aggr * .12) return; const d = X.own(S, id).filter(d => (S.d[d].g || 0) > 20).sort((a, b) => S.d[b].g - S.d[a].g)[0]; if (!d) return; const l = X.lack(S, d); if (l && l[1]) put(d, l[1]);
+  }
+  function programs(S, id, w) {
+    const R = S.r[id]; if (w || X.progs(S, id) >= X.PROGS || R.money < 170 || rnd(S) > .35) return; let best = null, bs = 0;
+    for (const d of X.own(S, id)) for (let n = 0; n < 5; n++) if (!X.stepWhy(S, id, d, n)) { const s = (X.value(d) + 4 + (S.d[d].g || 0) * .3) * (.5 + rnd(S)); if (s > bs) { bs = s; best = [d, n]; } }
+    if (best) X.cmd(S, id, { t: 'step', d: best[0], n: best[1] });
   }
   // займы: в войну или в кассовый разрыв берёт, при запасе возвращает
   function finance(S, id, w) {
@@ -71,8 +83,9 @@ const AI = (() => {
   }
   function plans(S, id) {
     const R = S.r[id];
-    if (!R.res) { const W = {}; for (const k in R.tech) if (R.tech[k] < 5) W[k] = 1.2 + (5 - R.tech[k]) * .4; if (W.mil) W.mil *= .7 + R.ai.aggr; if (W.energy && R.f.enR < 1) W.energy *= 2.5; if (W.agro && (R.f.waR < 1 || R.food < 60)) W.agro *= 2.5; if (Object.keys(W).length) X.cmd(S, id, { t: 'res', k: wpick(S, W) }); else if (S.diff >= 2 && R.money > 900 && !R.vic.projOn && S.day > (S.diff === 3 ? 5000 : 6200)) X.cmd(S, id, { t: 'proj' }); }
+    if (!R.res) { const W = {}; for (const k in R.tech) if (R.tech[k] < 5) W[k] = 1.2 + (5 - R.tech[k]) * .4; if (W.mil) W.mil *= .7 + R.ai.aggr; if (W.energy && R.f.enR < 1) W.energy *= 2.5; if (W.agro && (R.f.waR < 1 || R.food < 60)) W.agro *= 2.5; if (Object.keys(W).length) X.cmd(S, id, { t: 'res', k: wpick(S, W) }); else if (S.diff >= 2 && R.money > 900 && !R.vic.projOn && S.day > (S.diff === 3 ? 11000 : 13500)) X.cmd(S, id, { t: 'proj' }); }
     if (!R.foc.cur) { const a = X.focusList(id).filter(F => !R.foc.done.includes(F.id) && (F.p || []).every(p => R.foc.done.includes(p))); if (a.length) { const W = {}; a.forEach(F => W[F.id] = F.own ? 3 : F.br === 'a' ? .5 + R.ai.aggr * 2 : F.br === 'b' ? .8 + R.ai.biz : F.br === 'n' ? .6 + R.ai.sci * 1.4 : F.br === 'd' ? .4 + R.ai.dip * 1.4 : 1.5); X.cmd(S, id, { t: 'focus', f: wpick(S, W) }); } }
+    programs(S, id, X.enemies(S, id).length);
     const P = (k, v) => { if (R.pol[k] !== v) X.cmd(S, id, { t: 'pol', k, v }); };
     P('tax', R.happy < 42 ? 0 : R.happy > 64 ? 2 : 1); P('draft', X.enemies(S, id).length && R.happy > 40 ? 2 : 1); P('social', R.money < 0 ? 0 : R.happy < 46 && R.money > 150 ? 2 : 1); P('green', R.eco < 30 ? 2 : 1);
   }
@@ -115,8 +128,8 @@ const AI = (() => {
     if (S.day < D.peace || en.length || R.infl < 45 || R.lord || R.happy < 38 || R.money < 20 || R.f.loy < (S.diff === 3 ? 50 : 62)) return;
     const my = X.blocStr(S, id); let best = null, bs = 0;
     for (const b of nb) {
-      if (X.ally(S, id, b) || X.pact(S, id, b) || X.truce(S, id, b) || X.rel(S, id, b) > (b === R.rival ? 25 : 10) + S.day / 365 * 2) continue;
-      const q = my / Math.max(15, X.blocStr(S, b)), hum = X.isHum(S, b), need = 1.42 - D.aggr * .12 - R.ai.aggr * .2 - Math.min(.35, S.day / 365 * .03); if (q < need) continue;
+      if (X.ally(S, id, b) || X.pact(S, id, b) || X.truce(S, id, b) || X.rel(S, id, b) > (b === R.rival ? 25 : 10) + Math.min(30, S.day / 365)) continue;
+      const q = my / Math.max(15, X.blocStr(S, b)), hum = X.isHum(S, b), need = 1.42 - D.aggr * .12 - R.ai.aggr * .2 - Math.min(.35, S.day / 365 * .015); if (q < need) continue;
       let s = (q - need + .25) * (1 + X.enemies(S, b).length * .6) * (1 - X.rel(S, id, b) / 120) * Math.sqrt(X.regVal(S, b) / 40); if (hum) { if (S.day < D.calm) continue; s *= D.hum; } if (b === lead) s *= 1.5; if (b === R.rival) s *= 1.6; if (s > bs) { bs = s; best = b; }
     }
     if (best && rnd(S) < Math.min(.4, bs * .1 * D.aggr * (.4 + R.ai.aggr))) go('war', best);
@@ -159,6 +172,6 @@ const AI = (() => {
     for (const u of us) { const t = u.path.length ? u.path[u.path.length - 1] : u.d; if (B[t]) B[t].h++; }
     for (const u of us) { if (u.path.length) continue; const at = B[u.d]; if (at && at.h <= 1) continue; let b = null, bs = at ? at.r / at.h * 1.6 : 0; for (const d in B) { const s = B[d].r / (B[d].h + 1); if (s > bs) { bs = s; b = d; } } if (b) { const p = X.route(S, id, u.d, b); if (p && p.length) { u.path = p; if (at) at.h--; B[b].h++; } } }
   }
-  return { tick, general, guard, economy, site };
+  return { care, tick, general, guard, economy, site };
 })();
 if (typeof module !== 'undefined') module.exports = AI;
