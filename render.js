@@ -67,8 +67,9 @@ const View = (() => {
     if (fl) { const t = Math.min(1, (now - fl.t) / 520), e = 1 - Math.pow(1 - t, 3); for (const k of ['x', 'y', 'k']) cam[k] = fl.a[k] + (fl.b[k] - fl.a[k]) * e; if (t >= 1) fl = null; dirty = true; }
     const k = cam.k; if (!S || !dirty && !(soft && now - lastD > 32) && !(fight && !st.calm && now - lastD > 80) && !(st.split && !st.calm && now - lastD > 40)) return; dirty = soft = fight = false; lastD = now;
     const T = () => cx.setTransform(dpr * k, 0, 0, dpr * k, dpr * (W / 2 - cam.x * k), dpr * (H / 2 - cam.y * k)), scr = () => cx.setTransform(dpr, 0, 0, dpr, 0, 0), px = n => n / k;
-    cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#dcdfd8'; cx.fillRect(0, 0, cv.width, cv.height); T(); cx.lineJoin = cx.lineCap = 'round';
-    cx.fillStyle = '#a3c6ce'; cx.fill(P.sea); cx.strokeStyle = '#88b1bb'; cx.lineWidth = px(1); cx.stroke(P.sea); cx.strokeStyle = '#c2c7bf'; cx.lineWidth = px(1.2); for (const p of P.land) cx.stroke(p);
+    cx.setTransform(1, 0, 0, 1, 0, 0); const night = !!document.querySelector('#net.home:not([hidden])'); // в главном меню вокруг страны темно, чтобы не было белого поля
+    cx.fillStyle = night ? '#17343b' : '#dcdfd8'; cx.fillRect(0, 0, cv.width, cv.height); T(); cx.lineJoin = cx.lineCap = 'round';
+    cx.fillStyle = night ? '#245762' : '#a3c6ce'; cx.fill(P.sea); cx.strokeStyle = night ? '#32707c' : '#88b1bb'; cx.lineWidth = px(1); cx.stroke(P.sea); cx.strokeStyle = night ? 'rgba(238,243,240,.16)' : '#c2c7bf'; cx.lineWidth = px(1.2); for (const p of P.land) cx.stroke(p);
     // мягкая тень под ковром
     cx.save(); cx.translate(px(3), px(5)); cx.fillStyle = 'rgba(40,50,48,.25)'; cx.fill(P.all); cx.restore();
     const [vx0, vy0] = toW(0, 0), [vx1, vy1] = toW(W, H), on = b => b[2] > vx0 && b[0] < vx1 && b[3] > vy0 && b[1] < vy1;
