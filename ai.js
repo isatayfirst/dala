@@ -44,9 +44,9 @@ const AI = (() => {
   }
   // районы: сначала обещанное, потом самый обделённый из тех, кто уже недоволен
   function care(S, id, res) {
-    const R = S.r[id]; if (R.q.length > X.slots(S, id)) return; const put = (d, b) => !R.q.some(p => p.d === d && p.b === b) && R.money > X.cost(S, id, 'b', b, d) + res && X.cmd(S, id, { t: 'build', d, b }).ok;
+    const R = S.r[id]; if (R.q.length > X.slots(S, id) || !X.isHum(S, id) && R.ai.dip < .3) return; /* замкнутый аким районы не слушает */ const put = (d, b) => !R.q.some(p => p.d === d && p.b === b) && R.money > X.cost(S, id, 'b', b, d) + res && X.cmd(S, id, { t: 'build', d, b }).ok;
     for (const d of X.own(S, id)) if (S.d[d].pr && put(d, S.d[d].pr.b)) return;
-    if (rnd(S) > .22 - R.ai.aggr * .12) return; const d = X.own(S, id).filter(d => (S.d[d].g || 0) > 20).sort((a, b) => S.d[b].g - S.d[a].g)[0]; if (!d) return; const l = X.lack(S, d); if (l && l[1]) put(d, l[1]);
+    if (rnd(S) > .12 - R.ai.aggr * .08) return; const d = X.own(S, id).filter(d => (S.d[d].g || 0) > 20).sort((a, b) => S.d[b].g - S.d[a].g)[0]; if (!d) return; const l = X.lack(S, d); if (l && l[1]) put(d, l[1]);
   }
   function programs(S, id, w) {
     const R = S.r[id]; if (w || X.progs(S, id) >= X.PROGS || R.money < 170 || rnd(S) > .35) return; let best = null, bs = 0;
@@ -132,7 +132,7 @@ const AI = (() => {
       const q = my / Math.max(15, X.blocStr(S, b)), hum = X.isHum(S, b), need = 1.42 - D.aggr * .12 - R.ai.aggr * .2 - Math.min(.35, S.day / 365 * .015); if (q < need) continue;
       let s = (q - need + .25) * (1 + X.enemies(S, b).length * .6) * (1 - X.rel(S, id, b) / 120) * Math.sqrt(X.regVal(S, b) / 40); if (hum) { if (S.day < D.calm) continue; s *= D.hum; } if (b === lead) s *= 1.5; if (b === R.rival) s *= 1.6; if (s > bs) { bs = s; best = b; }
     }
-    if (best && rnd(S) < Math.min(.4, bs * .1 * D.aggr * (.4 + R.ai.aggr))) go('war', best);
+    if (best && rnd(S) < Math.min(.4, bs * .04 * D.aggr * (.4 + R.ai.aggr))) go('war', best);
   }
 
   // ---------- войска ----------

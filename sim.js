@@ -714,14 +714,14 @@ const Sim = (() => {
   const steps = (S, d) => (S.d[d].st || {}).done || [];
   const life = (S, d) => { const x = S.d[d], n = needs(S, d), R = S.r[x.o], enR = R.f.enR === undefined ? 1 : R.f.enR; return clamp(.7 * (n.home * 27 + n.water * 25 + n.road * 18 + n.work * 20 + enR * 10) + .3 * Math.min(100, R.happy * 1.25) + steps(S, d).length * 4, 0, 100); };
   // чего люди ждут: с годами больше, а в слишком большой области до районов труднее дотянуться
-  const expect = (S, o) => 50 + Math.min(14, S.day / 365 * .35) + clamp(((S.r[o].f.n || 0) - 20) * .4, 0, 24);
+  const expect = (S, o) => 50 + Math.min(14, S.day / 365 * .35) + clamp(((S.r[o].f.n || 0) - 20) * .7, 0, 34);
   const dev = (S, d) => used(S, d) + steps(S, d).length;
-  function strong(S, d) { const x = S.d[d], ds = own(S, x.o); if (d === S.r[x.o].cap || x.aut || x.pop < 60 || ds.length < 4) return false; const v = dev(S, d); return v >= 8 && v >= 2 * (ds.reduce((a, q) => a + dev(S, q), 0) - v) / (ds.length - 1); }
+  function strong(S, d) { const x = S.d[d], ds = own(S, x.o); if (d === S.r[x.o].cap || x.aut || x.pop < 60 || ds.length < 4) return false; const v = dev(S, d); return v >= 8 && v >= 1.6 * (ds.reduce((a, q) => a + dev(S, q), 0) - v) / (ds.length - 1); }
   function mood(S, d) { // сколько недовольства прибавится за год и почему
     const x = S.d[d], C = DATA.chars[charOf(S, d)], L = life(S, d), th = expect(S, x.o), alien = x.o !== x.c;
     let v = 0, why = '';
     if (L < th) { v = FAST * Math.min(1, (th - L) / 16) * C.q * (x.aut ? .5 : 1) * (S.day - (x.at === undefined ? -9999 : x.at) < 1095 ? .5 : 1); why = 'poor'; } else v = -3 - Math.min(9, (L - th) * .6);
-    if (alien) { v += 5 * C.q; why = why || (v > 0 ? 'alien' : ''); }
+    if (alien) { v += 8 * C.q; why = why || (v > 0 ? 'alien' : ''); }
     if (v <= 0 && strong(S, d)) { v = 6 * C.s * clamp((95 - x.loy) / 15, .15, 1); why = 'strong'; }
     return { v: Math.min(v, FAST * C.q), why, life: L, th };
   }
@@ -772,7 +772,7 @@ const Sim = (() => {
   }
   function aiReply(S, a, silent) {
     const R = S.r[a.r], O = askOpts(S, a), i = k => O.findIndex(o => o[0] === k), can = k => i(k) >= 0 && R.money > O[i(k)][1] * 1.5 + 40, w = R.ai ? R.ai.aggr : .5; let k = 'no';
-    if (!silent) { if (a.k === 'act' && a.b && rnd(S) < .8 - w * .3) k = 'promise'; else if (rnd(S) < .75 - w * .35) k = can('plan') ? 'plan' : can('pay') ? 'pay' : i('aut') >= 0 && rnd(S) < .5 ? 'aut' : a.k === 'out' && rnd(S) < .3 ? 'go' : 'no'; }
+    if (!silent && !(R.ai && R.ai.dip < .3)) { if (a.k === 'act' && a.b && rnd(S) < .8 - w * .3) k = 'promise'; else if (rnd(S) < .75 - w * .35) k = can('plan') ? 'plan' : can('pay') ? 'pay' : i('aut') >= 0 && rnd(S) < .5 ? 'aut' : a.k === 'out' && rnd(S) < .3 ? 'go' : 'no'; }
     reply(S, a, Math.max(0, i(k)));
   }
   // путь развития района
