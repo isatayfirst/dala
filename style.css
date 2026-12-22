@@ -48,6 +48,7 @@ kbd{display:inline-block;min-width:1.9em;padding:.05em .45em;border-radius:.35re
 .bx>h3 span,.side h3 span{font:500 .8125rem/1.2 var(--t);color:var(--mut);text-align:right}
 h3{font:600 .95rem/1.25 var(--u)}
 .kv{display:flex;justify-content:space-between;align-items:baseline;gap:.8rem;padding:.28rem 0}.kv b{font-weight:600;text-align:right}.kv+.kv{border-top:1px solid var(--line)}.kv.col{display:block}
+.akim{border-bottom:1px solid var(--line);font-size:.86rem;line-height:1.25}.akim .kv{padding:.1rem 0;border:0}
 .chips{display:flex;flex-wrap:wrap;gap:.35rem}.chips span{background:rgba(0,0,0,.24);border-radius:.4rem;padding:.2rem .55rem;font-size:.875rem}.chips .lv{background:none;padding:0}
 .chips .tm{box-shadow:inset 0 0 0 1px currentColor}.chips .war{background:var(--red);color:#fff}.chips .al{background:#2c7a55;color:#fff}
 .meter{grid-column:1/-1;height:.55rem;border-radius:.3rem;background:rgba(0,0,0,.32);overflow:hidden;position:relative}.meter i{position:absolute;inset:0 auto 0 0;background:var(--aqua);border-radius:.3rem}
