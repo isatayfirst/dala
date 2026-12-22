@@ -18,9 +18,11 @@ const Net = (() => {
   const head = (title, back, label, aside) => `<header class="ph"><button class="back" data-n="${back}" data-back>← <span>${label}</span> <kbd>Esc</kbd></button><h2 class="nt">${title}</h2>${aside ? `<div class="aside">${aside}</div>` : ''}</header>`;
   const keys = l => `<footer class="keys">${l.map(([k, t]) => `<span><kbd>${k}</kbd> ${t}</span>`).join('')}</footer>`;
 
+  // игра открыта у себя или в домашней сети (а не с сайта в интернете)
+  const local = () => location.protocol === 'file:' || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\]$)|\.local$/.test(location.hostname);
   async function open() {
     stop(); ui.showNet();
-    try { if (!(await (await fetch('api/ping')).json()).ok) throw 0; } catch { return show('off', `${head('Мультиплеер', 'close', 'Главное меню')}<div class="body"><section class="bx off"><h3>Сервер игры не запущен</h3><p>Запусти в папке игры <b>start.bat</b> (или <b>node server.js</b>) и открой http://localhost:3000</p></section></div>`); }
+    try { if (!(await (await fetch('api/ping')).json()).ok) throw 0; } catch { return show('off', `${head('Мультиплеер', 'close', 'Главное меню')}<div class="body"><section class="bx off">${local() ? `<h3>Сервер игры не запущен</h3><p>Запусти в папке игры <b>start.bat</b> (или <b>node server.js</b>) и открой http://localhost:3000</p>` : '<h3>Мультиплеер на сайте пока недоступен</h3><p>Играть с друзьями можно на компьютере с папкой игры. А здесь работает одиночная игра.</p>'}</section></div>`); }
     me = Profiles.current();
     if (me) return roomsScreen(); Pages.profile('multi');
   }
