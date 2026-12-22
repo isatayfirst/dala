@@ -182,7 +182,7 @@ body.online #modal{top:var(--toph)} /* по сети время идёт: пау
 .mo>header{background:var(--me);color:#fff;padding:18px 24px 15px;flex:none}.mo>header p{font-size:14.5px;opacity:.95}.mo>header h2{font:600 24px/1.15 var(--u);margin-top:4px}
 .horn{display:block;width:100%;height:26px;margin-bottom:10px;opacity:.9}
 .mo .bd{padding:20px 24px 24px;font-size:16px}.mo .op{display:grid;gap:8px;margin-top:18px}
-.op button{text-align:left;padding:12px 15px;border-radius:11px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:600}.op button:hover{box-shadow:inset 0 0 0 2.5px var(--sky)}.op small{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:2px}
+.op button{text-align:left;padding:12px 15px;border-radius:11px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:600}.op button:hover{box-shadow:inset 0 0 0 2.5px var(--sky)}.op button.on{box-shadow:inset 0 0 0 2.5px var(--sky);background:#e3f1f4}.op small{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:2px}
 table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left;white-space:normal}th{font-weight:500;color:var(--mut)}tr.me td{font-weight:700}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
