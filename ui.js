@@ -262,7 +262,7 @@
     html('feed', of.map(o => `<div style="--c:${DATA.regions[o.a].col}" title="${esc(OFT[o.t][1])}">${sw(o.a)} <b>${OFT[o.t][0]}: ${esc(S.r[o.a].s)}</b>${all.length > 1 ? `<span class="more">ещё ${all.length - 1}</span>` : ''}${o.foe ? `<br>Противник: ${esc(S.r[o.foe].s)}` : ''}<div class="row"><button class="b s p" data-a="ans" data-i="${o.id}" data-y="1">${o.t === 'help' || o.t === 'join' ? 'Воевать' : 'Принять'}</button><button class="b s" data-a="ans" data-i="${o.id}" data-y="">Отказать</button><button class="b s" data-a="who" data-v="${o.a}">Кто это?</button></div></div>`).join('') + nws.slice(of.length ? -1 : -2).map(n => `<div class="nw ${n.k}">${esc(n.t)}</div>`).join(''));
     $('feed').style.bottom = sel && !tab && innerWidth > 860 ? $('card').offsetHeight + 20 + 'px' : ''; $('feed').style.display = (tab && innerWidth > 860) || (innerWidth <= 860 && (tab || sel) && !of.length) ? 'none' : '';
   }
-  function endSplit() { if (!View.st.split) return; View.st.split = null; document.body.classList.remove('split'); $('modal').classList.remove('side'); if (screen === 'game') layout(); View.touch(); }
+  function endSplit() { if (!View.st.split) return; View.st.split = null; document.body.classList.remove('split'); $('modal').classList.remove('docked'); if (screen === 'game') layout(); View.touch(); }
   function modalOn(h) { endSplit(); $('modal').innerHTML = h; $('modal').hidden = false; const b = $('modal').querySelector('button'); if (b) b.focus({ preventScroll: true }); } function modalOff() { endSplit(); $('modal').hidden = true; $('modal').innerHTML = ''; mk = ''; }
   // выбор районов при дележе с союзниками
   const picked = new Set(); const mySplit = () => (S.split || []).find(s => s.order[s.turn] === me);
@@ -275,7 +275,7 @@
   }
   // карта остаётся видна: окно уезжает вбок (на телефоне вниз), а камера летит к спорным районам
   function showSplit(pool) {
-    const s = mySplit(), sm = innerWidth <= 860; document.body.classList.add('split'); $('modal').classList.add('side'); $('tip').hidden = true;
+    const s = mySplit(), sm = innerWidth <= 860; document.body.classList.add('split'); $('modal').classList.add('docked'); $('tip').hidden = true;
     View.st.sel = null; View.st.units.clear(); sel = null; if (place) setPlace(null);
     View.st.split = { pool: new Set(pool), mine: new Set(picked), anim: {}, hover: null, other: null }; splitOther(s);
     View.pad(sm ? { l: 0, r: 0, t: 100, b: innerHeight * .56 } : { l: 0, r: $('modal').querySelector('.mo').offsetWidth + 32, t: 70, b: 0 });
