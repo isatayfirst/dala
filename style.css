@@ -142,15 +142,14 @@ button.it:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--sky)}
 .pol{display:grid;grid-template-columns:104px 1fr;gap:6px 10px;align-items:center}.pol .seg button{font-size:13px;min-height:34px}
 .tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px;border-radius:11px;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
 .tr .st{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.tr .st i{height:10px;border-radius:3px;background:var(--soft);position:relative;overflow:hidden}.tr .st i.f{background:var(--sky)}.tr .st i s{position:absolute;inset:0 auto 0 0;background:#e6a02c}
-.fo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr);gap:14px}
-.fo h3{margin:0 0 8px!important}.fo .col{display:flex;flex-direction:column;gap:14px;position:relative}
-.fo .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fbs{margin:12px 0 16px;flex-wrap:wrap}.fbs small{opacity:.7;font-size:12px}
+.ft{display:flex;gap:16px;align-items:stretch}.fc{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:10px;position:relative}
+.fc+.fc::before{content:"";position:absolute;width:16px;height:2px;background:var(--line);left:-16px;top:50%}
+.ft.v{margin-top:14px;max-width:62%}
 .fn{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font-size:13.5px;line-height:1.3;position:relative}
 .fn b{display:block;font-size:14px;margin-bottom:3px}.fn.ok:not(:disabled){box-shadow:inset 0 0 0 2px var(--sky)}.fn.ok:hover{background:#e7f2f3}
 .fn.done{background:var(--me);color:#fff;opacity:1;box-shadow:none}.fn.cur{box-shadow:inset 0 0 0 3px #e6a02c;opacity:1}.fn:disabled{cursor:default}
 .fn:disabled:not(.done):not(.cur){opacity:.62}
-.col>*+.fn::before,.col>*+.two::before{content:"";position:absolute;width:2px;height:14px;background:var(--line);left:50%;margin-top:-23px}
-.col>.two{position:relative}.col>.two::before{margin-top:-14px;top:0}
 .own .fn:not(.done){background:color-mix(in srgb,var(--me) 9%,#fff)}
 
 /* карточка района */
@@ -194,7 +193,7 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px
   #card{left:8px;right:8px;width:auto;top:auto;bottom:70px;max-height:46%}
   #modes{bottom:auto;top:calc(var(--toph) + 8px);right:8px;max-width:calc(100vw - 16px)}#modes button{padding:3px 8px;font-size:13px}
   #guide{left:8px;right:8px;width:auto;bottom:72px;padding:8px 14px}#guide h3 span,#guide .g.ok,#guide .g:not(.ok)~.g:not(.ok){display:none}#guide h3{float:right;margin:4px 0 0 8px}#guide button.g{width:auto;font-weight:600}#feed{left:8px;right:8px;width:auto;bottom:72px}#army{bottom:72px;width:calc(100vw - 16px);flex-wrap:wrap;gap:8px}
-  .fo{grid-template-columns:1fr}.fo .col{gap:10px}.col>*+.fn::before,.col>*+.two::before{display:none}.own{order:-1}
+  .ft{flex-direction:column;gap:14px}.ft.v{max-width:none}.fc+.fc::before{width:2px;height:14px;left:50%;top:-14px}
   kbd,.keys,.home .hint{display:none!important}
   .ph{height:56px;padding:0 10px;gap:8px}h2.nt{font-size:18px}.ph .back{padding:8px 10px;font-size:20px}.ph .back span,.ph .aside i{display:none}.ph .aside{font-size:13px}
   /* главная: название сверху, карта посередине, кнопки снизу под большой палец */

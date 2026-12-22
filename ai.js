@@ -62,7 +62,7 @@ const AI = (() => {
   function plans(S, id) {
     const R = S.r[id];
     if (!R.res) { const W = {}; for (const k in R.tech) if (R.tech[k] < 5) W[k] = 1.2 + (5 - R.tech[k]) * .4; if (W.mil) W.mil *= .7 + R.ai.aggr; if (W.energy && R.f.enR < 1) W.energy *= 2.5; if (W.agro && (R.f.waR < 1 || R.food < 60)) W.agro *= 2.5; if (Object.keys(W).length) X.cmd(S, id, { t: 'res', k: wpick(S, W) }); else if (S.diff >= 2 && R.money > 900 && !R.vic.projOn && S.day > (S.diff === 3 ? 5000 : 6200)) X.cmd(S, id, { t: 'proj' }); }
-    if (!R.foc.cur) { const a = X.focusList(id).filter(F => !R.foc.done.includes(F.id) && (F.p || []).every(p => R.foc.done.includes(p))); if (a.length) { const W = {}; a.forEach(F => W[F.id] = F.own ? 3 : F.id[0] === 'a' ? .5 + R.ai.aggr * 2 : 1.5); X.cmd(S, id, { t: 'focus', f: wpick(S, W) }); } }
+    if (!R.foc.cur) { const a = X.focusList(id).filter(F => !R.foc.done.includes(F.id) && (F.p || []).every(p => R.foc.done.includes(p))); if (a.length) { const W = {}; a.forEach(F => W[F.id] = F.own ? 3 : F.br === 'a' ? .5 + R.ai.aggr * 2 : F.br === 'b' ? .8 + R.ai.biz : F.br === 'n' ? .6 + R.ai.sci * 1.4 : F.br === 'd' ? .4 + R.ai.dip * 1.4 : 1.5); X.cmd(S, id, { t: 'focus', f: wpick(S, W) }); } }
     const P = (k, v) => { if (R.pol[k] !== v) X.cmd(S, id, { t: 'pol', k, v }); };
     P('tax', R.happy < 42 ? 0 : R.happy > 64 ? 2 : 1); P('draft', X.enemies(S, id).length && R.happy > 40 ? 2 : 1); P('social', R.money < 0 ? 0 : R.happy < 46 && R.money > 150 ? 2 : 1); P('green', R.eco < 30 ? 2 : 1);
   }

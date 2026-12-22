@@ -1,7 +1,7 @@
 // Сервер мультиплеера: комнаты, лобби и сама партия. Мир считается здесь, браузеры только шлют команды.
 // Запуск: node server.js  (порт можно поменять: PORT=8080 node server.js). Зависимостей нет.
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), os = require('os');
-globalThis.DATA = require('./data.js'); globalThis.Sim = require('./sim.js'); globalThis.AI = require('./ai.js');
+globalThis.DATA = require('./data.js'); require('./events.js'); globalThis.Sim = require('./sim.js'); globalThis.AI = require('./ai.js');
 Sim.init(JSON.parse(fs.readFileSync(path.join(__dirname, 'map.json'), 'utf8')));
 
 const PORT = +process.env.PORT || 3000;
@@ -11,7 +11,7 @@ const LOBBY_GONE = +process.env.LOBBY_GONE || 25000; // не отвечает в
 const GAME_AWAY = +process.env.GAME_AWAY || 20000;   // не отвечает в партии: область берёт ИИ
 const ROOM_GONE = 15 * 60000;                   // в партии никого: комнату удаляем
 const MAX_ROOMS = 50;
-const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/data.js': 'data.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/ui.js': 'ui.js', '/map.json': 'map.json' };
+const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/data.js': 'data.js', '/events.js': 'events.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/ui.js': 'ui.js', '/map.json': 'map.json' };
 const TYPE = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
 
 const rooms = new Map(), where = new Map(); // where: игрок → номер комнаты
@@ -31,7 +31,7 @@ function note(room, text) { room.note = { id: ++room.noteId, text }; touch(room)
 function drop(room, pid) { // игрок уходит совсем
   const p = room.players.get(pid); if (!p) return;
   room.players.delete(pid); where.delete(pid);
-  if (room.S && p.region) Sim.setHuman(room.S, p.region, false);
+  if (room.S && p.region) { Sim.setHuman(room.S, p.region, false); delete room.S.r[p.region].akim; }
   if (!room.players.size) { rooms.delete(room.id); touch(room); return; }
   if (room.host === pid) room.host = room.players.keys().next().value;
   note(room, room.S ? `${p.name} вышел из игры, областью управляет ИИ` : `${p.name} вышел из комнаты`);
@@ -42,6 +42,7 @@ function start(room) {
   for (const p of ps) if (p.region) free.splice(free.indexOf(p.region), 1);
   for (const p of ps) if (!p.region) p.region = free.splice(crypto.randomInt(free.length), 1)[0];
   room.S = Sim.create({ y: room.cfg.y, me: null, hum: ps.map(p => p.region), diff: room.cfg.diff, seed: crypto.randomInt(1, 2 ** 31) });
+  for (const p of ps) room.S.r[p.region].akim = p.name; // игрок сам аким своей области
   room.speed = 0; room.prev = 1; room.acc = 0; room.won = false;
   note(room, 'Игра началась. Время стоит: нажмите паузу (пробел), когда все готовы');
 }
