@@ -4,12 +4,6 @@ const Net = (() => {
   let ui = null, me = null, screen = null, v = 0, timer = 0, gen = 0, room = null, joining = null, noteSeen = 0, inGame = false, speed = 0, fails = 0;
   const answered = { ev: new Set(), of: new Set() };
 
-  // профили лежат в браузере; выбранный профиль свой у каждой вкладки
-  const profiles = () => { try { return JSON.parse(localStorage.getItem('dala.profiles')) || []; } catch { return []; } };
-  const keep = l => { try { localStorage.setItem('dala.profiles', JSON.stringify(l)); } catch { } };
-  const current = id => { try { if (id !== undefined) sessionStorage.setItem('dala.profile', id); return sessionStorage.getItem('dala.profile'); } catch { return null; } };
-  const token = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
-
   async function api(path, body) {
     const r = await fetch('api/' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': me ? me.token : '', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify({ me: me.name, ...body }) : undefined, cache: 'no-store' });
     return r.json();
@@ -19,26 +13,22 @@ const Net = (() => {
   }
 
   // ---------- экраны ----------
-  const panel = (title, body, back) => `<h2 class="nt">${title}</h2>${body}<div class="row nav"><button class="b" data-n="${back}">Назад</button></div>`;
-  function show(name, html) { screen = name; ui.showNet(); $('net').innerHTML = html; }
+  function show(name, html, full) { if (name !== 'rooms' && name !== 'lobby') stop(); screen = name; const e = $('net'), same = e.dataset.page === name; e.className = full ? 'full' : 'side'; e.dataset.page = name; const top = e.scrollTop; e.innerHTML = html; e.scrollTop = same ? top : 0; }
   function stop() { gen++; clearTimeout(timer); }
+  const head = (title, back, label) => `<header class="ph"><button class="b" data-n="${back}">← ${label}</button><h2 class="nt">${title}</h2></header>`;
 
   async function open() {
-    try { if (!(await (await fetch('api/ping')).json()).ok) throw 0; } catch { return show('off', panel('Мультиплеер', '<p>Сервер игры не запущен. Запусти в папке игры <b>start.bat</b> (или <b>node server.js</b>) и открой http://localhost:3000</p>', 'close')); }
-    me = profiles().find(p => p.id === current()) || null;
-    if (me) return roomsScreen(); profileScreen();
-  }
-  function profileScreen() {
-    stop(); const l = profiles();
-    show('profile', panel('Профиль', `${l.length ? `<div class="ls">${l.map(p => `<div class="row"><button class="b grow" data-n="use" data-v="${esc(p.id)}">${esc(p.name)}</button><button class="b s" data-n="forget" data-v="${esc(p.id)}" aria-label="Удалить профиль">✕</button></div>`).join('')}</div>` : '<p class="mut">Создай профиль: это имя увидят друзья.</p>'}
-      <form data-f="profile"><input name="name" maxlength="20" placeholder="Имя игрока" required autocomplete="off"><button class="b p">Создать профиль</button></form>`, 'close'));
+    stop(); ui.showNet();
+    try { if (!(await (await fetch('api/ping')).json()).ok) throw 0; } catch { return show('off', `<div class="wrap">${head('Мультиплеер', 'close', 'Главное меню')}<section class="card"><p>Сервер игры не запущен. Запусти в папке игры <b>start.bat</b> (или <b>node server.js</b>) и открой http://localhost:3000</p></section></div>`, true); }
+    me = Profiles.current();
+    if (me) return roomsScreen(); Pages.profile('multi');
   }
   function roomsScreen() {
-    stop(); joining = null; room = null;
-    show('rooms', panel(`Комнаты`, `<p class="mut">Профиль: <b>${esc(me.name)}</b> <button class="b s" data-n="profile">Сменить</button></p>
-      <h3>Активные комнаты</h3><div id="rooms" class="ls"><p class="mut">Загружаю…</p></div>
-      <h3>Своя комната</h3><form data-f="create"><input name="name" maxlength="32" placeholder="Название комнаты" required autocomplete="off"><input name="pass" type="password" maxlength="100" placeholder="Пароль (можно пустой)" autocomplete="new-password"><button class="b p">Создать</button></form>`, 'close'));
-    refresh(gen);
+    stop(); joining = null; room = null; ui.showNet();
+    show('rooms', `<div class="wrap">${head('Мультиплеер', 'close', 'Главное меню')}<p class="who mut">Профиль: <b>${esc(me.name)}</b> <button class="b s" data-n="profile">Сменить</button></p>
+      <div class="cols wide"><section class="card"><h3>Активные комнаты</h3><div id="rooms" class="ls"><p class="mut">Загружаю…</p></div></section>
+      <section class="card"><h3>Своя комната</h3><form data-f="create"><input name="name" maxlength="32" placeholder="Название комнаты" required autocomplete="off"><input name="pass" type="password" maxlength="100" placeholder="Пароль (можно пустой)" autocomplete="new-password"><button class="b p">Создать комнату</button></form></section></div></div>`, true);
+    shown = []; refresh(gen);
   }
   let shown = [];
   function drawRooms() {
@@ -69,12 +59,12 @@ const Net = (() => {
     const mapChanged = first || room.cfg.y !== y || room.you !== d.you; room = d;
     const taken = new Set(d.players.filter(p => !p.you && p.region).map(p => p.region)), others = d.players.filter(p => !p.host);
     const seg = (name, items, cur) => `<div class="seg">${items.map(([val, label]) => `<button data-n="${name}" data-v="${val}" class="${val === cur ? 'on' : ''}" ${d.host ? '' : 'disabled'}>${label}</button>`).join('')}</div>`;
-    const html = panel(esc(d.name), `<h3>Игроки: ${d.players.length} из ${regions.length}</h3><div class="ls">${d.players.map(p => `<div class="pl-row"><span class="sw" style="background:${p.region ? DATA.regions[p.region].col : 'transparent'}"></span><b>${esc(p.name)}${p.you ? ' (ты)' : ''}</b><span class="mut">${p.region ? esc(regName(p.region, y)) : 'Случайная'}</span><span class="${p.host || p.ready ? 'good' : 'mut'}">${p.host ? 'хозяин' : p.ready ? 'готов' : 'ждём'}</span></div>`).join('')}</div>
+    const html = `${head(esc(d.name), 'leave', 'Выйти из комнаты')}<h3>Игроки: ${d.players.length} из ${regions.length}</h3><div class="ls">${d.players.map(p => `<div class="pl-row"><span class="sw" style="background:${p.region ? DATA.regions[p.region].col : 'transparent'}"></span><b>${esc(p.name)}${p.you ? ' (ты)' : ''}</b><span class="mut">${p.region ? esc(regName(p.region, y)) : 'Случайная'}</span><span class="${p.host || p.ready ? 'good' : 'mut'}">${p.host ? 'хозяин' : p.ready ? 'готов' : 'ждём'}</span></div>`).join('')}</div>
       <h3>Моя область</h3><select data-c="pick" aria-label="Моя область"><option value="">Случайная</option>${regions.sort((a, b) => regName(a, y).localeCompare(regName(b, y), 'ru')).map(r => `<option value="${r}" ${d.you === r ? 'selected' : ''} ${taken.has(r) ? 'disabled' : ''}>${esc(regName(r, y))}${taken.has(r) ? ' (занята)' : ''}</option>`).join('')}</select><p class="note">Область можно выбрать и нажатием на карту.</p>
       <h3>Период</h3>${seg('year', DATA.scenarios.map(s => [s.y, s.y]), y)}<p class="note">${esc(sc.t)}. ${esc(sc.d)}</p>
       <h3>Сложность ИИ</h3>${seg('diff', DATA.difficulty.map(x => [x.id, x.n]), d.cfg.diff)}<p class="note">${esc(DATA.difficulty[d.cfg.diff].d)} Остальными областями играет ИИ.</p>
-      <div class="go">${d.host ? `<button class="b p" data-n="start" ${others.every(p => p.ready) ? '' : 'disabled'}>Начать игру</button>` : `<button class="b p ${d.ready ? 'on' : ''}" data-n="ready">${d.ready ? 'Готов ✓ (отменить)' : 'Я готов'}</button>`}</div>`, 'leave');
-    const top = $('net').scrollTop; show('lobby', html); $('net').scrollTop = top;
+      <div class="go">${d.host ? `<button class="b p" data-n="start" ${others.every(p => p.ready) ? '' : 'disabled'}>Начать игру</button>` : `<button class="b p ${d.ready ? 'on' : ''}" data-n="ready">${d.ready ? 'Готов ✓ (отменить)' : 'Я готов'}</button>`}</div>`;
+    ui.showNet(); show('lobby', html);
     if (mapChanged) ui.showMap(y, d.you);
   }
   function game(d) {
@@ -94,10 +84,8 @@ const Net = (() => {
 
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-n]'); if (!el || el.disabled) return; const k = el.dataset.n, val = el.dataset.v;
-    if (k === 'close') { stop(); ui.toStart(); }
-    else if (k === 'use') { me = profiles().find(p => p.id === val); current(val); roomsScreen(); }
-    else if (k === 'forget') { keep(profiles().filter(p => p.id !== val)); profileScreen(); }
-    else if (k === 'profile') profileScreen();
+    if (k === 'close') { stop(); Pages.home(); }
+    else if (k === 'profile') Pages.profile('multi');
     else if (k === 'want') { const r = shown.find(x => x.id === val); if (!r) return; if (!r.locked) return void act('room/join', { id: val, pass: '' }).then(x => x.ok && enterRoom()); joining = joining === val ? null : val; const box = $('rooms'); box._h = ''; if (document.activeElement) document.activeElement.blur(); drawRooms(); const i = box.querySelector('input'); if (i) i.focus(); }
     else if (k === 'leave') leave();
     else if (k === 'year') act('lobby/settings', { y: +val });
@@ -107,14 +95,13 @@ const Net = (() => {
   });
   document.addEventListener('submit', e => {
     const f = e.target.dataset && e.target.dataset.f; if (!f) return; e.preventDefault(); const q = new FormData(e.target);
-    if (f === 'profile') { const name = String(q.get('name')).trim(); if (!name) return; me = { id: token().slice(0, 12), name, token: token() }; keep([...profiles(), me]); current(me.id); roomsScreen(); }
     if (f === 'create') act('room/create', { name: q.get('name'), pass: q.get('pass') }).then(x => x.ok && enterRoom());
     if (f === 'join') act('room/join', { id: joining, pass: q.get('pass') }).then(x => x.ok && enterRoom());
   });
   document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.c === 'pick') { act('lobby/pick', { region: e.target.value || null }); e.target.blur(); } });
 
   return {
-    attach(x) { ui = x; }, open, cmd, time, leave,
+    attach(x) { ui = x; }, open, show, cmd, time, leave,
     mapPick(r) { if (screen === 'lobby') act('lobby/pick', { region: r }); },
     get online() { return inGame; }, get players() { return room ? room.players : []; }
   };
