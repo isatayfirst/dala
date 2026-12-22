@@ -2,7 +2,7 @@
 const Net = (() => {
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let ui = null, me = null, screen = null, v = 0, timer = 0, gen = 0, room = null, joining = null, noteSeen = 0, inGame = false, speed = 0, fails = 0;
-  const answered = { ev: new Set(), of: new Set() };
+  const answered = { ev: new Set(), of: new Set(), split: new Set() };
 
   async function api(path, body) {
     const r = await fetch('api/' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': me ? me.token : '', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify({ me: me.name, ...body }) : undefined, cache: 'no-store' });
@@ -42,7 +42,7 @@ const Net = (() => {
   }
 
   // ---------- комната ----------
-  function enterRoom() { stop(); v = 0; noteSeen = 0; inGame = false; answered.ev.clear(); answered.of.clear(); poll(gen); }
+  function enterRoom() { stop(); v = 0; noteSeen = 0; inGame = false; answered.ev.clear(); answered.of.clear(); answered.split.clear(); poll(gen); }
   async function poll(g) {
     let wait = 0;
     try {
@@ -69,15 +69,15 @@ const Net = (() => {
   }
   function game(d) {
     const S = d.S; speed = d.speed; room = d; screen = null;
-    S.ev = S.ev.filter(e => !answered.ev.has(e.id)); S.of = S.of.filter(o => !answered.of.has(o.id));
+    S.ev = S.ev.filter(e => !answered.ev.has(e.id)); S.of = S.of.filter(o => !answered.of.has(o.id)); S.split = (S.split || []).filter(o => !answered.split.has(o.id));
     const first = !inGame; inGame = true; ui.remote(S, d.you, speed, first);
   }
   function leave() { stop(); inGame = false; act('room/leave').then(() => me && roomsScreen()); }
 
   // ---------- партия ----------
   function cmd(c) {
-    if (c.t === 'event') answered.ev.add(c.id); if (c.t === 'answer') answered.of.add(c.id);
-    const back = r => { if (!r.ok) { answered.ev.delete(c.id); answered.of.delete(c.id); } return r; }; // не прошло: окно покажется снова
+    if (c.t === 'event') answered.ev.add(c.id); if (c.t === 'answer') answered.of.add(c.id); if (c.t === 'split') answered.split.add(c.id);
+    const back = r => { if (!r.ok) { answered.ev.delete(c.id); answered.of.delete(c.id); answered.split.delete(c.id); } return r; }; // не прошло: окно покажется снова
     return api('game/cmd', { c }).then(r => back(r.ok ? r.r : { ok: 0, m: r.error }), () => back({ ok: 0, m: 'Нет связи с сервером' }));
   }
   const time = n => { act('game/speed', { speed: n }); };
