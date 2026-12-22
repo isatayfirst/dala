@@ -77,7 +77,7 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 #panel .adv{display:grid;grid-template-columns:6.2rem minmax(0,1fr);gap:.45rem;align-items:center}#panel .adv>h3{margin:0;font:600 1rem/1.2 var(--t)}#panel .mods .chips span{padding:.08rem .38rem}
 #panel[data-tab=build]{--w:44rem}.queue .ls{grid-auto-rows:3.5rem}#panel .queue .it{padding:.2rem .6rem .3rem}#panel .shop .cards{gap:.3rem}#panel .shop .cd{padding:.15rem .7rem;row-gap:0}#panel .shop .cd>small{line-height:1.15}#panel .shop .bx>h3,#panel .shop>h3{margin-bottom:.35rem}
 .nb .chips span{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
-.bloc:not(:has(.row)):has(.out)>h3{padding-right:8.8rem;min-height:1.6rem;overflow-wrap:anywhere}#panel .have .ls{gap:.2rem .3rem}#panel .have .b{min-height:1.8rem}
+.bloc:not(:has(.row)):has(.out)>h3{margin-right:8.8rem!important;min-height:1.6rem;overflow-wrap:anywhere}#panel .have .ls{gap:.2rem .3rem}#panel .have .b{min-height:1.8rem}
 /* район: столбик справа, рост по содержимому */
 #card{right:.6rem;top:calc(var(--toph) + .6rem);width:22rem;max-height:calc(100% - var(--toph) - 4.5rem);border-radius:.9rem}
 #card>header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem .5rem;padding:.6rem .5rem .7rem 1rem}#card h2{white-space:normal}#card>header .x{grid-area:1/2/3/3;align-self:start}#card>header p{grid-area:2/1;font-size:.86rem;line-height:1.25}#card>header .b{grid-column:1/-1;margin:.35rem .5rem 0 0;min-height:1.9rem}
