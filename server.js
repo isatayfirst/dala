@@ -1,0 +1,189 @@
+// Сервер мультиплеера: комнаты, лобби и сама партия. Мир считается здесь, браузеры только шлют команды.
+// Запуск: node server.js  (порт можно поменять: PORT=8080 node server.js). Зависимостей нет.
+const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), os = require('os');
+globalThis.DATA = require('./data.js'); globalThis.Sim = require('./sim.js'); globalThis.AI = require('./ai.js');
+Sim.init(JSON.parse(fs.readFileSync(path.join(__dirname, 'map.json'), 'utf8')));
+
+const PORT = +process.env.PORT || 3000;
+const RATE = [0, 1.4, 4, 9, 20, 45];            // дней в секунду, как в одиночной игре
+const LOBBY_GONE = +process.env.LOBBY_GONE || 25000; // не отвечает в лобби: убираем
+const GAME_AWAY = +process.env.GAME_AWAY || 20000;   // не отвечает в партии: область берёт ИИ
+const ROOM_GONE = 15 * 60000;                   // в партии никого: комнату удаляем
+const MAX_ROOMS = 50;
+const FILES = { '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/data.js': 'data.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/render.js': 'render.js', '/net.js': 'net.js', '/ui.js': 'ui.js', '/map.json': 'map.json' };
+const TYPE = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
+
+const rooms = new Map(), where = new Map(); // where: игрок → номер комнаты
+const playable = y => { const sc = DATA.scenarios.find(s => s.y === y); return sc ? Object.keys(DATA.regions).filter(r => !sc.merge[r]) : []; };
+const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
+class Fail extends Error { }
+const fail = m => { throw new Fail(m); };
+
+function touch(room) { room.v++; room.json = null; const w = room.wait; room.wait = []; for (const f of w) f(); }
+function mine(pid) { const room = rooms.get(where.get(pid)); if (!room) fail('Ты не в комнате'); return [room, room.players.get(pid)]; }
+function addPlayer(room, pid, name) {
+  let n = name, i = 2; const taken = new Set([...room.players.values()].map(p => p.name)); while (taken.has(n)) n = `${name} ${i++}`;
+  room.players.set(pid, { pid, name: n, region: null, ready: false, seen: Date.now(), open: 0, away: false }); where.set(pid, room.id); touch(room);
+}
+function note(room, text) { room.note = { id: ++room.noteId, text }; touch(room); }
+
+function drop(room, pid) { // игрок уходит совсем
+  const p = room.players.get(pid); if (!p) return;
+  room.players.delete(pid); where.delete(pid);
+  if (room.S && p.region) Sim.setHuman(room.S, p.region, false);
+  if (!room.players.size) { rooms.delete(room.id); touch(room); return; }
+  if (room.host === pid) room.host = room.players.keys().next().value;
+  note(room, room.S ? `${p.name} вышел из игры, областью управляет ИИ` : `${p.name} вышел из комнаты`);
+}
+
+function start(room) {
+  const free = playable(room.cfg.y), ps = [...room.players.values()];
+  for (const p of ps) if (p.region) free.splice(free.indexOf(p.region), 1);
+  for (const p of ps) if (!p.region) p.region = free.splice(crypto.randomInt(free.length), 1)[0];
+  room.S = Sim.create({ y: room.cfg.y, me: null, hum: ps.map(p => p.region), diff: room.cfg.diff, seed: crypto.randomInt(1, 2 ** 31) });
+  room.speed = 0; room.prev = 1; room.acc = 0; room.won = false;
+  note(room, 'Игра началась. Время стоит: нажмите паузу (пробел), когда все готовы');
+}
+
+const API = {
+  'room/create'(pid, name, b) {
+    if (where.has(pid)) fail('Ты уже в комнате');
+    if (rooms.size >= MAX_ROOMS) fail('Слишком много комнат на сервере');
+    const title = clean(b.name, 32); if (!title) fail('Напиши название комнаты');
+    const room = { id: crypto.randomBytes(5).toString('hex'), name: title, pass: String(b.pass ?? '').slice(0, 100), host: pid, players: new Map(), cfg: { y: 2026, diff: 1 }, S: null, v: 1, wait: [], json: null, note: null, noteId: 0, speed: 0, prev: 1, acc: 0, sent: 0 };
+    rooms.set(room.id, room); addPlayer(room, pid, name);
+  },
+  'room/join'(pid, name, b) {
+    if (where.has(pid)) fail('Ты уже в комнате');
+    const room = rooms.get(String(b.id)); if (!room) fail('Комнаты уже нет');
+    if (room.S) fail('Игра уже началась');
+    if (room.players.size >= playable(room.cfg.y).length) fail('Мест нет');
+    if (room.pass !== String(b.pass ?? '').slice(0, 100)) fail('Неверный пароль');
+    addPlayer(room, pid, name);
+  },
+  'room/leave'(pid) { const [room] = mine(pid); drop(room, pid); },
+  'lobby/pick'(pid, name, b) {
+    const [room, p] = mine(pid); if (room.S) fail('Игра уже идёт');
+    if (b.region !== null) { if (!playable(room.cfg.y).includes(b.region)) fail('Такой области в этом году нет'); if ([...room.players.values()].some(q => q !== p && q.region === b.region)) fail('Эту область уже выбрали'); }
+    p.region = b.region; p.ready = false; touch(room);
+  },
+  'lobby/ready'(pid, name, b) { const [room, p] = mine(pid); if (room.S) return; p.ready = !!b.ready; touch(room); },
+  'lobby/settings'(pid, name, b) {
+    const [room] = mine(pid); if (room.S) fail('Игра уже идёт'); if (room.host !== pid) fail('Настройки меняет хозяин комнаты');
+    const y = b.y ?? room.cfg.y, diff = b.diff ?? room.cfg.diff;
+    if (!DATA.scenarios.some(s => s.y === y) || !DATA.difficulty.some(d => d.id === diff)) fail('Неверные настройки');
+    const list = playable(y); if (room.players.size > list.length) fail(`В ${y} году только ${list.length} областей, а игроков ${room.players.size}`);
+    room.cfg = { y, diff }; for (const q of room.players.values()) { if (q.region && !list.includes(q.region)) q.region = null; q.ready = false; } touch(room);
+  },
+  'lobby/start'(pid) {
+    const [room] = mine(pid); if (room.S) return; if (room.host !== pid) fail('Начинает игру хозяин комнаты');
+    const wait = [...room.players.values()].filter(q => q.pid !== pid && !q.ready); if (wait.length) fail(`Ещё не готовы: ${wait.map(q => q.name).join(', ')}`);
+    start(room);
+  },
+  'game/cmd'(pid, name, b) {
+    const [room, p] = mine(pid); if (!room.S) fail('Игра ещё не началась');
+    const S = room.S, r = Sim.cmd(S, p.region, b.c); Sim.recompute(S, p.region); touch(room); return { r };
+  },
+  'game/speed'(pid, name, b) {
+    const [room, p] = mine(pid); if (!room.S) fail('Игра ещё не началась');
+    const n = b.speed; if (!Number.isInteger(n) || n < 0 || n > 5) fail('Неверная скорость');
+    if (n === 0) { if (room.speed) { room.prev = room.speed; room.speed = 0; note(room, `${p.name}: пауза`); } return; }
+    if (n === -1) return;
+    if (room.speed && room.host !== pid) fail('Скорость меняет хозяин комнаты');
+    const to = room.host === pid ? n : room.prev; // гость может только снять паузу
+    if (!room.speed) note(room, `${p.name}: игра продолжается`);
+    room.speed = room.prev = to; room.acc = 0; touch(room);
+  }
+};
+
+function view(room, pid) { // что видит один игрок
+  if (!room) return '{"phase":"none"}';
+  const p = room.players.get(pid), head = {
+    v: room.v, phase: room.S ? 'game' : 'lobby', id: room.id, name: room.name, host: room.host === pid, cfg: room.cfg, you: p.region, ready: p.ready, speed: room.speed, note: room.note,
+    players: [...room.players.values()].map(q => ({ name: q.name, region: q.region, ready: q.ready, away: q.away, host: q.pid === room.host, you: q === p }))
+  };
+  const h = JSON.stringify(head); if (!room.S) return h;
+  room.json = room.json || JSON.stringify(room.S); return `${h.slice(0, -1)},"S":${room.json}}`;
+}
+
+const list = () => [...rooms.values()].filter(r => !r.S && r.players.size < playable(r.cfg.y).length)
+  .map(r => ({ id: r.id, name: r.name, host: (r.players.get(r.host) || {}).name, players: r.players.size, max: playable(r.cfg.y).length, y: r.cfg.y, locked: !!r.pass }));
+
+function send(req, res, code, body, type) {
+  const head = { 'Content-Type': (type || 'application/json') + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+  if (body.length > 2000 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) { body = zlib.gzipSync(body, { level: 1 }); head['Content-Encoding'] = 'gzip'; }
+  res.writeHead(code, head); res.end(body);
+}
+
+function sync(req, res, pid, since) { // долгий запрос: отвечаем, как только что-то изменилось
+  const room = rooms.get(where.get(pid)); if (!room) return send(req, res, 200, view(null));
+  const p = room.players.get(pid); p.seen = Date.now();
+  if (p.away) { p.away = false; if (room.S) Sim.setHuman(room.S, p.region, true); note(room, `${p.name} вернулся`); }
+  let done = false, timer = null; p.open++;
+  const finish = answer => { if (done) return; done = true; clearTimeout(timer); p.open--; p.seen = Date.now(); if (answer) send(req, res, 200, view(rooms.get(where.get(pid)), pid)); };
+  res.on('close', () => finish(false));
+  if (room.v !== since) return finish(true);
+  room.wait.push(() => finish(true)); timer = setTimeout(() => finish(true), 8000);
+}
+
+const server = http.createServer((req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    if (!url.pathname.startsWith('/api/')) {
+      const f = Object.hasOwn(FILES, url.pathname) && FILES[url.pathname];
+      if (!f || req.method !== 'GET') return send(req, res, 404, 'Не найдено', 'text/plain');
+      return send(req, res, 200, fs.readFileSync(path.join(__dirname, f)), TYPE[path.extname(f)]);
+    }
+    const what = url.pathname.slice(5), token = String(req.headers['x-token'] || '');
+    if (what === 'ping') return send(req, res, 200, '{"ok":true}');
+    if (!/^[0-9a-f]{32,64}$/.test(token)) return send(req, res, 401, '{"error":"Нет профиля"}');
+    const pid = crypto.createHash('sha256').update(token).digest('hex').slice(0, 24);
+    if (what === 'sync') return sync(req, res, pid, +url.searchParams.get('v') || 0);
+    if (what === 'rooms') return send(req, res, 200, JSON.stringify({ rooms: list(), mine: rooms.has(where.get(pid)) }));
+    if (req.method !== 'POST' || !Object.hasOwn(API, what)) return send(req, res, 404, '{"error":"Не найдено"}');
+    let raw = '';
+    req.on('data', d => { raw += d; if (raw.length > 20000) req.destroy(); });
+    req.on('end', () => {
+      try {
+        const b = JSON.parse(raw || '{}') || {}, name = clean(b.me, 20) || 'Игрок';
+        const out = API[what](pid, name, b) || {};
+        send(req, res, 200, JSON.stringify({ ok: true, ...out }));
+      } catch (e) {
+        if (!(e instanceof Fail)) console.error(e);
+        send(req, res, 200, JSON.stringify({ ok: false, error: e instanceof Fail ? e.message : 'Ошибка сервера' }));
+      }
+    });
+  } catch (e) { console.error(e); if (!res.headersSent) send(req, res, 500, '{"error":"Ошибка сервера"}'); }
+});
+
+// ход времени и присутствие игроков
+let last = Date.now();
+setInterval(() => {
+  const now = Date.now(), dt = Math.min(.5, (now - last) / 1000); last = now;
+  for (const room of rooms.values()) {
+    try {
+      for (const p of [...room.players.values()]) {
+        if (p.open || p.away) continue;
+        if (!room.S && now - p.seen > LOBBY_GONE) drop(room, p.pid);
+        else if (room.S && now - p.seen > GAME_AWAY) { p.away = true; Sim.setHuman(room.S, p.region, false); if (room.speed) { room.prev = room.speed; room.speed = 0; } note(room, `${p.name} пропал из сети. Пауза; если продолжить, за него играет ИИ`); }
+      }
+      if (!room.S) continue;
+      const ps = [...room.players.values()];
+      if (ps.every(p => p.away)) { room.speed = 0; if (now - Math.max(...ps.map(p => p.seen)) > ROOM_GONE) { for (const p of ps) where.delete(p.pid); rooms.delete(room.id); } continue; }
+      if (!room.speed) continue;
+      room.acc += dt * RATE[room.speed]; let n = 0; const t0 = Date.now();
+      while (room.acc >= 1 && n < 12) {
+        Sim.tick(room.S); room.acc--; n++; room.dirty = true;
+        if (room.S.win && !room.won) { room.won = true; room.prev = room.speed; room.speed = 0; room.acc = 0; break; }
+        if (Date.now() - t0 > 30) { room.acc = Math.min(room.acc, 1); break; }
+      }
+      room.S.dirty = 0;
+      if (room.dirty && (now - room.sent > 280 || !room.speed)) { room.dirty = false; room.sent = now; touch(room); }
+    } catch (e) { console.error(e); room.speed = 0; }
+  }
+}, 100);
+
+server.listen(PORT, () => {
+  console.log(`Дала: сервер запущен. Открой http://localhost:${PORT}`);
+  for (const a of Object.values(os.networkInterfaces()).flat()) if (a && a.family === 'IPv4' && !a.internal) console.log(`Друзьям в той же сети: http://${a.address}:${PORT}`);
+});

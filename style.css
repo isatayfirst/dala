@@ -46,6 +46,19 @@ h1,h2,h3,p{margin:0}
 #resume .b{width:100%;margin-top:12px}
 .stitch{height:3px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.85) 0 9px,transparent 9px 15px);border-radius:2px}
 
+/* мультиплеер */
+#mp{width:100%;margin-top:12px;min-height:46px}
+#net{position:absolute;left:20px;top:20px;bottom:20px;width:430px;background:var(--felt);border-radius:16px;box-shadow:0 10px 34px rgba(30,45,45,.22);padding:22px 24px;overflow:auto}
+#net h2.nt{font:800 30px/1.15 var(--u);color:var(--bad);margin-bottom:10px;overflow-wrap:anywhere}
+#net h3{font:600 15px/1.2 var(--t);margin:18px 0 8px}
+#net form{display:grid;gap:8px;margin-top:10px}
+#net input,#net select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px;font-size:16px}
+#net .ls,.room{display:grid;gap:8px}
+#net .grow{flex:1;justify-content:space-between;text-align:left}.room small{display:block;font-weight:400;color:var(--mut)}
+.pl-row{display:grid;grid-template-columns:14px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center}.pl-row b{overflow-wrap:anywhere}
+#net .go{margin-top:20px}#net .go .b{width:100%;min-height:50px;font-size:17px}
+#net .nav{margin-top:14px}
+
 /* шапка */
 #top{position:absolute;left:0;right:0;top:0;height:var(--toph);background:var(--top);color:var(--topt);display:flex;align-items:stretch;gap:10px;z-index:20;box-shadow:0 2px 14px rgba(20,30,30,.3)}
 #top::after{content:"";position:absolute;left:0;right:0;bottom:3px;height:2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.42) 0 8px,transparent 8px 14px);pointer-events:none}
@@ -150,4 +163,5 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px
   .fo{grid-template-columns:1fr}.fo .col{gap:10px}.col>*+.fn::before,.col>*+.two::before{display:none}.own{order:-1}
   #start{left:0;right:0;top:40%;bottom:0;width:auto;border-radius:18px 18px 0 0;padding:18px 18px 0}#pick .band{margin:0 -18px 12px;padding:11px 18px 12px}#pick .go{margin:0 -18px;padding:10px 18px 16px}
   #start h1{font-size:46px}
+  #net{left:0;right:0;top:30%;bottom:0;width:auto;border-radius:18px 18px 0 0;padding:18px}
 }

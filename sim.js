@@ -36,9 +36,9 @@ const Sim = (() => {
   function log(S, txt, kind, who) { S.log.push({ d: S.day, t: txt, k: kind || 'i', r: who || [] }); if (S.log.length > 220) S.log.splice(0, 60); }
 
   // ---------- новая игра ----------
-  function create({ y, me, diff, seed }) {
+  function create({ y, me, hum, diff, seed }) {
     const sc = DATA.scenarios.find(s => s.y === y), i = sc.i, dif = DATA.difficulty[diff];
-    const S = { v: 1, seed: (seed || 1) >>> 0, y0: y, day: 0, sc: i, diff, hum: [me].filter(Boolean), r: {}, d: {}, u: [], uid: 1, war: {}, pact: {}, truce: {}, trade: {}, sanc: {}, rel: {}, bloc: {}, bid: 1, co: [], mk: {}, log: [], ev: [], of: [], oid: 1, done: {}, hist: [], win: null, pop0: 0 };
+    const S = { v: 1, seed: (seed || 1) >>> 0, y0: y, day: 0, sc: i, diff, hum: (hum || [me]).filter(Boolean), r: {}, d: {}, u: [], uid: 1, war: {}, pact: {}, truce: {}, trade: {}, sanc: {}, rel: {}, bloc: {}, bid: 1, co: [], mk: {}, log: [], ev: [], of: [], oid: 1, done: {}, hist: [], win: null, pop0: 0 };
     for (const g of GOODS) S.mk[g] = { p: 1, a: 1 };
     const regOf = d => sc.merge[d.r] || d.r;
     for (const id in DATA.regions) {
@@ -425,7 +425,7 @@ const Sim = (() => {
     return { s: why.reduce((q, w) => q + w[1], 0), why };
   }
   function leader(S) { const ids = alive(S); let b = null, m = 0, sum = 0; for (const r of ids) { const p = S.r[r].f.pop || 0; sum += p; if (p > m) { m = p; b = r; } } const ds = own(S, b).filter(d => S.d[d].c !== b || S.d[d].pre).length; return m > sum * .24 && (S.r[b].threat > 18 || ds > 3) ? b : null; }
-  function offer(S, t, a, b, x) { if (S.of.some(o => o.t === t && o.a === a && o.b === b)) return; S.of.push(Object.assign({ id: S.oid++, t, a, b, e: S.day + 25 }, x || {})); }
+  function offer(S, t, a, b, x) { if (S.of.some(o => o.t === t && o.a === a && o.b === b)) return; S.of.push(Object.assign({ id: S.oid++, t, a, b, e: S.day + (S.hum.length > 1 && isHum(S, b) ? 120 : 25) }, x || {})); }
   function deal(S, t, a, b) {
     if (t === 'trade') { S.trade[key(a, b)] = 1; addRel(S, a, b, 8); log(S, `Торговый договор: ${nm(S, a)} и ${nm(S, b)}`, 'd', [a, b]); }
     if (t === 'pact') { S.pact[key(a, b)] = S.day + 730; addRel(S, a, b, 10); log(S, `Мирный договор: ${nm(S, a)} и ${nm(S, b)}`, 'd', [a, b]); }
@@ -457,8 +457,39 @@ const Sim = (() => {
 
   // ---------- команды ----------
   const no = m => ({ ok: 0, m }), yes = m => ({ ok: 1, m: m || '' });
+  // Команда может прийти по сети, поэтому всё проверяется до того, как тронуть мир.
+  const has = (o, k) => (typeof k === 'string' || typeof k === 'number') && Object.prototype.hasOwnProperty.call(o, k);
+  const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+  function valid(S, id, c) {
+    const R = S.r[id], other = b => b !== id && has(S.r, b) && S.r[b].alive;
+    switch (c.t) {
+      case 'build': case 'raze': return has(S.d, c.d) && has(DATA.buildings, c.b);
+      case 'unbuild': case 'unrecruit': return int(c.i, 0, 1000);
+      case 'recruit': return has(DATA.units, c.u);
+      case 'disband': case 'stop': return Array.isArray(c.ids);
+      case 'move': return Array.isArray(c.ids) && has(S.d, c.d);
+      case 'gen': return c.v === 'man' || c.v === 'hold' || c.v === 'att';
+      case 'adv': return int(c.v, 0, 4);
+      case 'res': return has(R.tech, c.k);
+      case 'focus': return typeof c.f === 'string';
+      case 'pol': return has(DATA.policies, c.k) && int(c.v, 0, DATA.policies[c.k].o.length - 1);
+      case 'auto': return GOODS.includes(c.g) && (c.v === 0 || c.v === 1);
+      case 'deal': return GOODS.includes(c.g) && Number.isFinite(c.n) && c.n !== 0 && Math.abs(c.n) <= 100;
+      case 'buyco': case 'sellco': case 'growco': return int(c.c, 0, S.co.length - 1) && coOpen(S, S.co[c.c]);
+      case 'askco': return int(c.c, 0, S.co.length - 1) && coOpen(S, S.co[c.c]) && other(c.b) && [1.2, 1.6, 2.2].includes(c.x);
+      case 'op': return has(DATA.ops, c.k) && other(c.b);
+      case 'dip': return typeof c.k === 'string' && other(c.b) && (c.k !== 'call' || other(c.foe)) && (c.k !== 'kick' || !!(R.bloc && S.bloc[R.bloc].m.includes(c.b)));
+      case 'answer': return int(c.id, 0, S.oid);
+      case 'event': { const e = S.ev.find(e => e.id === c.id && e.r === id); return !!e && int(c.o, 0, (e.h ? DATA.events : DATA.random)[e.i].o.length - 1); }
+      case 'proj': return !R.vic.projOn;
+      case 'capital': return has(S.d, c.d);
+      case 'blocname': return typeof c.n === 'string';
+    }
+    return false;
+  }
   function cmd(S, id, c) {
-    const R = S.r[id]; if (!R || !R.alive) return no('Область больше не играет');
+    const R = has(S.r, id) && S.r[id]; if (!R || !R.alive) return no('Область больше не играет');
+    if (!c || !valid(S, id, c)) return no('');
     switch (c.t) {
       case 'build': { const e = canBuild(S, id, c.d, c.b); if (e) return no(e); const k = cost(S, id, 'b', c.b, c.d); if (R.money < k) return no(`Нужно ${k} млрд ₸`); R.money -= k; R.q.push({ d: c.d, b: c.b, p: 0, k }); return yes(`${DATA.buildings[c.b].n}: стройка началась`); }
       case 'unbuild': { const p = R.q[c.i]; if (!p) return no(''); R.money += Math.round(p.k * .8); R.q.splice(c.i, 1); return yes('Стройка отменена, вернули 80%'); }
@@ -476,7 +507,7 @@ const Sim = (() => {
       case 'auto': R.auto[c.g] = c.v; return yes('');
       case 'deal': { const g = c.g, pr = PRICE[g] * S.mk[g].p; if (c.n > 0) { const k = c.n * pr * 1.12; if (R.money < k) return no('Не хватает денег'); R.money -= k; R[g] += c.n; S.mk[g].p = Math.min(3.2, S.mk[g].p * (1 + c.n * .00025)); } else { const n = Math.min(-c.n, R[g]); if (n <= 0) return no('Продавать нечего'); R[g] -= n; R.money += n * pr * (1 + gm(R, 'trade') * .4); S.mk[g].p = Math.max(.35, S.mk[g].p * (1 - n * .00025)); } return yes(''); }
       case 'buyco': { const q = S.co[c.c], h = S.d[q.d].o; if (!coOpen(S, q)) return no('Предприятие ещё не построено'); if (h !== id && (war(S, h, id) || sanc(S, h, id) || rel(S, h, id) < -45)) return no('Область не пускает ваших инвесторов'); if (q.free < 10) return no('Свободных долей нет. Договаривайся с владельцами'); const k = coVal(S, q) * .1 * Math.max(.5, 1 - gm(R, 'share')); if (R.money < k) return no(`Нужно ${Math.round(k)} млрд ₸`); R.money -= k; q.free -= 10; q.sh[id] = (q.sh[id] || 0) + 10; if (h !== id) S.r[h].money += k * .3; return yes(`Куплено 10%: ${q.n}`); }
-      case 'askco': { const q = S.co[c.c], v = coVal(S, q) * .1, pr = v * c.x; if (!(q.sh[c.b] >= 10)) return no(''); if (R.money < pr) return no('Не хватает денег'); if (isHum(S, c.b)) return no(''); const a = consider(S, 'share', id, c.b, { c: c.c, val: v, price: pr }); if (a.s < 0) return no(`${nm(S, c.b)}: отказ`); R.money -= pr; S.r[c.b].money += pr; q.sh[c.b] -= 10; if (!q.sh[c.b]) delete q.sh[c.b]; q.sh[id] = (q.sh[id] || 0) + 10; return yes(`Куплено 10%: ${q.n}`); }
+      case 'askco': { const q = S.co[c.c], v = coVal(S, q) * .1, pr = v * c.x; if (!(q.sh[c.b] >= 10)) return no(''); if (R.money < pr) return no('Не хватает денег'); if (isHum(S, c.b)) return no('Это игрок: долю у него не выкупить'); const a = consider(S, 'share', id, c.b, { c: c.c, val: v, price: pr }); if (a.s < 0) return no(`${nm(S, c.b)}: отказ`); R.money -= pr; S.r[c.b].money += pr; q.sh[c.b] -= 10; if (!q.sh[c.b]) delete q.sh[c.b]; q.sh[id] = (q.sh[id] || 0) + 10; return yes(`Куплено 10%: ${q.n}`); }
       case 'sellco': { const q = S.co[c.c]; if (!(q.sh[id] >= 10)) return no(''); q.sh[id] -= 10; if (!q.sh[id]) delete q.sh[id]; q.free += 10; R.money += coVal(S, q) * .09; return yes(`Продано 10%: ${q.n}`); }
       case 'growco': { const q = S.co[c.c]; if (S.d[q.d].o !== id && !(q.sh[id] > 50)) return no('Нужен контроль больше 50%'); if (q.l >= 4) return no('Предел роста'); const k = coVal(S, q) * .2; if (R.money < k) return no(`Нужно ${Math.round(k)} млрд ₸`); R.money -= k; q.l = Math.round((q.l + .2) * 10) / 10; return yes(`${q.n}: расширение +20%`); }
       case 'op': { const O = DATA.ops[c.k]; if (R.infl < O.c) return no(`Нужно влияния: ${O.c}`); if (R.ops.length >= 2) return no('Заняты обе группы агентов'); if (ally(S, id, c.b)) return no('Против союзника нельзя'); R.infl -= O.c; R.ops.push({ t: c.k, b: c.b, p: 0 }); return yes(`${O.n}: агенты выехали`); }
@@ -558,6 +589,18 @@ const Sim = (() => {
     if (!S.win && S.day >= NEED.years * 365) { const b = alive(S).sort((x, y) => score(S, y) - score(S, x))[0]; S.win = { w: 'score', id: b, m: [b], d: S.day }; }
   }
 
+  // ---------- игрок отошёл или вернулся ----------
+  function setHuman(S, id, on) {
+    const R = S.r[id]; if (!R || isHum(S, id) === !!on) return;
+    if (on) { S.hum.push(id); R.gen = R.keep ? R.keep.gen : 'man'; R.adv = R.keep ? R.keep.adv : 0; delete R.keep; }
+    else {
+      for (const e of S.ev.filter(e => e.r === id)) cmd(S, id, { t: 'event', id: e.id, o: 0 });
+      for (const o of S.of.filter(o => o.b === id)) cmd(S, id, { t: 'answer', id: o.id, y: o.t === 'fall' });
+      S.hum = S.hum.filter(x => x !== id); R.keep = { gen: R.gen, adv: R.adv }; R.gen = 'hold'; R.adv = 1;
+    }
+    recompute(S, id);
+  }
+
   // ---------- один день ----------
   function tick(S) {
     S.day++; events(S); dailyEcon(S); military(S);
@@ -567,6 +610,6 @@ const Sim = (() => {
     if (S.day % 10 === 0) victory(S);
     if (typeof AI !== 'undefined') AI.tick(S);
   }
-  return { M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, init, create, tick, cmd, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, gm, tally, econ, coVal, coInc, coOpen, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key };
+  return { M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, gm, tally, econ, coVal, coInc, coOpen, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
