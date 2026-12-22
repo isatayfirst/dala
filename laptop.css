@@ -102,3 +102,4 @@ body:has(#army:not([hidden])) #feed{bottom:8.4rem}
 #panel .ops .cards{grid-template-columns:1fr 1fr}#panel .ops .cd{grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-rows:auto auto auto;padding:.3rem .7rem}#panel .ops .cd>.i{grid-row:1/4}#panel .ops .cd>small{grid-column:2/4!important}#panel .ops .cd>.sbs{grid-column:2/4;grid-row:3;align-self:center}
 #panel .acts2 .cards:has(>:nth-child(9)){gap:.3rem;grid-auto-rows:minmax(min-content,5rem)}#panel .acts2 .cards:has(>:nth-child(9)) .cd{padding:.15rem .6rem;gap:0 .55rem}#panel .acts2 .cards:has(>:nth-child(9)) .cd>small{line-height:1.15}
 #panel .tg{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:1.7rem}#panel .tg button{font-size:.76rem}#panel .busy :is(.it,.slot){min-height:2.6rem}
+#panel .mods .chips:has(>:nth-child(18)){gap:.16rem .22rem}#panel .mods .chips:has(>:nth-child(18)) span{font-size:.69rem;padding:.07rem .32rem}

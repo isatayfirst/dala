@@ -474,7 +474,7 @@ const Sim = (() => {
     const T = team(S, x, w), pool = T.length > 1 ? Object.keys(S.d).filter(d => S.d[d].o === x || (S.d[d].pre === x && T.includes(S.d[d].o))) : [];
     for (const d in S.d) { const q = S.d[d]; if (q.o === x) { calm(S, d); q.o = w; q.loy = Math.min(q.loy, 15); delete q.pre; if (R.rose !== undefined && R.by0 === w) q.back = S.day + 730; } else if (q.pre === x) delete q.pre; }
     for (const c of S.co) if (c.sh[x]) { c.sh[w] = (c.sh[w] || 0) + c.sh[x]; delete c.sh[x]; }
-    R.alive = false; R.by = w; R.out = null; R.diedAt = S.day; S.u = S.u.filter(u => u.o !== x); leaveBloc(S, x, 1); R.q = []; R.rq = []; R.ops = [];
+    R.alive = false; R.by = w; R.out = null; R.diedAt = S.day; S.u = S.u.filter(u => u.o !== x); leaveBloc(S, x, 1); R.q = []; R.rq = []; R.ops = []; S.ev = S.ev.filter(e => e.r !== x); if (S.ask) S.ask = S.ask.filter(q => q.r !== x);
     S.r[w].threat += 14; S.r[w].infl = Math.min(300, S.r[w].infl + 30); S.r[w].money += Math.max(0, R.money * .5); S.r[w].debt = (S.r[w].debt || 0) + (R.debt || 0); R.debt = 0; // долг переходит к новому хозяину
     for (const k of ['trade', 'pact', 'truce']) for (const j in S[k]) if (j.split('|').includes(x)) delete S[k][j];
     for (const j in S.sanc) if (j.split('>').includes(x)) delete S.sanc[j];
