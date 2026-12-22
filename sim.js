@@ -300,7 +300,7 @@ const Sim = (() => {
     if (P[b] === undefined) return null; const r = []; for (let x = b; x !== a; x = P[x]) r.unshift(x); return r;
   }
   const garrison = (S, d) => { const x = S.d[d]; return (1 + Math.min(7, x.pop / 130) + (x.b.base || 0) * 2.5) * (.35 + .65 * x.loy / 100); };
-  const eff = u => u.s / 100 * (.4 + .6 * u.org / 100) * (1 + .04 * u.xp);
+  const eff = u => Math.max(0, u.s) / 100 * (.4 + .6 * Math.max(0, u.org) / 100) * (1 + .04 * u.xp); // разбитая за этот день бригада силы не даёт
   function stack(a) { a.sort((x, y) => y - x); return a.reduce((s, v, i) => s + (i < 5 ? v : v * .3), 0); }
   function attack(S, us, d) { // сила наступающих и доля дронов
     const ter = D0[d].ter; let air = 0, sum = 0; const dirs = new Set();
@@ -327,8 +327,10 @@ const Sim = (() => {
     }
     for (const t in at) {
       // несколько врагов одного района бьют вместе
-      const A = at[t], o = S.d[t].o, df = (by[t] || []).filter(e => A.some(u => war(S, u.o, e.o)) && !e.r);
-      S.d[t].bt = 1; const at1 = attack(S, A, t), de = defend(S, df, t, at1.air), k = at1.a / Math.max(.5, de);
+      // отступившие в этот же день уже не стоят рядом и из атаки выбывают
+      const A = at[t].filter(u => u.path[0] === t); if (!A.length) continue;
+      const o = S.d[t].o, df = (by[t] || []).filter(e => A.some(u => war(S, u.o, e.o)) && !e.r);
+      S.d[t].bt = 1; const at1 = attack(S, A, t), de = defend(S, df, t, at1.air), k = Math.max(.01, at1.a / Math.max(.5, de));
       A.forEach(u => u.f = 1); df.forEach(u => u.f = 1);
       if (df.length) {
         const j = .85 + rnd(S) * .3, dD = clamp(5.2 * Math.pow(k, .8) * j, .6, 16), dA = clamp(5.2 * Math.pow(1 / k, .8) / j, .6, 16);
