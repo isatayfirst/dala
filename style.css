@@ -231,6 +231,15 @@ table{width:100%;border-collapse:collapse;font-size:14.5px}td,th{padding:6px 4px
   .body{padding:20px 24px}
 }
 .pls.two{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}.pls.two .pl-row{font-size:13px;padding:4px 0}.pls.two .pl-row .st{grid-column:2;grid-row:auto;display:none}
+/* меню и страницы в духе первой версии: светлый войлок, красное название, скруглённые карточки над картой */
+#net.home{background:linear-gradient(90deg,var(--felt) 0,var(--felt) 26%,rgba(248,248,245,.9) 40%,rgba(248,248,245,.15) 62%,rgba(248,248,245,0) 100%);color:var(--ink)}
+.home h1{color:var(--bad)}.home .sub{color:var(--ink)}.home .lead,.mi small{opacity:1;color:var(--mut)}.home .hint{color:var(--mut);opacity:1}
+.mi{border-left:0;border-radius:12px;padding-left:14px}.mi:hover,.mi:focus-visible{background:var(--bad);color:#fff}.mi:hover small,.mi:focus-visible small{color:#fff}.mi:disabled:hover{background:none;color:var(--ink)}.mi:disabled:hover small{color:var(--mut)}
+.ph,.keys{background:var(--felt);color:var(--ink)}.ph{box-shadow:0 2px 14px rgba(30,45,45,.1)}.ph::after{display:none}.ph h2.nt{color:var(--bad)}
+.ph .back:hover{background:var(--soft)}.back kbd,.keys kbd{color:var(--ink)}.keys .mut{color:var(--mut);opacity:1}
+@media(min-width:861px){
+  .sides{padding:14px}.side{border-radius:18px}.side.left,.side.right{box-shadow:0 10px 34px rgba(30,45,45,.2)}
+}
 
 @media(max-width:860px){
   :root{--toph:98px;--rail:0px}
