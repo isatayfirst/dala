@@ -11,7 +11,7 @@ const LOBBY_GONE = +process.env.LOBBY_GONE || 25000; // не отвечает в
 const GAME_AWAY = +process.env.GAME_AWAY || 20000;   // не отвечает в партии: область берёт ИИ
 const ROOM_GONE = 15 * 60000;                   // в партии никого: комнату удаляем
 const MAX_ROOMS = 50;
-const FILES = { '/audio.js': 'audio.js', '/music/tracks.json': 'music/tracks.json', '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/laptop.css': 'laptop.css', '/phone.css': 'phone.css', '/data.js': 'data.js', '/events.js': 'events.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/kz.js': 'kz.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/ui.js': 'ui.js', '/icons.js': 'icons.js', '/map.json': 'map.json' };
+const FILES = { '/audio.js': 'audio.js', '/music/tracks.json': 'music/tracks.json', '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/laptop.css': 'laptop.css', '/phone.css': 'phone.css', '/data.js': 'data.js', '/events.js': 'events.js', '/district-focus.js': 'district-focus.js', '/revolt-text.js': 'revolt-text.js', '/districts.js': 'districts.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/kz.js': 'kz.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/ui.js': 'ui.js', '/icons.js': 'icons.js', '/map.json': 'map.json' };
 const TYPE = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
 
 const rooms = new Map(), where = new Map(); // where: игрок → номер комнаты
@@ -31,7 +31,7 @@ function note(room, text) { room.note = { id: ++room.noteId, text }; touch(room)
 function drop(room, pid) { // игрок уходит совсем
   const p = room.players.get(pid); if (!p) return;
   room.players.delete(pid); where.delete(pid);
-  if (room.S && p.region) { Sim.setHuman(room.S, p.region, false); delete room.S.r[p.region].akim; }
+  if (room.S && p.region) { Sim.setHuman(room.S, p.region, false); const R = room.S.r[p.region]; if (R.by0) R.akim = Sim.dakim(room.S, R.cap); else delete R.akim; }
   if (!room.players.size) { rooms.delete(room.id); touch(room); return; }
   if (room.host === pid) room.host = room.players.keys().next().value;
   note(room, room.S ? `${p.name} вышел из игры, областью управляет ИИ` : `${p.name} вышел из комнаты`);
@@ -84,7 +84,7 @@ const API = {
   },
   'game/cmd'(pid, name, b) {
     const [room, p] = mine(pid); if (!room.S) fail('Игра ещё не началась');
-    const S = room.S, r = Sim.cmd(S, p.region, b.c); Sim.recompute(S, p.region); touch(room); return { r };
+    const S = room.S, r = Sim.cmd(S, p.region, b.c); if (r.region) { p.region = r.region; note(room, `${p.name} теперь возглавляет другую область: ${S.r[r.region].s}`); } Sim.recompute(S, p.region); touch(room); return { r };
   },
   'game/speed'(pid, name, b) {
     const [room, p] = mine(pid); if (!room.S) fail('Игра ещё не началась');
