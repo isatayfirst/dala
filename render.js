@@ -3,12 +3,14 @@ const View = (() => {
   let cv, cx, W = 0, H = 0, dpr = 1, map, S = null, me = null, dirty = true, soft = false, lastD = 0, fight = false, hatch = {}, felt = null;
   const P = { d: {}, land: [], sea: null, lake: [], river: [], all: null, arcs: [], arcD: [], city: [] };
   const cam = { x: 1480, y: 900, k: .4 }, st = { mode: 'pol', hover: null, sel: null, units: new Set(), place: null, box: null, pick: null, split: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
-  let own = { big: null, war: null, thin: null, lab: [], vis: {} };
+  let own = { big: null, war: null, thin: null, edge: null, reg: {}, lab: [], vis: {} };
   const IVORY = '#f7f6f1', INK = '#1b2629', WAR = '#b3202e';
   const ICON = {
     inf: new Path2D('M4 15a8 8 0 0 1 16 0v1H4zM2.5 17.2h19v2.3h-19z'), arm: new Path2D('M2 14h20l-2.6 5H4.6zM6.5 8.6h8.4V13H6.5zM15 9.6h7.4v1.7H15z'),
     art: new Path2D('M3 16.5a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0-8.4 0M8.8 11.6L20.2 4l1.9 2.9L11 14.4zM11.5 18h9v2.2h-9z'), air: new Path2D('M2 6.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M15.2 6.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M2 17.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M15.2 17.5a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0M8 9.5l2-1.5h4l2 1.5v5L14 16h-4l-2-1.5z')
   };
+  // қошқар мүйіз (бараньи рога): розетка из четырёх завитков, вышитая в середине каждой области
+  const HORNS = (() => { const one = new Path2D('M0 -6C0 -30 10 -45 26 -45C42 -45 47 -23 32 -19C21 -17 17 -31 28 -32M0 -6C0 -30 -10 -45 -26 -45C-42 -45 -47 -23 -32 -19C-21 -17 -17 -31 -28 -32M0 -6L7 -15L0 -24L-7 -15Z'), all = new Path2D(); for (let i = 0; i < 4; i++) all.addPath(one, new DOMMatrix().rotate(i * 90)); return all; })();
   const ring = (p, r) => { r.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); };
   function init(canvas, m) {
     cv = canvas; cx = cv.getContext('2d'); map = m; const arcs = m.filter(r => r.k === 'arc').map(r => r.p); P.all = new Path2D();
@@ -47,8 +49,10 @@ const View = (() => {
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
   function hatchOf(c) { if (hatch[c]) return hatch[c]; const q = document.createElement('canvas'); q.width = q.height = 10; const x = q.getContext('2d'); x.strokeStyle = c; x.lineWidth = 3.4; for (const o of [-10, 0, 10]) { x.beginPath(); x.moveTo(o - 2, 12); x.lineTo(o + 12, -2); x.stroke(); } return hatch[c] = cx.createPattern(q, 'repeat'); }
   function rebuild() { // границы и подписи после смены владельцев
-    own.big = new Path2D(); own.war = new Path2D(); own.thin = new Path2D(); own.lab = []; const ag = {};
-    P.arcs.forEach((p, i) => { const D = P.arcD[i] || []; const a = S.d[D[0]].o, b = D[1] !== undefined ? S.d[D[1]].o : null; if (b === a) own.thin.addPath(p); else if (b && S.war && Sim.war(S, a, b)) own.war.addPath(p); else own.big.addPath(p); });
+    own.big = new Path2D(); own.war = new Path2D(); own.thin = new Path2D(); own.edge = new Path2D(); own.reg = {}; own.lab = []; const ag = {};
+    const reg = o => own.reg[o] || (own.reg[o] = { area: new Path2D(), edge: new Path2D() });
+    for (const d in S.d) reg(S.d[d].o).area.addPath(P.d[d].p);
+    P.arcs.forEach((p, i) => { const D = P.arcD[i] || []; const a = S.d[D[0]].o, b = D[1] !== undefined ? S.d[D[1]].o : null; if (b === a) own.thin.addPath(p); else if (b && S.war && Sim.war(S, a, b)) own.war.addPath(p); else own.big.addPath(p); if (b !== a) { reg(a).edge.addPath(p); if (b) reg(b).edge.addPath(p); else own.edge.addPath(p); } });
     for (const d in S.d) { const o = S.d[d].o, q = P.d[d], g = ag[o] = ag[o] || { x: 0, y: 0, a: 0, l: [], x0: 1e9, x1: -1e9 }; g.x += q.c[0] * q.ar; g.y += q.c[1] * q.ar; g.a += q.ar; g.l.push(d); g.x0 = Math.min(g.x0, q.b[0]); g.x1 = Math.max(g.x1, q.b[2]); }
     for (const o in ag) { const g = ag[o]; let x = g.x / g.a, y = g.y / g.a; let best = null, bd = 1e9; for (const d of g.l) { const c = P.d[d].c, q = Math.hypot(c[0] - x, c[1] - y); if (q < bd) { bd = q; best = c; } } if (bd > 150) { x = best[0]; y = best[1]; } const t = (S.r[o] ? S.r[o].s : DATA.regions[o].s).replace(/(но|ско)-/, '$1-\n').split('\n'); const w = Math.max(...t.map(s => s.length)); own.lab.push({ o, x, y, t, s: Math.max(15, Math.min(42, Math.sqrt(g.a) * .07, (g.x1 - g.x0) / w * 1.02)) }); }
     vis(); dirty = true;
@@ -69,12 +73,26 @@ const View = (() => {
     const T = () => cx.setTransform(dpr * k, 0, 0, dpr * k, dpr * (W / 2 - cam.x * k), dpr * (H / 2 - cam.y * k)), scr = () => cx.setTransform(dpr, 0, 0, dpr, 0, 0), px = n => n / k;
     cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#dcdfd8'; cx.fillRect(0, 0, cv.width, cv.height); T(); cx.lineJoin = cx.lineCap = 'round';
     cx.fillStyle = '#a3c6ce'; cx.fill(P.sea); cx.strokeStyle = '#88b1bb'; cx.lineWidth = px(1); cx.stroke(P.sea); cx.strokeStyle = '#c2c7bf'; cx.lineWidth = px(1.2); for (const p of P.land) cx.stroke(p);
-    // мягкая тень под ковром
-    cx.save(); cx.translate(px(3), px(5)); cx.fillStyle = 'rgba(40,50,48,.25)'; cx.fill(P.all); cx.restore();
+    // мягкая тень под ковром и его кайма: тёмная полоса со стежками по краю страны
+    const rim = Math.max(px(6), Math.min(16, px(18)));
+    cx.save(); cx.translate(px(4), px(7)); cx.fillStyle = cx.strokeStyle = 'rgba(40,50,48,.22)'; cx.lineWidth = rim * 2.3; cx.stroke(own.edge); cx.fill(P.all); cx.restore();
+    cx.strokeStyle = '#17343b'; cx.lineWidth = rim * 2; cx.stroke(own.edge); cx.strokeStyle = '#e9c46a'; cx.lineWidth = rim * 1.3; cx.setLineDash([rim * .5, rim * .45]); cx.stroke(own.edge); cx.setLineDash([]); cx.strokeStyle = '#17343b'; cx.lineWidth = rim * .8; cx.stroke(own.edge);
     const [vx0, vy0] = toW(0, 0), [vx1, vy1] = toW(W, H), on = b => b[2] > vx0 && b[0] < vx1 && b[3] > vy0 && b[1] < vy1;
     const C = {}; for (const id in P.d) { if (!on(P.d[id].b)) continue; const c = fillOf(id); (C[c] = C[c] || []).push(id); }
     for (const c in C) { cx.fillStyle = cx.strokeStyle = c; cx.lineWidth = px(.8); for (const id of C[c]) { cx.fill(P.d[id].p, 'evenodd'); cx.stroke(P.d[id].p); } }
     if (st.mode === 'pol') for (const id in S.d) { const d = S.d[id]; if (d.c === d.o || !on(P.d[id].b)) continue; cx.save(); const h = hatchOf(col(d.c)); if (h.setTransform) h.setTransform(new DOMMatrix().scale(1 / k * 1.1)); cx.globalAlpha = .62; cx.fillStyle = h; cx.fill(P.d[id].p, 'evenodd'); cx.restore(); }
+    if (st.mode === 'pol') {
+      const band = Math.max(px(3.5), Math.min(12, px(12))), orn = Math.max(0, Math.min(1, (1.7 - k) * 1.6));
+      for (const o in own.reg) {
+        const g = own.reg[o], c = col(o); cx.save(); cx.clip(g.area);
+        cx.strokeStyle = mix(c, '#101418', .26); cx.lineWidth = band * 4.6; cx.stroke(g.edge); // тёмная полоса вдоль шнура
+        cx.strokeStyle = mix(c, '#f7f6f1', .5); cx.lineWidth = band * 3.1; cx.stroke(g.edge);   // светлый кант
+        cx.strokeStyle = c; cx.lineWidth = band * 2.5; cx.stroke(g.edge);
+        const L = own.lab.find(l => l.o === o);
+        if (L && orn) { const z = Math.min(2.6, L.s / 17); cx.globalAlpha = orn * .24; cx.translate(L.x, L.y); cx.scale(z, z); cx.lineWidth = 6.5; cx.strokeStyle = mix(c, '#101418', .5); cx.stroke(HORNS); cx.lineWidth = 2.6; cx.strokeStyle = IVORY; cx.stroke(HORNS); }
+        cx.restore();
+      }
+    }
     if (felt.setTransform) felt.setTransform(new DOMMatrix().scale(1 / Math.max(.5, Math.min(1.4, k)) * .9)); cx.fillStyle = felt; cx.globalAlpha = .85; cx.fill(P.all); cx.globalAlpha = 1;
     if (k > .55) terrain(px, on);
     cx.strokeStyle = '#7fb3c2'; cx.lineWidth = Math.max(px(1.3), 2.2); for (const p of P.river) cx.stroke(p); cx.fillStyle = '#a3c6ce'; cx.strokeStyle = 'rgba(30,70,80,.35)'; cx.lineWidth = px(1); for (const p of P.lake) { cx.fill(p); cx.stroke(p); }
@@ -120,7 +138,13 @@ const View = (() => {
   let DATA_N = null;
   function terrain(px, on) { // горы, пески, леса: редкие стежки по войлоку
     cx.lineWidth = 1.5; for (const d of DATA.districts) { const q = P.d[d.id]; if (!on(q.b)) continue; const n = Math.min(9, Math.round(q.ar / 2600) + 2), r = Math.sqrt(q.ar) * .32; let s = q.c[0] * 7 + q.c[1]; const rn = () => (s = (s * 9301 + 49297) % 233280) / 233280; if (d.ter === 's' || d.ter === 'c' || d.ter === 'r') continue;
-      cx.strokeStyle = d.ter === 'm' ? 'rgba(20,28,30,.42)' : d.ter === 'f' ? 'rgba(20,50,35,.35)' : 'rgba(60,40,20,.28)'; cx.beginPath(); for (let i = 0; i < n; i++) { const a = rn() * 6.28, m = Math.sqrt(rn()) * r, x = q.c[0] + Math.cos(a) * m * 1.2, y = q.c[1] + Math.sin(a) * m * .8; if (d.ter === 'm') { cx.moveTo(x - 8, y + 5); cx.lineTo(x, y - 8); cx.lineTo(x + 8, y + 5); cx.moveTo(x, y - 8); cx.lineTo(x + 2, y + 1); } else if (d.ter === 'f') { cx.moveTo(x, y + 5); cx.lineTo(x, y - 5); cx.moveTo(x - 4, y + 1); cx.lineTo(x, y - 5); cx.lineTo(x + 4, y + 1); } else { cx.moveTo(x - 7, y); cx.quadraticCurveTo(x - 3, y - 4, x, y); cx.quadraticCurveTo(x + 3, y + 4, x + 7, y); } } cx.stroke(); }
+      if (d.ter === 'm' || d.ter === 'f') { // горы и леса — нашивки из войлока
+        for (let i = 0; i < n; i++) { const a = rn() * 6.28, m = Math.sqrt(rn()) * r, x = q.c[0] + Math.cos(a) * m * 1.2, y = q.c[1] + Math.sin(a) * m * .8, z = .8 + rn() * .5;
+          cx.beginPath(); if (d.ter === 'm') { cx.moveTo(x - 11 * z, y + 7 * z); cx.lineTo(x, y - 10 * z); cx.lineTo(x + 11 * z, y + 7 * z); } else { cx.moveTo(x - 6 * z, y + 4 * z); cx.lineTo(x, y - 9 * z); cx.lineTo(x + 6 * z, y + 4 * z); cx.moveTo(x, y + 4 * z); cx.lineTo(x, y + 8 * z); }
+          cx.fillStyle = d.ter === 'm' ? 'rgba(52,40,34,.5)' : 'rgba(24,70,48,.55)'; cx.fill(); cx.strokeStyle = 'rgba(247,246,241,.55)'; cx.stroke();
+          if (d.ter === 'm') { cx.beginPath(); cx.moveTo(x - 4.2 * z, y - 3.5 * z); cx.lineTo(x, y - 10 * z); cx.lineTo(x + 4.2 * z, y - 3.5 * z); cx.lineTo(x + 1.5 * z, y - 5 * z); cx.lineTo(x, y - 3 * z); cx.lineTo(x - 2 * z, y - 5 * z); cx.closePath(); cx.fillStyle = 'rgba(247,246,241,.92)'; cx.fill(); } }
+        continue; }
+      cx.strokeStyle = 'rgba(60,40,20,.3)'; cx.beginPath(); for (let i = 0; i < n; i++) { const a = rn() * 6.28, m = Math.sqrt(rn()) * r, x = q.c[0] + Math.cos(a) * m * 1.2, y = q.c[1] + Math.sin(a) * m * .8; cx.moveTo(x - 7, y); cx.quadraticCurveTo(x - 3.5, y - 5, x, y); cx.quadraticCurveTo(x + 3.5, y - 5, x + 7, y); } cx.stroke(); }
   }
   function builds(on) { // маленькие значки зданий под названием района
     for (const id in P.d) { const q = P.d[id]; if (!on(q.b)) continue; const b = S.d[id].b, ks = Object.keys(b).filter(x => b[x]); if (!ks.length || (q.b[2] - q.b[0]) * cam.k < 130) continue; const [x, y] = toS(...q.c), w = 19; ks.forEach((t, i) => { const X = x + (i - (ks.length - 1) / 2) * w, Y = y + 34; cx.fillStyle = 'rgba(247,246,241,.92)'; cx.beginPath(); cx.roundRect(X - 8, Y - 8, 16, 16, 4); cx.fill(); cx.save(); cx.translate(X - 6.5, Y - 6.5); cx.scale(13 / 24, 13 / 24); cx.strokeStyle = INK; cx.lineWidth = 2.2; cx.stroke(BI[t]); cx.restore(); for (let j = 0; j < b[t]; j++) { cx.fillStyle = INK; cx.fillRect(X - 6 + j * 4.4, Y + 9.5, 3.2, 2.2); } }); }
