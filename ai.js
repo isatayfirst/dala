@@ -91,8 +91,8 @@ const AI = (() => {
   }
   function business(S, id, D) {
     const R = S.r[id]; if (R.money < 160 + (1 - R.ai.biz) * 200) return; const mine = X.shareOf(S, id); if (mine > (S.diff < 2 ? .2 : S.diff === 2 ? .3 : .45)) return;
-    const c = S.co.filter(q => q.free >= 10 && X.coOpen(S, q)).map(q => ({ q, s: (S.d[q.d].o === id ? 2 : 0) + rnd(S) * 2 - X.coVal(S, q) * .1 / R.money * 3 })).sort((a, b) => b.s - a.s)[0]; if (c && X.coVal(S, c.q) * .1 < R.money * .5) X.cmd(S, id, { t: 'buyco', c: c.q.id });
-    const g = S.co.filter(q => q.sh[id] >= 50 && S.d[q.d].o === id && q.l < 4 && X.coOpen(S, q) && X.coVal(S, q) * .2 < R.money * .35)[0]; if (g) X.cmd(S, id, { t: 'growco', c: g.id });
+    const c = S.co.filter(q => q.free >= 10 && X.coOpen(S, q)).map(q => ({ q, s: (S.d[q.d].o === id ? 2 : 0) + (q.sh[id] ? 1 : 0) + rnd(S) * 2 - X.coVal(S, q) * .1 / R.money * 3 })).sort((a, b) => b.s - a.s)[0]; if (c && X.coVal(S, c.q) * .1 < R.money * .5) X.cmd(S, id, { t: 'buyco', c: c.q.id });
+    const g = S.co.filter(q => q.sh[id] >= 50 && S.d[q.d].o === id && q.l + X.CO_STEP <= X.CO_MAX && X.coOpen(S, q) && X.growPrice(S, q) < R.money * .35)[0]; if (g) X.cmd(S, id, { t: 'growco', c: g.id });
   }
   function spies(S, id, D) {
     const R = S.r[id]; if (S.diff < 1 || R.infl < 90 || R.ops.length || rnd(S) > .25 + D.aggr * .2) return;
