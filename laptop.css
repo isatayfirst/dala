@@ -88,7 +88,7 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 #modes{right:.8rem;bottom:.8rem;white-space:nowrap}#guide{left:calc(var(--rail) + .8rem);bottom:.8rem}
 #army{left:calc((100% + var(--fl,0px) - var(--fr,0px))/2);bottom:4.2rem;transform:translateX(-50%);max-width:calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem);flex-wrap:wrap;width:max-content}
 #feed{right:calc(var(--fr,0px) + .8rem);bottom:4.2rem;width:21rem}#toast{top:calc(var(--toph) + .9rem);left:calc((100% + var(--fl,0px) - var(--fr,0px))/2)}
-body:has(#army:not([hidden])) #feed{bottom:8.4rem}
+body:has(#modes .leg) #feed{bottom:6.4rem}body:has(#army:not([hidden])) #feed{bottom:8.4rem}
 /* окна */
 #modal{padding:1.2rem}.mo{width:58rem}.mo>header{padding:1rem 1.6rem 1.1rem}.mo .bd{padding:1.2rem 1.6rem 1.5rem}.mo .op{grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
 .mo.pause{width:80rem}.mo.pause>header{display:flex;align-items:baseline;gap:1.4rem}.mo.pause>header h2{font-size:1.9rem}.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.9rem}.tiles .tile{height:9.5rem;padding:1rem 1.1rem}
