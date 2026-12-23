@@ -118,7 +118,7 @@ const AI = (() => {
     for (const b of friend) if (!X.trade(S, id, b) && X.rel(S, id, b) > 4 && rnd(S) < .3) { ask('trade', b); break; }
     if (R.infl > 45 && rnd(S) < .3 + R.ai.dip * .4) { const b = X.pick(S, nb.length ? nb : al); if (!en.includes(b) && X.rel(S, id, b) < 50 && !cool('visit', b)) go('visit', b); }
     if (rnd(S) < .16) { const b = friend.find(q => nb.includes(q) && !X.pact(S, id, q) && !X.ally(S, id, q) && X.rel(S, id, q) > 18 && (X.strength(S, q) > X.strength(S, id) * .9 || R.ai.aggr < .5)); if (b && X.strength(S, b) > X.strength(S, id) * .8) ask('pact', b); }
-    const lead = X.leader(S), room = !R.bloc || S.bloc[R.bloc].m.length < X.MAXBLOC;
+    const lead = X.leader(S), room = !X.blocFull(S, id);
     if (room && !R.lord && R.infl > 35 && rnd(S) < .18 + R.ai.dip * .25 + (lead && lead !== id ? .2 : 0)) { const b = friend.find(q => !X.ally(S, id, q) && !S.r[q].bloc && !S.r[q].lord && X.rel(S, id, q) > 36); if (b) ask('ally', b); }
     // помощь союзнику
     for (const b of X.blocOf(S, id)) if (b !== id) for (const e of X.enemies(S, b)) if (!X.war(S, id, e) && !X.ally(S, id, e) && !X.pact(S, id, e) && !X.isHum(S, e) && rnd(S) < .12 && X.rel(S, id, b) > 30) X.cmd(S, id, { t: 'dip', k: 'war', b: e });
