@@ -80,7 +80,7 @@ const Sound = (() => {
   // ---------- музыка ----------
   let tracks = [], el = null, cur = null, mood = 'menu', recent = [], ducked = 0, fading = 0, failed = 0;
   const broken = new Set(); // файл не загрузился (например, главной темы нет на сайте): больше его не берём
-  // menu — главное меню: только главная тема; в партии peace/war — классика своего настроения и треки с mood: any
+  // menu — главное меню: только главная тема; в партии peace/war — только классика своего настроения (и треки с mood: any, если такие появятся)
   const fits = (t, m) => !broken.has(t.file) && (m === 'menu' ? !!t.menu : t.mood === m || t.mood === 'any');
   const listeners = [];
   const target = () => !cfg.muted ? cfg.music * (performance.now() < ducked ? .25 : 1) : 0;
