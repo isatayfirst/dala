@@ -104,6 +104,17 @@ const View = (() => {
       if (i === 1) { halo(t, x, Y - 37, '700 13px "Golos Text", sans-serif', '#fff', 4); halo(S.r[m.r].akim || S.r[m.r].s, x, Y - 23, '500 12px "Golos Text", sans-serif', IVORY, 3); }
     }
   }
+  // район, где аким — выбывший игрок
+  const SEAT = new Path2D('M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 3-7 8-7s8 2 8 7');
+  function seats(halo) {
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    for (const p in S.r) {
+      const L = S.r[p].low; if (!L) continue; const [x, y] = toS(...P.d[L.d].c), Y = y - 30; if (x < -90 || y < -20 || x > W + 90 || y > H + 60) continue;
+      cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x - 6, Y + 8); cx.lineTo(x + 6, Y + 8); cx.closePath(); cx.fillStyle = DATA.regions[p].col; cx.fill(); cx.beginPath(); cx.arc(x, Y, 12, 0, 7); cx.fill(); cx.strokeStyle = IVORY; cx.lineWidth = 2; cx.stroke();
+      cx.save(); cx.translate(x - 7.5, Y - 8); cx.scale(.62, .62); cx.lineWidth = 2.8; cx.lineCap = cx.lineJoin = 'round'; cx.stroke(SEAT); cx.restore();
+      halo(p === me ? 'Мой район' : Sim.dakim(S, L.d), x, Y - 21, '600 12px "Golos Text", sans-serif', '#fff', 4);
+    }
+  }
   let ver = 0, owners = '', was = null; const flash = {};
   function rebuild() { // границы и подписи после смены владельцев
     const key = Object.values(S.d).map(d => d.o).join() + Object.keys(S.war || {}).join() + '|' + Object.values(S.bloc || {}).map(b => b.id + b.n + b.m).join(); if (key === owners) { vis(); dirty = true; return; } owners = key; ver++;
@@ -215,7 +226,7 @@ const View = (() => {
     cx.textAlign = 'left'; const caps = new Set(S.r ? Object.values(S.r).filter(r => r.alive).map(r => r.cap) : []); for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; const cap = c.t < 3 && caps.has(c.d), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
     if (k > 1.7 && S.d) builds(on);
     if (S.u) armies(now, on, gap);
-    if (S.u && dip()) marks(now, halo);
+    if (S.u) seats(halo); if (S.u && dip()) marks(now, halo);
     if (SP) { // названия свободных районов, отметка и расходящееся кольцо на только что взятом
       cx.textAlign = 'center'; cx.textBaseline = 'middle';
       for (const id of SP.pool) {
@@ -252,6 +263,7 @@ const View = (() => {
       cx.fillStyle = c; cx.beginPath(); cx.roundRect(x - w / 2, y - h / 2, w, h, 5); cx.fill(); cx.strokeStyle = sel ? '#fff' : INK; cx.lineWidth = sel ? 3 : 1.6; cx.stroke(); if (pal(g.o) || D && Sim.war(S, me, g.o)) { cx.strokeStyle = pal(g.o) ? '#b9efc4' : '#ff6b6b'; cx.lineWidth = 2; cx.stroke(); } if (sel) { cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath(); cx.roundRect(x - w / 2 - 2.4, y - h / 2 - 2.4, w + 4.8, h + 4.8, 7); cx.stroke(); }
       const cnt = {}; g.us.forEach(u => cnt[u.t] = (cnt[u.t] || 0) + 1); const t = ['arm', 'air', 'art', 'inf'].sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0))[0]; cx.save(); cx.translate(x - w / 2 + 3 * z, y - h / 2 + 2 * z); cx.scale(.7 * z, .7 * z); cx.fillStyle = '#fff'; cx.fill(ICON[t], 'evenodd'); cx.restore();
       cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = `700 ${12 * z}px "Golos Text", sans-serif`; cx.fillText(g.us.length, x + w / 2 - 8 * z, y - 1.5 * z);
+      if (g.us.some(u => u.el)) { cx.font = `700 ${15 * z}px "Golos Text", sans-serif`; cx.lineWidth = 3; cx.strokeStyle = INK; cx.strokeText('★', x - w / 2, y - h / 2); cx.fillStyle = '#ffd98a'; cx.fillText('★', x - w / 2, y - h / 2); } // элитная бригада
       const s = g.us.reduce((a, u) => a + u.s, 0) / g.us.length / 100, o = g.us.reduce((a, u) => a + u.org, 0) / g.us.length / 100; cx.fillStyle = 'rgba(15,20,22,.65)'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 6 * z, w - 6, 4 * z); cx.fillStyle = '#f2c14e'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 6 * z, (w - 6) * Math.max(0, s), 2 * z); cx.fillStyle = '#9fe0c0'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 4 * z, (w - 6) * Math.max(0, o), 2 * z);
     }
     // бои
