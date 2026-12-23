@@ -121,7 +121,7 @@ const AI = (() => {
     if (R.infl > 45 && rnd(S) < .3 + R.ai.dip * .4) { const b = X.pick(S, nb.length ? nb : al); if (!en.includes(b) && X.rel(S, id, b) < 50 && !cool('visit', b)) go('visit', b); }
     if (rnd(S) < .16) { const b = friend.find(q => nb.includes(q) && !X.pact(S, id, q) && !X.ally(S, id, q) && X.rel(S, id, q) > 18 && (X.strength(S, q) > X.strength(S, id) * .9 || R.ai.aggr < .5)); if (b && X.strength(S, b) > X.strength(S, id) * .8) ask('pact', b); }
     const lead = X.leader(S), room = !X.blocFull(S, id);
-    if (room && !R.lord && R.infl > 35 && rnd(S) < .18 + R.ai.dip * .25 + (lead && lead !== id ? .2 : 0)) { const b = friend.find(q => !X.ally(S, id, q) && !S.r[q].bloc && !S.r[q].lord && X.rel(S, id, q) > 36); if (b) ask('ally', b); }
+    if (room && !R.lord && R.infl > 35 && rnd(S) < .18 + R.ai.dip * .25 + (lead && lead !== id ? .2 : 0)) { const b = !X.inWay(S, id) && friend.find(q => !X.ally(S, id, q) && !X.inWay(S, q) && !S.r[q].bloc && !S.r[q].lord && X.rel(S, id, q) > 36); if (b) ask('ally', b); }
     // помощь союзнику
     for (const b of X.blocOf(S, id)) if (b !== id) for (const e of X.enemies(S, b)) if (!X.war(S, id, e) && !X.ally(S, id, e) && !X.pact(S, id, e) && !X.isHum(S, e) && rnd(S) < .12 && X.rel(S, id, b) > 30) X.cmd(S, id, { t: 'dip', k: 'war', b: e });
     // восстание у недруга: помочь деньгами
@@ -131,10 +131,11 @@ const AI = (() => {
     // союз живёт, пока выгоден
     if (R.bloc && !R.lord && !en.length && rnd(S) < .02) X.cmd(S, id, { t: 'dip', k: 'leave', b: X.blocOf(S, id).find(b => b !== id) });
     // война
+    if (X.inWay(S, id)) return; // борьбу района с областью ведёт Sim.ways
     if (S.day < D.peace || en.length || R.infl < 45 || R.lord || R.happy < 38 || R.money < 20 || R.f.loy < (S.diff === 3 ? 50 : 62)) return;
     const my = X.blocStr(S, id); let best = null, bs = 0;
     for (const b of nb) {
-      if (X.ally(S, id, b) || X.pact(S, id, b) || X.truce(S, id, b) || X.rel(S, id, b) > (b === R.rival ? 25 : 10) + Math.min(30, S.day / 365)) continue;
+      if (X.ally(S, id, b) || X.locked(S, id, b) || X.pact(S, id, b) || X.truce(S, id, b) || X.rel(S, id, b) > (b === R.rival ? 25 : 10) + Math.min(30, S.day / 365)) continue;
       const q = my / Math.max(15, X.blocStr(S, b)), hum = X.isHum(S, b), need = 1.42 - D.aggr * .12 - R.ai.aggr * .2 - Math.min(.35, S.day / 365 * .015); if (q < need) continue;
       let s = (q - need + .25) * (1 + X.enemies(S, b).length * .6) * (1 - X.rel(S, id, b) / 120) * Math.sqrt(X.regVal(S, b) / 40); if (hum) { if (S.day < D.calm) continue; s *= D.hum; } if (b === lead) s *= 1.5; if (b === R.rival) s *= 1.6; if (s > bs) { bs = s; best = b; }
     }
@@ -150,7 +151,7 @@ const AI = (() => {
     const bad = t => (by[t] || []).filter(e => X.war(S, id, e.o)); const used = new Set();
     for (const u of mine) if (u.path.length) { const t = u.path[0], hot = X.war(S, id, S.d[t].o); if (hot && (u.org < 25 || (S.d[t].bt && S.d[t].ratio < .55))) { u.path = []; u.p = 0; } else if (hot) used.add(u.id); else if (S.day % 10 === 0 && !F[u.path[u.path.length - 1]]) { u.path = []; } else used.add(u.id); }
     // удары
-    const T = {}; for (const d in F) if ((by[d] || []).some(u => u.o === id)) for (const t of F[d]) (T[t] = T[t] || []).push(d);
+    const T = {}; for (const d in F) if ((by[d] || []).some(u => u.o === id)) for (const t of F[d]) if (!X.wayShut(S, id, t)) (T[t] = T[t] || []).push(d);
     const L = Object.keys(T).map(t => {
       const av = T[t].flatMap(d => by[d].filter(u => u.o === id && !used.has(u.id) && !u.r && u.org > 45 && u.s > 35)), df = bad(t), need = X.defend(S, df, t, .1), a = av.length ? X.attack(S, av, t).a : 0, back = S.d[t].pre && X.ally(S, id, S.d[t].pre);
       return { t, av, df, need, k: a / need, v: (X.value(t) + (S.r[S.d[t].o].cap === t ? 12 : 0)) * (back ? 2.5 : 1) * (df.length ? 1 : 1.8), back };
