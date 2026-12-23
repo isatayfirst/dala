@@ -37,6 +37,9 @@ function drop(room, pid) { // игрок уходит совсем
   note(room, room.S ? `${p.name} вышел из игры, областью управляет ИИ` : `${p.name} вышел из комнаты`);
 }
 
+// хозяин отпустил район: выбывший игрок пересаживается в новую область
+function follow(room) { for (const p of room.players.values()) { const to = Sim.seat(room.S, p.region); if (to !== p.region) { p.region = to; note(room, `${p.name} теперь возглавляет другую область: ${room.S.r[to].s}`); } } }
+
 function start(room) {
   const free = playable(room.cfg.y), ps = [...room.players.values()];
   for (const p of ps) if (p.region) free.splice(free.indexOf(p.region), 1);
@@ -84,7 +87,7 @@ const API = {
   },
   'game/cmd'(pid, name, b) {
     const [room, p] = mine(pid); if (!room.S) fail('Игра ещё не началась');
-    const S = room.S, r = Sim.cmd(S, p.region, b.c); if (r.region) { p.region = r.region; note(room, `${p.name} теперь возглавляет другую область: ${S.r[r.region].s}`); } Sim.recompute(S, p.region); touch(room); return { r };
+    const S = room.S, r = Sim.cmd(S, p.region, b.c); if (r.region) { p.region = r.region; note(room, `${p.name} теперь возглавляет другую область: ${S.r[r.region].s}`); } Sim.recompute(S, p.region); follow(room); touch(room); return { r };
   },
   'game/speed'(pid, name, b) {
     const [room, p] = mine(pid); if (!room.S) fail('Игра ещё не началась');
@@ -105,8 +108,8 @@ function view(room, pid) { // что видит один игрок
     players: [...room.players.values()].map(q => ({ name: q.name, region: q.region, ready: q.ready, away: q.away, host: q.pid === room.host, you: q === p }))
   };
   const h = JSON.stringify(head); if (!room.S) return h;
-  room.json = room.json || JSON.stringify({ ...room.S, marks: undefined }); // общая часть одна на всех, метки союза у каждого свои
-  return `${h.slice(0, -1)},"S":${room.json.slice(0, -1)},"marks":${JSON.stringify(Sim.marksFor(room.S, p.region))}}}`;
+  room.json = room.json || JSON.stringify({ ...room.S, marks: undefined, sec: undefined }); // общая часть одна на всех, метки союза и тайная помощь у каждого свои
+  return `${h.slice(0, -1)},"S":${room.json.slice(0, -1)},"marks":${JSON.stringify(Sim.marksFor(room.S, p.region))},"sec":${JSON.stringify(Sim.secFor(room.S, p.region))}}}`;
 }
 
 const list = () => [...rooms.values()].filter(r => !r.S && r.players.size < playable(r.cfg.y).length)
@@ -184,7 +187,7 @@ setInterval(() => {
       if (!room.speed) continue;
       room.acc += dt * RATE[room.speed]; let n = 0; const t0 = Date.now();
       while (room.acc >= 1 && n < 12) {
-        Sim.tick(room.S); room.acc--; n++; room.dirty = true;
+        Sim.tick(room.S); follow(room); room.acc--; n++; room.dirty = true;
         if (room.S.win && !room.won) { room.won = true; room.prev = room.speed; room.speed = 0; room.acc = 0; break; }
         if (Date.now() - t0 > 30) { room.acc = Math.min(room.acc, 1); break; }
       }
