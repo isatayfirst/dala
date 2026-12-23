@@ -35,7 +35,7 @@ const Net = (() => {
   }
   let shown = [];
   function drawRooms() {
-    const h = shown.length ? shown.map(r => `<div class="room"><button class="b grow" data-n="want" data-v="${r.id}"><span><b>${esc(r.name)}</b><small>Хозяин: ${esc(r.host)}</small></span><span>${r.y} год</span><span>${r.players} из ${r.max}</span><span>${r.locked ? 'с паролем' : 'открыта'}</span><em>Войти</em></button>${joining === r.id ? `<form data-f="join"><input name="pass" type="password" maxlength="100" placeholder="Пароль комнаты" autocomplete="off"><button class="b p">Войти в комнату</button></form>` : ''}</div>`).join('') : '<p class="none"><span>Пока нет ни одной. Создай свою, друзья увидят её здесь.</span></p>';
+    const h = shown.length ? shown.map(r => `<div class="room"><button class="b grow" data-n="want" data-v="${r.id}"><span><b>${esc(r.name)}</b><small>Хозяин: ${esc(r.host)}${r.way ? ', старт из района' : ''}</small></span><span>${r.y} год</span><span>${r.players} из ${r.max}</span><span>${r.locked ? 'с паролем' : 'открыта'}</span><em>Войти</em></button>${joining === r.id ? `<form data-f="join"><input name="pass" type="password" maxlength="100" placeholder="Пароль комнаты" autocomplete="off"><button class="b p">Войти в комнату</button></form>` : ''}</div>`).join('') : '<p class="none"><span>Пока нет ни одной. Создай свою, друзья увидят её здесь.</span></p>';
     const e = $('rooms'); if (e && e._h !== h && !(joining && e.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) { e.innerHTML = h; e._h = h; }
   }
   async function refresh(g) {
@@ -58,16 +58,17 @@ const Net = (() => {
   }
   const regName = (r, y) => y < 2020 && r === 'trk' ? 'Южно-Казахстанская' : DATA.regions[r].s;
   function lobby(d) {
-    const first = screen !== 'lobby' || !room || room.id !== d.id, y = d.cfg.y, sc = DATA.scenarios.find(s => s.y === y), regions = Object.keys(DATA.regions).filter(r => !sc.merge[r]);
-    const mapChanged = first || room.cfg.y !== y || room.you !== d.you; room = d;
+    const way = d.cfg.way, areas = way ? Sim.wayAreas(d.cfg.y) : null, first = screen !== 'lobby' || !room || room.id !== d.id, y = d.cfg.y, sc = DATA.scenarios.find(s => s.y === y), regions = way ? Object.keys(areas) : Object.keys(DATA.regions).filter(r => !sc.merge[r]);
+    const my = d.players.find(p => p.you), byR = (a, b) => regName(a, y).localeCompare(regName(b, y), 'ru'), seat = p => way ? `${Sim.D0[p.d].n}, ${regName(p.region, y)}` : regName(p.region, y), HARD = ['лёгкий', 'средний', 'трудный'];
+    const mapChanged = first || room.cfg.y !== y || room.cfg.way !== way || room.you !== d.you || (room.players.find(p => p.you) || {}).d !== my.d; room = d;
     const taken = new Set(d.players.filter(p => !p.you && p.region).map(p => p.region)), others = d.players.filter(p => !p.host);
     const seg = (name, items, cur) => `<div class="seg">${items.map(([val, label]) => `<button data-n="${name}" data-v="${val}" class="${val === cur ? 'on' : ''}" ${d.host ? '' : 'disabled'}>${label}</button>`).join('')}</div>`;
-    const html = `${head(esc(d.name), 'leave', 'Выйти из комнаты')}<div class="sides"><div class="side left"><h3>Игроки<span>${d.players.length} из ${regions.length}</span></h3><div class="pls">${d.players.map(p => `<div class="pl-row"><span class="sw" style="background:${p.region ? DATA.regions[p.region].col : 'transparent'}"></span><b>${esc(p.name)}${p.you ? ' (ты)' : ''}</b><span class="rg mut">${p.region ? esc(regName(p.region, y)) : 'Случайная'}</span><span class="st ${p.host || p.ready ? 'good' : 'mut'}">${p.host ? 'хозяин' : p.ready ? 'готов' : 'ждём'}</span></div>`).join('')}${Array.from({ length: regions.length - d.players.length }, () => '<div class="pl-row free"><span class="sw"></span><span>Свободно</span></div>').join('')}</div></div><div class="side right"><h3>Моя область</h3><select data-c="pick" aria-label="Моя область"><option value="">Случайная</option>${regions.sort((a, b) => regName(a, y).localeCompare(regName(b, y), 'ru')).map(r => `<option value="${r}" ${d.you === r ? 'selected' : ''} ${taken.has(r) ? 'disabled' : ''}>${esc(regName(r, y))}${taken.has(r) ? ' (занята)' : ''}</option>`).join('')}</select><p class="note">Можно выбрать и нажатием на карту.</p>
+    const html = `${head(esc(d.name), 'leave', 'Выйти из комнаты')}<div class="sides"><div class="side left"><h3>Игроки<span>${d.players.length} из ${regions.length}</span></h3><div class="pls">${d.players.map(p => `<div class="pl-row"><span class="sw" style="background:${p.region ? DATA.regions[p.region].col : 'transparent'}"></span><b>${esc(p.name)}${p.you ? ' (ты)' : ''}</b><span class="rg mut">${p.region ? esc(seat(p)) : way ? 'Случайный' : 'Случайная'}</span><span class="st ${p.host || p.ready ? 'good' : 'mut'}">${p.host ? 'хозяин' : p.ready ? 'готов' : 'ждём'}</span></div>`).join('')}${Array.from({ length: regions.length - d.players.length }, () => '<div class="pl-row free"><span class="sw"></span><span>Свободно</span></div>').join('')}</div></div><div class="side right"><h3>Режим</h3>${seg('way', [[0, 'За область'], [1, 'Из района']], way)}<h3>${way ? 'Мой район' : 'Моя область'}</h3>${way ? `<select data-c="pickd" aria-label="Мой район"><option value="">Случайный</option>${regions.sort(byR).map(r => `<optgroup label="${esc(regName(r, y))}${taken.has(r) ? ' (занята)' : ''}">${areas[r].slice().sort((a, b) => Sim.D0[a].n.localeCompare(Sim.D0[b].n, 'ru')).map(k => `<option value="${k}" ${my.d === k ? 'selected' : ''} ${taken.has(r) ? 'disabled' : ''}>${esc(Sim.D0[k].n)}: ${HARD[Sim.wayHard(k)]}</option>`).join('')}</optgroup>`).join('')}</select>` : `<select data-c="pick" aria-label="Моя область"><option value="">Случайная</option>${regions.sort((a, b) => regName(a, y).localeCompare(regName(b, y), 'ru')).map(r => `<option value="${r}" ${d.you === r ? 'selected' : ''} ${taken.has(r) ? 'disabled' : ''}>${esc(regName(r, y))}${taken.has(r) ? ' (занята)' : ''}</option>`).join('')}</select>`}<p class="note">${way ? 'Можно нажать на карту. В одной области только один игрок.' : 'Можно выбрать и нажатием на карту.'}</p>
       <h3>Период</h3>${seg('year', DATA.scenarios.map(s => [s.y, s.y]), y)}<p class="note l3"><b>${esc(sc.t)}.</b> ${esc(sc.d)}</p>
       <h3>Сложность ИИ</h3>${seg('diff', DATA.difficulty.map(x => [x.id, x.n]), d.cfg.diff)}<p class="note l3">${esc(DATA.difficulty[d.cfg.diff].d)} Остальными областями играет ИИ.</p>
       <div class="go">${d.host ? `<button class="b p" data-n="start" ${others.every(p => p.ready) ? '' : 'disabled'}>Начать игру</button>` : `<button class="b p ${d.ready ? 'on' : ''}" data-n="ready">${d.ready ? 'Готов ✓ (отменить)' : 'Я готов'}</button>`}</div></div></div>${keys(d.host ? [['Enter', 'начать игру'], ['Esc', 'дважды: выйти']] : [['Пробел', 'готов'], ['Esc', 'дважды: выйти']])}`;
     ui.showNet(); show('lobby', html);
-    if (mapChanged) { ui.showMap(y, d.you); ui.relayout(); }
+    if (mapChanged) { ui.showMap(y, d.you, way ? my.d : null); ui.relayout(); }
   }
   function game(d) {
     const S = d.S; speed = d.speed; room = d; screen = null;
@@ -92,6 +93,7 @@ const Net = (() => {
     else if (k === 'leave') leave();
     else if (k === 'year') act('lobby/settings', { y: +val });
     else if (k === 'diff') act('lobby/settings', { diff: +val });
+    else if (k === 'way') act('lobby/settings', { way: +val });
     else if (k === 'ready') act('lobby/ready', { ready: !room.ready });
     else if (k === 'start') act('lobby/start');
   });
@@ -112,11 +114,11 @@ const Net = (() => {
     if (f === 'create') act('room/create', { name: q.get('name'), pass: q.get('pass') }).then(x => x.ok && enterRoom());
     if (f === 'join') act('room/join', { id: joining, pass: q.get('pass') }).then(x => x.ok && enterRoom());
   });
-  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.c === 'pick') { act('lobby/pick', { region: e.target.value || null }); e.target.blur(); } });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.c === 'pick') { act('lobby/pick', { region: e.target.value || null }); e.target.blur(); } if (e.target.dataset && e.target.dataset.c === 'pickd') { act('lobby/pick', { d: e.target.value || null }); e.target.blur(); } });
 
   return {
     attach(x) { ui = x; }, open, show, cmd, time, leave,
-    mapPick(r) { if (screen === 'lobby') act('lobby/pick', { region: r }); },
+    mapPick(r, d) { if (screen === 'lobby') act('lobby/pick', room && room.cfg.way ? { d } : { region: r }); },
     get online() { return inGame; }, get players() { return room ? room.players : []; }
   };
 })();
