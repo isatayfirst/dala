@@ -45,7 +45,7 @@ const Pages = (() => {
   }
   function settings() {
     const o = ui.opt(), A = sound(), card = (i, t, d, seg, x = '') => `<div class="setc">${ui.ic(i)}<b>${t}</b><p>${d}</p>${x}<div class="seg">${seg}</div></div>`, tg = k => `<button data-m="opt" data-k="${k}" data-v="1" class="${o[k] ? 'on' : ''}">Вкл</button><button data-m="opt" data-k="${k}" data-v="0" class="${o[k] ? '' : 'on'}">Выкл</button>`;
-    show('settings', page('Настройки', card('snd', 'Звук', A ? 'Музыка и эффекты в игре.' : 'Домбра на событиях и нажатиях.', A ? `<button data-m="mute" data-v="0" class="${A.settings().muted ? '' : 'on'}">Вкл</button><button data-m="mute" data-v="1" class="${A.settings().muted ? 'on' : ''}">Выкл</button>` : tg('snd'), sliders()) + card('win', 'Первые шаги', 'Подсказка в углу карты: что сделать дальше.', tg('guide')) + card('region', 'Анимация карты', 'Плавные перелёты и мигание боёв.', tg('anim')), 'three'));
+    show('settings', page('Настройки', card('snd', 'Звук', A ? 'Музыка и эффекты в игре.' : 'Домбра на событиях и нажатиях.', A ? `<button data-m="mute" data-v="0" class="${A.settings().muted ? '' : 'on'}">Вкл</button><button data-m="mute" data-v="1" class="${A.settings().muted ? 'on' : ''}">Выкл</button>` : tg('snd'), sliders()) + card('win', 'Первые шаги', 'Подсказка в углу карты: что сделать дальше.', tg('guide')) + card('region', 'Анимация карты', 'Плавные перелёты и мигание боёв.', tg('anim')) + card('build', 'Объёмная карта', 'Войлочная 3D-карта со зданиями и фигурками. На слабом компьютере выключи: будет плоская.', tg('g3d')), 'three'));
   }
   function help() {
     const way = (i, t, d) => `<div class="wy">${ui.ic(i)}<b>${t}</b><p>${d}</p></div>`, key = (k, t) => `<div class="kv"><span>${t}</span><kbd>${k}</kbd></div>`;

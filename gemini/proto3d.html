@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Дала: битва областей — 3D-прототип (войлочная диорама)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --deep: #10262b;
+      --pan: #17343b;
+      --card: #204850;
+      --card-hi: #2a5963;
+      --accent: #e6b14a;
+      --accent-hi: #f3c464;
+      --red: #c22f3d;
+      --red-hi: #d83e4d;
+      --ink: #f3f5ef;
+      --felt: #f4f3ea;
+      --dark: #14282d;
+      --mut: #b0c7c9;
+      --line: rgba(243, 245, 239, 0.14);
+      --r: 10px;
+      --font-head: 'Unbounded', 'Golos Text', system-ui, sans-serif;
+      --font-body: 'Golos Text', system-ui, -apple-system, sans-serif;
+      --stitch: repeating-linear-gradient(90deg, rgba(244, 243, 234, 0.36) 0 6px, transparent 6px 11px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #131a1c;
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.35;
+      user-select: none;
+      -webkit-user-select: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    #scene-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #scene-canvas.dragging {
+      cursor: grabbing;
+    }
+
+    /* Слой подписей городов, витрины и всплывающих потерь */
+    #labels-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 4;
+    }
+
+    .city-label {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -100%);
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 12.5px;
+      letter-spacing: 0.01em;
+      color: #182528;
+      white-space: nowrap;
+      padding: 1px 5px;
+      text-shadow:
+        -1.5px -1.5px 0 #f6f4ec,
+         1.5px -1.5px 0 #f6f4ec,
+        -1.5px  1.5px 0 #f6f4ec,
+         1.5px  1.5px 0 #f6f4ec,
+         0px   -2px   0 #f6f4ec,
+         0px    2px   0 #f6f4ec,
+        -2px    0px   0 #f6f4ec,
+         2px    0px   0 #f6f4ec,
+         0 2px 6px rgba(15, 22, 24, 0.35);
+      will-change: transform, opacity;
+      transition: opacity 0.15s ease;
+    }
+
+    .city-label.capital {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .city-label.capital::before {
+      content: "★ ";
+      color: #9e2430;
+    }
+
+    .region-label {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(247, 245, 236, 0.9);
+      text-shadow: 0 2px 8px rgba(14, 22, 24, 0.72), 0 0 2px rgba(14, 22, 24, 0.9);
+      white-space: nowrap;
+      will-change: transform, opacity;
+    }
+
+    .showcase-label {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, 0);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 11px;
+      color: #1b282b;
+      background: rgba(244, 242, 232, 0.92);
+      border: 1px solid rgba(27, 40, 43, 0.22);
+      border-radius: 5px;
+      padding: 1.5px 6px;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+      will-change: transform, opacity;
+    }
+
+    .loss-float {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 14px;
+      color: #ffd8d2;
+      background: rgba(178, 34, 48, 0.92);
+      border: 1.5px solid #f6f4ec;
+      border-radius: 7px;
+      padding: 2px 7px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+      white-space: nowrap;
+      will-change: transform, opacity;
+    }
+
+    /* Всплывающая подсказка района при наведении */
+    #district-tooltip {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 15;
+      pointer-events: none;
+      background: rgba(23, 52, 59, 0.96);
+      border: 1px solid rgba(230, 177, 74, 0.48);
+      border-radius: var(--r);
+      padding: 10px 12px;
+      min-width: 220px;
+      max-width: 280px;
+      box-shadow: 0 10px 26px rgba(6, 14, 16, 0.58);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.12s ease;
+    }
+
+    #district-tooltip.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .tt-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 5px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tt-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex: none;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    }
+
+    .tt-title {
+      font-family: var(--font-head);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .tt-sub {
+      font-size: 11.5px;
+      color: var(--mut);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tt-res-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+      background: var(--card);
+      border-radius: 7px;
+      padding: 6px 8px;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+    }
+
+    .tt-res-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pips {
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .pips i {
+      width: 5px;
+      height: 10px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.18);
+      display: inline-block;
+    }
+
+    .pips i.on {
+      background: var(--accent);
+    }
+
+    .tt-buildings {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tt-bchip {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(243, 245, 239, 0.12);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    .tt-bchip b {
+      color: var(--accent);
+      font-weight: 700;
+      margin-left: 2px;
+    }
+
+    /* Панель управления в правом верхнем углу */
+    #ctrl-panel {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      width: 288px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      z-index: 20;
+      background: var(--pan);
+      border: 1px solid rgba(243, 245, 239, 0.15);
+      border-radius: var(--r);
+      padding: 11px 12px 12px;
+      box-shadow: 0 12px 32px rgba(5, 14, 17, 0.56);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #ctrl-panel::before {
+      content: "";
+      display: block;
+      height: 2px;
+      background: var(--stitch);
+      opacity: 0.7;
+      margin-bottom: 1px;
+    }
+
+    .pan-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pan-header h1 {
+      font-family: var(--font-head);
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    #fps-badge {
+      font-family: var(--font-body);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--dark);
+      background: var(--accent);
+      border-radius: 6px;
+      padding: 2px 7px;
+      min-width: 62px;
+      text-align: center;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--r);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font-family: var(--font-head);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--mut);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .card-title strong {
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: none;
+    }
+
+    .seg-row {
+      display: flex;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.24);
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .seg-row button {
+      flex: 1;
+      border: 0;
+      border-radius: 6px;
+      padding: 5px 6px;
+      font: 600 12px/1.15 var(--font-body);
+      color: var(--ink);
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+
+    .seg-row button:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .seg-row button.active {
+      background: var(--felt);
+      color: var(--dark);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn {
+      flex: 1;
+      border: 0;
+      border-radius: 7px;
+      padding: 6px 8px;
+      font: 600 12px/1.15 var(--font-body);
+      color: var(--ink);
+      background: var(--card-hi);
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.14s, transform 0.08s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #366d78;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn.gold {
+      background: var(--accent);
+      color: var(--dark);
+    }
+
+    .btn.gold:hover:not(:disabled) {
+      background: var(--accent-hi);
+    }
+
+    .btn.red {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .btn.red:hover:not(:disabled) {
+      background: var(--red-hi);
+    }
+
+    .btn.active-toggle {
+      background: var(--felt);
+      color: var(--dark);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.34);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--felt);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid var(--felt);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    .toggle-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 2px 0;
+    }
+
+    .toggle-line input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .link-btn {
+      border: 0;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--ink);
+      font: 600 10.5px/1 var(--font-body);
+      padding: 3px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      text-transform: none;
+    }
+
+    .link-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    #loading-banner {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--pan);
+      border: 1px solid var(--accent);
+      border-radius: var(--r);
+      padding: 14px 22px;
+      font-family: var(--font-head);
+      font-size: 13px;
+      color: var(--ink);
+      z-index: 30;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.25s ease;
+    }
+
+    #loading-banner.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 640px) {
+      #ctrl-panel {
+        width: 246px;
+        top: 8px;
+        right: 8px;
+        padding: 8px 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <canvas id="scene-canvas"></canvas>
+    <div id="labels-layer"></div>
+  </div>
+
+  <div id="district-tooltip" role="tooltip"></div>
+  <div id="loading-banner">Валяем войлок и сшиваем области…</div>
+
+  <aside id="ctrl-panel" aria-label="Управление 3D-прототипом">
+    <div class="pan-header">
+      <h1>Дала · 3D войлок</h1>
+      <span id="fps-badge">60 FPS</span>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Камера</span></div>
+      <div class="seg-row" id="cam-presets">
+        <button type="button" data-cam="far" class="active">Далеко</button>
+        <button type="button" data-cam="mid">Средне</button>
+        <button type="button" data-cam="near">Близко</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Стройка завода</span>
+        <strong id="build-val">65%</strong>
+      </div>
+      <input type="range" id="build-slider" min="0" max="100" step="1" value="65" aria-label="Стройка завода 0–100%" />
+      <div class="btn-row">
+        <button type="button" class="btn gold" id="btn-rebuild">Построить заново</button>
+        <button type="button" class="btn red" id="btn-demolish">Диверсия</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Бой · Перевес</span>
+        <strong id="ratio-val">1,45×</strong>
+      </div>
+      <input type="range" id="ratio-slider" min="0.3" max="3.0" step="0.05" value="1.45" aria-label="Перевес 0,3–3" />
+      <div class="btn-row">
+        <button type="button" class="btn active-toggle" id="btn-battle">Бой: вкл</button>
+        <button type="button" class="btn gold" id="btn-capture">Взять район</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Витрина (12 зданий)</span>
+        <button type="button" class="link-btn" id="btn-focus-showcase" title="Перелететь к витрине">Показать</button>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn" id="btn-showcase-cycle">Уровень 3 (сменить 1/2/3)</button>
+      </div>
+      <label class="toggle-line" for="chk-calm">
+        <span>Без анимации</span>
+        <input type="checkbox" id="chk-calm" />
+      </label>
+    </div>
+  </aside>
+
+  <script type="module" src="./proto3d.js"></script>
+</body>
+</html>

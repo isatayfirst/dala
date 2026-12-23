@@ -4,6 +4,7 @@ const View = (() => {
   const P = { d: {}, land: [], sea: null, lake: [], river: [], all: null, arcs: [], arcD: [], city: [] };
   const cam = { x: 1480, y: 900, k: .4 }, st = { mode: 'pol', hover: null, sel: null, units: new Set(), place: null, box: null, pick: null, split: null, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
   let own = { big: null, war: null, thin: null, lab: [], vis: {} };
+  let G = null; // 3D-слой (view3d.js): если он подключён, карту рисует он, а здесь остаются подписи, фишки и стрелки
   const IVORY = '#f7f6f1', INK = '#1b2629', WAR = '#b3202e';
   const ICON = {
     inf: new Path2D('M4 15a8 8 0 0 1 16 0v1H4zM2.5 17.2h19v2.3h-19z'), arm: new Path2D('M2 14h20l-2.6 5H4.6zM6.5 8.6h8.4V13H6.5zM15 9.6h7.4v1.7H15z'),
@@ -33,16 +34,16 @@ const View = (() => {
     for (let i = 0; i < 1500; i++) { const a = r() * 6.3, l = 3 + r() * 9, px = r() * 220, py = r() * 220; x.strokeStyle = r() < .5 ? `rgba(255,255,255,${.05 + r() * .13})` : `rgba(15,20,25,${.03 + r() * .09})`; x.lineWidth = .5 + r() * .9; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l, py + Math.sin(a) * l, px + Math.cos(a + .8) * l * 1.6, py + Math.sin(a + .8) * l * 1.6); x.stroke(); }
     felt = cx.createPattern(c, 'repeat');
   }
-  function size() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width) return; const f = !W; dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; if (f) fit(); if (L) L.ok = L0.ok = false; stamps.clear(); dirty = true; }
+  function size() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width) return; const f = !W; dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; if (f) fit(); if (L) L.ok = L0.ok = false; stamps.clear(); if (G) G.resize(W, H, dpr); dirty = true; }
   let pad = { l: 0, r: 0, t: 0, b: 0 };
   function fit(p) { if (p) pad = p; halt(); const w = W - pad.l - pad.r, h = H - pad.t - pad.b; cam.k = Math.max(.1, Math.min(w / 3060, h / 1760)); cam.x = 1484 - (pad.l - pad.r) / 2 / cam.k; cam.y = 900 - (pad.t - pad.b) / 2 / cam.k; dirty = true; }
-  const toW = (x, y) => [(x - W / 2) / cam.k + cam.x, (y - H / 2) / cam.k + cam.y], toS = (x, y) => [(x - cam.x) * cam.k + W / 2, (y - cam.y) * cam.k + H / 2];
+  const toW = (x, y) => G ? G.toW(x, y) : [(x - W / 2) / cam.k + cam.x, (y - H / 2) / cam.k + cam.y], toS = (x, y, h) => G ? G.toS(x, y, h) : [(x - cam.x) * cam.k + W / 2, (y - cam.y) * cam.k + H / 2];
   // Камера двигается плавно: колесо задаёт цель (tz), стрелки и бросок карты мышью задают остаток пути (sl).
   let tz = null, sl = null; const lim = k => Math.max(.12, Math.min(6, k));
   function zoomTo(k, x, y) { const a = toW(x, y); cam.k = k; const b = toW(x, y); cam.x += a[0] - b[0]; cam.y += a[1] - b[1]; clampCam(); dirty = true; }
   function zoom(f, x, y, now) { fl = sl = null; const k = lim((tz ? tz.k : cam.k) * f); if (now || st.calm) { tz = null; zoomTo(k, x, y); } else { tz = { k, x, y }; dirty = true; } }
   function pan(dx, dy) { fl = tz = sl = null; move(dx, dy); }
-  function move(dx, dy) { cam.x -= dx / cam.k; cam.y -= dy / cam.k; clampCam(); dirty = true; }
+  function move(dx, dy) { cam.x -= dx / cam.k; cam.y -= dy / cam.k / (G ? G.fore() : 1); clampCam(); dirty = true; } // в 3D земля под наклоном: по вертикали карта сжата
   function slide(dx, dy) { if (st.calm) return pan(dx, dy); fl = tz = null; sl = { x: (sl ? sl.x : 0) + dx, y: (sl ? sl.y : 0) + dy }; dirty = true; }
   const halt = () => { fl = tz = sl = null; };
   function step(now, dt) { // один шаг камеры; true, пока она в пути
@@ -58,7 +59,8 @@ const View = (() => {
   // показать районы, если их закрывает окно или они за краем экрана; масштаб не меняется
   function reveal(list) { if (!list.length) return; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const c = fl ? fl.b : cam, X = v => (v - c.x) * c.k + W / 2, Y = v => (v - c.y) * c.k + H / 2; for (const d of list) { const [x, y] = P.d[d].c; x0 = Math.min(x0, X(x)); x1 = Math.max(x1, X(x)); y0 = Math.min(y0, Y(y)); y1 = Math.max(y1, Y(y)); }
     const x = (x0 + x1) / 2, y = (y0 + y1) / 2, g = 60, cl = (v, a, b) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)), nx = cl(x, pad.l + g, W - pad.r - g), ny = cl(y, pad.t + g, H - pad.b - g); if (Math.hypot(nx - x, ny - y) > 2) nudge(nx - x, ny - y); }
-  function hit(x, y) { const w = toW(x, y); cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); let r = null, ar = 1e12; for (const d in P.d) { const q = P.d[d], b = q.b; if (w[0] < b[0] || w[0] > b[2] || w[1] < b[1] || w[1] > b[3]) continue; if (q.ar < ar && cx.isPointInPath(q.p, w[0], w[1], 'evenodd')) { r = d; ar = q.ar; } } cx.restore(); return r; }
+  function hit(x, y) { return atW(...toW(x, y)); }
+  function atW(wx, wy) { const w = [wx, wy]; cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); let r = null, ar = 1e12; for (const d in P.d) { const q = P.d[d], b = q.b; if (w[0] < b[0] || w[0] > b[2] || w[1] < b[1] || w[1] > b[3]) continue; if (q.ar < ar && cx.isPointInPath(q.p, w[0], w[1], 'evenodd')) { r = d; ar = q.ar; } } cx.restore(); return r; }
 
   const col = o => DATA.regions[o] ? DATA.regions[o].col : '#999';
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
@@ -78,7 +80,7 @@ const View = (() => {
   }
   const DS = .78, labS = L => Math.max(9.5, Math.min(34, L.s * cam.k * 1.15)) * (dip() ? DS : 1), bfont = s => `800 ${s}px Unbounded, "Golos Text", sans-serif`;
   let grid = null; const GS = 24; // чей район под точкой карты: крупная сетка, считается один раз
-  function land(x, y) { if (!grid) { grid = new Map(); const w = [cam.x, cam.y, cam.k]; cam.x = W / 2; cam.y = H / 2; cam.k = 1; for (let i = 0; i < 130; i++) for (let j = 0; j < 80; j++) { const d = hit(i * GS, j * GS); if (d) grid.set(i + j * 200, d); } [cam.x, cam.y, cam.k] = w; } return grid.get(Math.round(x / GS) + Math.round(y / GS) * 200); }
+  function land(x, y) { if (!grid) { grid = new Map(); const w = [cam.x, cam.y, cam.k]; cam.x = W / 2; cam.y = H / 2; cam.k = 1; for (let i = 0; i < 130; i++) for (let j = 0; j < 80; j++) { const d = atW(i * GS, j * GS); if (d) grid.set(i + j * 200, d); } [cam.x, cam.y, cam.k] = w; } return grid.get(Math.round(x / GS) + Math.round(y / GS) * 200); }
   function placeNames() { // название союза встаёт туда, где не закрывает подписи областей и городов
     const k = cam.k, R = []; own.at = k; cx.save();
     for (const L of own.lab) { const s = labS(L); cx.font = `600 ${s}px Unbounded, "Golos Text", sans-serif`; const w = Math.max(...L.t.map(t => cx.measureText(t).width)) + 6, h = (L.t.length + (L.o === me ? 0 : 1)) * s * 1.12 + 4, y = L.y * k + (L.o === me ? 0 : s * .56); R.push([L.x * k - w / 2, y - h / 2, L.x * k + w / 2, y + h / 2, 6]); }
@@ -149,12 +151,13 @@ const View = (() => {
   }
   const covers = (l, c) => { const q = c.k / l.k, dx = Math.abs(l.cx - c.x) * c.k, dy = Math.abs(l.cy - c.y) * c.k; return l.w * q / 2 - dx >= W / 2 - 1 && l.h * q / 2 - dy >= H / 2 - 1; };
   function blit(l) { const q = cam.k / l.k; let x = (l.cx - cam.x) * cam.k + W / 2 - l.w * q / 2, y = (l.cy - cam.y) * cam.k + H / 2 - l.h * q / 2; if (q === 1) { x = Math.round(x * dpr) / dpr; y = Math.round(y * dpr) / dpr; } cx.drawImage(l.c, x, y, l.w * q, l.h * q); }
-  let live = false, lastF = 0, lastK = 0, stillT = 0, hov = {}, selId = null, selT = 0;
+  let moving = false, live = false, lastF = 0, lastK = 0, stillT = 0, hov = {}, selId = null, selT = 0;
   function draw(now) {
     const dt = Math.min(60, now - lastF || 16); lastF = now; if (!S || !W) return;
     const go = step(now, dt), fading = now - fadeT < FADE + 40;
-    if (!dirty && !go && !soft && !live && !fading && !(fight && !st.calm && now - lastD > 32) && !(st.split && !st.calm && now - lastD > 32)) return;
+    if (!dirty && !go && !soft && !live && !fading && !(fight && !st.calm && now - lastD > 32) && !(st.split && !st.calm && now - lastD > 32) && !(G && G.busy(now))) return;
     const hard = dirty; dirty = soft = fight = live = false; const gap = Math.min(120, now - lastD); lastD = now;
+    if (G) { G.render(now, dt); cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H); moving = go || hard; over(now, dt, gap); return; }
     if (!L) { L = layer(); L0 = layer(); }
     if (hard || !L.ok) { const u = sigNow(); if (u !== urgent) { urgent = u; if (L.ok && !st.calm) { [L, L0] = [L0, L]; fadeT = now; } L.ok = false; } }
     if (L.ok && now - lastFill > (st.mode === 'pol' ? 200 : 500)) { lastFill = now; if (sigFill() !== fills) L.ok = false; }
@@ -206,6 +209,7 @@ const View = (() => {
   }
   function over(now, dt, gap) { // то, что меняется каждый кадр: подсветка, подписи, города, армии
     const k = cam.k, on = view(), SP = st.split; T(); cx.lineJoin = cx.lineCap = 'round';
+    if (!G) {
     if (st.hover) hov[st.hover] = hov[st.hover] || 0;
     for (const id in hov) { const up = id === st.hover, v = st.calm ? +up : Math.max(0, Math.min(1, hov[id] + (up ? 1 : -1) * gap / 130)); if (!v && !up || !P.d[id]) { delete hov[id]; continue; } if (v < 1) live = true; hov[id] = v; cx.fillStyle = `rgba(255,255,255,${.18 * v})`; cx.fill(P.d[id].p, 'evenodd'); }
     for (const id in flash) { const t = (now - flash[id]) / 1100; if (t >= 1) { delete flash[id]; continue; } live = true; cx.fillStyle = `rgba(255,244,214,${.75 * (1 - t) * (1 - t)})`; cx.fill(P.d[id].p, 'evenodd'); }
@@ -217,14 +221,15 @@ const View = (() => {
       cx.setLineDash([]);
       if (SP.hover && SP.pool.has(SP.hover)) { const p = P.d[SP.hover].p; cx.strokeStyle = INK; cx.lineWidth = px(9 + wave * 3); cx.stroke(p); cx.strokeStyle = '#f2c14e'; cx.lineWidth = px(5 + wave * 3); cx.stroke(p); }
     }
-    scr(); const still = cam.k === L.k, halo = (t, x, y, f, c, w) => { if (still) return stamp(t, x, y, f, c, w); cx.font = f; cx.lineWidth = w || 3; cx.strokeStyle = 'rgba(20,28,30,.72)'; cx.strokeText(t, x, y); cx.fillStyle = c || IVORY; cx.fillText(t, x, y); };
+    }
+    scr(); const still = G ? !moving : cam.k === L.k, halo = (t, x, y, f, c, w) => { if (still) return stamp(t, x, y, f, c, w); cx.font = f; cx.lineWidth = w || 3; cx.strokeStyle = 'rgba(20,28,30,.72)'; cx.strokeText(t, x, y); cx.fillStyle = c || IVORY; cx.fillText(t, x, y); };
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     const lf = k < .9 ? 1 : Math.max(0, 1 - (k - .9) * 6);
     if (lf > 0) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9); for (const L of own.lab) { if (k < .2 && L.o !== st.pick && L.o !== me) continue; const s = labS(L), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); if (dip() && L.o !== me && S.r[L.o]) { const v = Math.round(Sim.rel(S, me, L.o)); halo((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), x, y + (L.t.length + 1) / 2 * s * 1.12, `700 ${Math.max(10, s * .9)}px "Golos Text", sans-serif`, v > 0 ? '#b9efc4' : v < 0 ? '#ffb3a8' : IVORY, 3); } }
       if (dip()) { if (own.at !== k && (still || own.at === null)) placeNames(); for (const g of own.name) { const [x, y] = toS(g.at.x, g.at.y); halo(g.t, x, y, bfont(g.at.s), '#ffe9b0', g.at.s * .24); } } cx.globalAlpha = 1; }
     if (k > 1.02) { cx.globalAlpha = Math.min(1, (k - 1.02) * 6); for (const id in P.d) { const q = P.d[id]; if (!on(q.b) || (q.b[2] - q.b[0]) * k < 80) continue; const [x, y] = toS(...q.c); halo(id === 'astana' ? kzCity(Sim.D0.astana.n) : KZ.districts[id], x, y + 15, `500 ${k > 2 ? 13 : 11.5}px "Golos Text", sans-serif`, '#fff', 3); } cx.globalAlpha = 1; }
-    cx.textAlign = 'left'; const caps = new Set(S.r ? Object.values(S.r).filter(r => r.alive).map(r => r.cap) : []); for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; const cap = c.t < 3 && caps.has(c.d), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
-    if (k > 1.7 && S.d) builds(on);
+    cx.textAlign = 'left'; const caps = new Set(S.r ? Object.values(S.r).filter(r => r.alive).map(r => r.cap) : []); for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; const cap = c.t < 3 && caps.has(c.d), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; if (!G) { cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
+    if (k > 1.7 && S.d && !G) builds(on);
     if (S.u) armies(now, on, gap);
     if (S.u) seats(halo); if (S.u && dip()) marks(now, halo);
     if (SP) { // названия свободных районов, отметка и расходящееся кольцо на только что взятом
@@ -248,17 +253,17 @@ const View = (() => {
   let stacks = [];
   const at = new Map(); // где фишка нарисована сейчас: она догоняет расчётное место, а не прыгает раз в день
   function armies(now, on, gap) { const ease = 1 - Math.exp(-gap / 260); if (at.size > S.u.length * 1.5 + 20) at.clear();
-    const G = {}; stacks = [];
+    const GR = {}; stacks = [];
     for (const u of S.u) { if (!sees(u)) continue; const a = P.d[u.d].c; let tx = a[0], ty = a[1]; if (u.path.length) { const b = P.d[u.path[0]].c, hot = Sim.war(S, u.o, S.d[u.path[0]].o), t = hot ? Math.min(.42, .12 + u.p * .4) : u.p; tx += (b[0] - tx) * t; ty += (b[1] - ty) * t; }
       const w = at.get(u.id), dx = w ? tx - w[0] : 0, dy = w ? ty - w[1] : 0, far = Math.hypot(dx, dy); if (!w || st.calm || far > 500) at.set(u.id, [tx, ty]); else if (far * cam.k > .25) { w[0] = tx = w[0] + dx * ease; w[1] = ty = w[1] + dy * ease; live = true; }
-      const key = u.o + u.d + (u.path[0] || ''), g = G[key] = G[key] || { o: u.o, d: u.d, to: u.path[0], us: [], x: tx, y: ty, p: u.p }; g.us.push(u); if (u.p > g.p) { g.x = tx; g.y = ty; g.p = u.p; } }
-    const per = {}, L = Object.values(G); for (const g of L) { const n = per[g.d + g.to] = (per[g.d + g.to] || 0) + 1; g.off = n - 1; }
+      const key = u.o + u.d + (u.path[0] || ''), g = GR[key] = GR[key] || { o: u.o, d: u.d, to: u.path[0], us: [], x: tx, y: ty, p: u.p }; g.us.push(u); if (u.p > g.p) { g.x = tx; g.y = ty; g.p = u.p; } }
+    const per = {}, L = Object.values(GR); for (const g of L) { const n = per[g.d + g.to] = (per[g.d + g.to] || 0) + 1; g.off = n - 1; }
     const D = dip(), pal = o => D && o !== me && Sim.ally(S, me, o); // в слое «Отношения» видно, куда идут союзники и чья фишка
     // приказы
     for (const g of L) { const mine = g.o === me, sel = mine && g.us.some(u => st.units.has(u.id)); if (!g.to) continue; const hot = Sim.war(S, g.o, S.d[g.to].o); if (!(sel || hot || pal(g.o))) continue; const a = toS(g.x, g.y), p = sel || pal(g.o) ? g.us[0].path.map(d => toS(...P.d[d].c)) : [toS(...P.d[g.to].c)]; cx.beginPath(); cx.moveTo(...a); for (const q of p) cx.lineTo(...q); cx.lineWidth = hot ? 5 : 3.6; cx.strokeStyle = 'rgba(20,28,30,.6)'; cx.stroke(); cx.lineWidth = hot ? 3 : 2; cx.strokeStyle = hot ? (mine ? '#ffd9c9' : pal(g.o) ? '#b9efc4' : '#e0606b') : pal(g.o) ? '#b9efc4' : '#fff'; cx.setLineDash(hot ? [] : [7, 5]); cx.stroke(); cx.setLineDash([]); const e = p[p.length - 1], f = p.length > 1 ? p[p.length - 2] : a, an = Math.atan2(e[1] - f[1], e[0] - f[0]); cx.fillStyle = cx.strokeStyle; cx.beginPath(); cx.moveTo(...e); cx.lineTo(e[0] - 11 * Math.cos(an - .45), e[1] - 11 * Math.sin(an - .45)); cx.lineTo(e[0] - 11 * Math.cos(an + .45), e[1] - 11 * Math.sin(an + .45)); cx.fill(); }
     const z = cam.k < .32 ? .72 : cam.k < .5 ? .86 : 1;
     for (const g of L) {
-      let [x, y] = toS(g.x, g.y); if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue; y -= 15 * z; x += g.off * 14 * z; y += g.off * 8 * z; const w = 34 * z, h = 23 * z, sel = g.us.some(u => st.units.has(u.id)), c = col(g.o); stacks.push({ x, y, w, h, g });
+      let [x, y] = toS(g.x, g.y, 17); if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue; if (!G) y -= 15 * z; x += g.off * 14 * z; y += g.off * 8 * z; const w = 34 * z, h = 23 * z, sel = g.us.some(u => st.units.has(u.id)), c = col(g.o); stacks.push({ x, y, w, h, g });
       cx.fillStyle = 'rgba(20,28,30,.4)'; cx.beginPath(); cx.roundRect(x - w / 2 + 1.5, y - h / 2 + 2.5, w, h, 5); cx.fill(); if (g.us.length > 1) { cx.fillStyle = mix(c, '#101010', .35); cx.beginPath(); cx.roundRect(x - w / 2 + 2.5, y - h / 2 - 2.5, w, h, 5); cx.fill(); cx.strokeStyle = IVORY; cx.lineWidth = .8; cx.stroke(); }
       cx.fillStyle = c; cx.beginPath(); cx.roundRect(x - w / 2, y - h / 2, w, h, 5); cx.fill(); cx.strokeStyle = sel ? '#fff' : INK; cx.lineWidth = sel ? 3 : 1.6; cx.stroke(); if (pal(g.o) || D && Sim.war(S, me, g.o)) { cx.strokeStyle = pal(g.o) ? '#b9efc4' : '#ff6b6b'; cx.lineWidth = 2; cx.stroke(); } if (sel) { cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath(); cx.roundRect(x - w / 2 - 2.4, y - h / 2 - 2.4, w + 4.8, h + 4.8, 7); cx.stroke(); }
       const cnt = {}; g.us.forEach(u => cnt[u.t] = (cnt[u.t] || 0) + 1); const t = ['arm', 'air', 'art', 'inf'].sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0))[0]; cx.save(); cx.translate(x - w / 2 + 3 * z, y - h / 2 + 2 * z); cx.scale(.7 * z, .7 * z); cx.fillStyle = '#fff'; cx.fill(ICON[t], 'evenodd'); cx.restore();
@@ -266,10 +271,42 @@ const View = (() => {
       if (g.us.some(u => u.el)) { cx.font = `700 ${15 * z}px "Golos Text", sans-serif`; cx.lineWidth = 3; cx.strokeStyle = INK; cx.strokeText('★', x - w / 2, y - h / 2); cx.fillStyle = '#ffd98a'; cx.fillText('★', x - w / 2, y - h / 2); } // элитная бригада
       const s = g.us.reduce((a, u) => a + u.s, 0) / g.us.length / 100, o = g.us.reduce((a, u) => a + u.org, 0) / g.us.length / 100; cx.fillStyle = 'rgba(15,20,22,.65)'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 6 * z, w - 6, 4 * z); cx.fillStyle = '#f2c14e'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 6 * z, (w - 6) * Math.max(0, s), 2 * z); cx.fillStyle = '#9fe0c0'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 4 * z, (w - 6) * Math.max(0, o), 2 * z);
     }
-    // бои
-    for (const id in S.d) if (S.d[id].bt && on(P.d[id].b)) { const at = S.u.filter(u => u.path[0] === id && Sim.war(S, u.o, S.d[id].o)); if (!at.length || !at.some(sees) && !own.vis[S.d[id].o]) continue; fight = true; const a = P.d[id].c, b = P.d[at[0].d].c, [x, y] = toS(a[0] * .55 + b[0] * .45, a[1] * .55 + b[1] * .45), r = 10.5 + (st.calm ? 0 : Math.sin(now / 170) * 1.2), us = o => o === me || pal(o), mine = D ? at.some(u => us(u.o)) : at[0].o === me, good = (S.d[id].ratio > 1) === mine; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = mine || us(S.d[id].o) ? (good ? '#2f7d4f' : WAR) : '#5b5348'; cx.fill(); cx.strokeStyle = IVORY; cx.lineWidth = 2; cx.stroke(); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x - 4.5, y - 4.5); cx.lineTo(x + 4.5, y + 4.5); cx.moveTo(x + 4.5, y - 4.5); cx.lineTo(x - 4.5, y + 4.5); cx.stroke(); }
+    if (G) G.stacks(L, now);
+    // бои: щит из двух цветов, доля атакующих = перевес / (1 + перевес); над тем, кто теряет, всплывают потери
+    losses(now);
+    for (const id in S.d) if (S.d[id].bt && on(P.d[id].b)) {
+      const at = S.u.filter(u => u.path[0] === id && Sim.war(S, u.o, S.d[id].o)); if (!at.length || !at.some(sees) && !own.vis[S.d[id].o]) continue; fight = true;
+      const a = P.d[id].c, b = P.d[at[0].d].c, [x, y] = toS(a[0] * .55 + b[0] * .45, a[1] * .55 + b[1] * .45, 22), us = o => o === me || pal(o), mine = D ? at.some(u => us(u.o)) : at[0].o === me, theirs = us(S.d[id].o), ratio = S.d[id].ratio || 1, good = (ratio > 1) === mine;
+      const sz = cam.k < .35 ? .8 : cam.k < .7 ? .92 : 1.08, w = 30 * sz, h = 34 * sz, share = Math.max(.08, Math.min(.92, ratio / (1 + ratio)));
+      if (!st.calm) { const t = now / 1300 % 1; cx.beginPath(); cx.arc(x, y, (16 + t * 22) * sz, 0, 7); cx.strokeStyle = `rgba(179,32,46,${.55 * (1 - t)})`; cx.lineWidth = 3; cx.stroke(); }
+      const sh = new Path2D(); sh.moveTo(x - w / 2, y - h / 2 + 4); sh.quadraticCurveTo(x - w / 2, y - h / 2, x - w / 2 + 4, y - h / 2); sh.lineTo(x + w / 2 - 4, y - h / 2); sh.quadraticCurveTo(x + w / 2, y - h / 2, x + w / 2, y - h / 2 + 4); sh.lineTo(x + w / 2, y + h * .05); sh.quadraticCurveTo(x + w / 2, y + h * .34, x, y + h / 2); sh.quadraticCurveTo(x - w / 2, y + h * .34, x - w / 2, y + h * .05); sh.closePath();
+      cx.save(); cx.shadowColor = 'rgba(15,20,22,.5)'; cx.shadowBlur = 6; cx.shadowOffsetY = 2; cx.fillStyle = col(S.d[id].o); cx.fill(sh); cx.restore();
+      cx.save(); cx.clip(sh); cx.fillStyle = col(at[0].o); cx.fillRect(x - w / 2, y - h / 2, w * share, h); cx.fillStyle = 'rgba(255,255,255,.85)'; cx.fillRect(x - w / 2 + w * share - 1, y - h / 2, 2, h); cx.restore();
+      cx.lineWidth = 3.2; cx.strokeStyle = INK; cx.stroke(sh); cx.lineWidth = 1.6; cx.strokeStyle = IVORY; cx.stroke(sh);
+      cx.save(); cx.translate(x, y - 1); cx.scale(sz, sz); cx.lineCap = 'round'; for (const [c, l] of [[INK, 4.6], ['#fff', 2.2]]) { cx.strokeStyle = c; cx.lineWidth = l; cx.beginPath(); cx.moveTo(-7, -8); cx.lineTo(7, 6); cx.moveTo(7, -8); cx.lineTo(-7, 6); cx.moveTo(-8.5, 3); cx.lineTo(-3.5, 8); cx.moveTo(8.5, 3); cx.lineTo(3.5, 8); cx.stroke(); } cx.restore();
+      if (cam.k > .45) { const t = (Math.round(ratio * 10) / 10).toLocaleString('ru-RU'), f = `700 ${Math.round(12 * sz)}px "Golos Text", sans-serif`; cx.font = f; const tw = cx.measureText(t).width + 12, py = y + h / 2 + 9 * sz; cx.beginPath(); cx.roundRect(x - tw / 2, py - 8 * sz, tw, 16 * sz, 8 * sz); cx.fillStyle = mine || theirs ? (good ? '#1f6d47' : '#8d2430') : 'rgba(27,38,41,.85)'; cx.fill(); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x, py + .5); }
+    }
+    for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i], t = (now - f.t) / 1500; if (t >= 1) { floats.splice(i, 1); continue; } live = true; const [x, y] = toS(f.x, f.y, 20); cx.globalAlpha = t < .15 ? t / .15 : 1 - Math.max(0, (t - .55) / .45); cx.font = '800 17px Unbounded, "Golos Text", sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 4; cx.strokeStyle = INK; const Y = y - 24 - t * 30; cx.strokeText(f.v, x, Y); cx.fillStyle = f.c; cx.fillText(f.v, x, Y); cx.globalAlpha = 1; }
+  }
+  // потери за прошедший игровой день по каждому бою: насколько упал состав бригад, погибшие считаются целиком
+  const floats = []; let prev = new Map(), seenDay = -1;
+  function losses(now) {
+    if (S.day === seenDay) return; const jump = S.day - seenDay; seenDay = S.day; const cur = new Map(S.u.map(u => [u.id, u])), per = {};
+    if (jump >= 1 && jump <= 4 && !st.calm) for (const [id, w] of prev) {
+      const u = cur.get(id), v = u ? w.s - u.s : w.s; if (v <= 0) continue; const q = w.to && S.d[w.to].bt ? (per[w.to] = per[w.to] || { a: 0, d: 0, from: w.d }) : S.d[w.d].bt ? (per[w.d] = per[w.d] || { a: 0, d: 0 }) : null;
+      if (q) { if (w.to && S.d[w.to].bt) q.a += v; else q.d += v; }
+    }
+    prev = new Map(S.u.map(u => [u.id, { s: u.s, d: u.d, to: u.path[0] && Sim.war(S, u.o, S.d[u.path[0]].o) ? u.path[0] : null }]));
+    for (const id in per) {
+      const q = per[id], c = P.d[id].c, b = q.from ? P.d[q.from].c : c, at = S.u.find(u => u.path[0] === id); if (!(at && sees(at)) && !own.vis[S.d[id].o]) continue;
+      if (q.a >= .5) floats.push({ v: '−' + Math.round(q.a), x: c[0] * .35 + b[0] * .65, y: c[1] * .35 + b[1] * .65, c: '#ffa595', t: now });
+      if (q.d >= .5) floats.push({ v: '−' + Math.round(q.d), x: c[0], y: c[1], c: '#ffa595', t: now + 140 });
+    }
   }
   const stackAt = (x, y) => { for (let i = stacks.length - 1; i >= 0; i--) { const s = stacks[i]; if (Math.abs(x - s.x) < s.w / 2 + 5 && Math.abs(y - s.y) < s.h / 2 + 5) return s.g; } return null; };
   const inBox = (a, b, c, d) => stacks.filter(s => s.g.o === me && s.x > Math.min(a, c) && s.x < Math.max(a, c) && s.y > Math.min(b, d) && s.y < Math.max(b, d)).flatMap(s => s.g.us.map(u => u.id));
-  return { blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
+  // связь с 3D-слоем: он читает мир и состояние карты отсюда, а камеру cam двигает этот файл
+  const g3 = { get S() { return S; }, get me() { return me; }, get ver() { return ver; }, get size() { return [W, H, dpr]; }, cam, st, flash, fillOf: id => fillOf(id), sees: u => sees(u), seen: o => !!own.vis[o], isNight, dip: () => !!dip() };
+  function use3D(g) { G = g; if (G) G.resize(W, H, dpr); dirty = true; }
+  return { use3D, g3, blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
 })();

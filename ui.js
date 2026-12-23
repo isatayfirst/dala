@@ -20,7 +20,7 @@
   const plural = (n, a, b, c) => { const x = n % 100, y = n % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
   const popT = p => p >= 1000 ? n2(p / 1000) + ' млн' : n0(p) + ' тыс.';
 
-  let S = null, me = null, R = null, screen = 'start', tab = null, sel = null, speed = 0, prev = 2, place = null, who = null, coF = { who: 'free', on: '', sort: 'cheap', regs: new Set() }, coRegs = false, coPage = 0, ofPage = 0, ofEdit = null, ofSeen = new Set(), cfg = { y: 2026, diff: 1, r: 'kyz' }, opt = { snd: 1, guide: 1, anim: 1 }, pre = null, acc = 0, down = false, logSeen = 0, lastMonth = -1, MAP = null, shownRise = new Set(), shownHeir = new Set(), dt3 = 'blds', dPage = 0, shownWin = false, shownLost = false, shownPick = -1, dead = false, secSeen = new Set();
+  let S = null, me = null, R = null, screen = 'start', tab = null, sel = null, speed = 0, prev = 2, place = null, who = null, coF = { who: 'free', on: '', sort: 'cheap', regs: new Set() }, coRegs = false, coPage = 0, ofPage = 0, ofEdit = null, ofSeen = new Set(), cfg = { y: 2026, diff: 1, r: 'kyz' }, opt = { snd: 1, guide: 1, anim: 1, g3d: 1 }, pre = null, acc = 0, down = false, logSeen = 0, lastMonth = -1, MAP = null, shownRise = new Set(), shownHeir = new Set(), dt3 = 'blds', dPage = 0, shownWin = false, shownLost = false, shownPick = -1, dead = false, secSeen = new Set();
   const PHONE = matchMedia('(max-width:860px),(max-height:500px)'), phone = () => PHONE.matches, rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize); // те же условия стоят у laptop.css и phone.css
   const RATE = [0, 1.4, 4, 9, 20, 45];
   const store = { get(k) { try { return localStorage.getItem('dala.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('dala.' + k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem('dala.' + k); } catch { } } };
@@ -98,7 +98,7 @@
 
   // ---------- страницы меню ----------
   function autosave() { if (!store.get('auto')) return ''; try { const m = JSON.parse(store.get('auto.m') || '{}'); return `${m.n || 'последняя игра'}${m.d ? ', ' + m.d : ''}`; } catch { return 'последняя игра'; } }
-  function setOpt(k, v) { opt[k] = v; View.st.calm = calm(); document.documentElement.classList.toggle('calm', calm()); store.set('opt', JSON.stringify(opt)); if (k === 'snd') { Sound.set({ muted: !v }); if (v) SND.ok(); } }
+  function setOpt(k, v) { opt[k] = v; View.st.calm = calm(); document.documentElement.classList.toggle('calm', calm()); store.set('opt', JSON.stringify(opt)); if (k === 'g3d' && window.Map3D) window.Map3D.set(!!v); if (k === 'snd') { Sound.set({ muted: !v }); if (v) SND.ok(); } }
   const calm = () => !opt.anim || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // ---------- по сети ----------
