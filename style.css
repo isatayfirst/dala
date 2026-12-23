@@ -220,3 +220,18 @@ html.calm :is(*,*::before,*::after){animation:none!important;transition:none!imp
 
 .kv2 .kv{border:0!important}.kv2{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:0 .9rem;border-top:1px solid var(--line)}.kv2+.kv{border-top:1px solid var(--line)}.kv b small{display:block;font-weight:400;font-size:.78rem;color:var(--mut)}.bl .need{box-shadow:inset 0 0 0 .1rem var(--gold)}
 .kv2 .kv{gap:.5rem}.kv2 b{white-space:nowrap}
+/* рынок: фильтры; предложения */
+.flt select{min-height:1.9rem;flex:1 1 0;min-width:0;padding:0 .5rem;font-size:.84rem}.flt .b{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b.s.on{background:var(--felt);color:var(--dark)}.rgo{display:flex;gap:.5rem;margin-top:.6rem}.rgo .b{flex:1}
+#tabs em.cnt{width:auto;min-width:1.15rem;height:1.15rem;padding:0 .25rem;border-radius:.6rem;background:#c8323c;color:#fff;font:700 .72rem/1.15rem var(--t);text-align:center}
+.of1{background:var(--card);border-radius:.6rem;border-left:.3rem solid var(--c);padding:.55rem .75rem;display:flex;flex-direction:column;gap:.3rem;min-width:0}.of1 header{display:flex;align-items:center;gap:.45rem}.of1 header b{flex:1;min-width:0;font-weight:600;line-height:1.2}.of1 header small{color:var(--mut);white-space:nowrap}.of1 p{font-size:.86rem;line-height:1.3}.of1 .acts{display:flex;gap:.35rem;margin-top:auto}.of1 .acts .b{flex:1;white-space:nowrap}.of1 input{min-height:2rem;flex:1;min-width:0;padding:0 .5rem;font-size:.95rem;user-select:text}
+#feed button.more{text-decoration:underline;cursor:pointer}
+/* подсказка над районом карты */
+#tip:has(.dtip){width:20rem}
+#tip .dtip .who{display:flex;align-items:center;gap:.4rem;font-weight:600}#tip .dtip .who em{color:var(--bad);font-style:normal}
+#tip .dtip .row{color:var(--mut);font-size:.82rem;margin-top:.15rem}
+#tip .dtip h4{margin:.55rem 0 .25rem;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#tip .dtip h4 small{text-transform:none;letter-spacing:0;font-weight:400}
+#tip .dtip .g{display:flex;flex-wrap:wrap;gap:.25rem}
+#tip .dtip .g span{display:inline-flex;align-items:center;gap:.3rem;background:var(--line);border-radius:.35rem;padding:.12rem .42rem;font-size:.8rem;line-height:1.3}
+#tip .dtip .g span.mut{background:none;padding:0;color:var(--mut)}
+#tip .dtip .i{width:1.05rem;height:1.05rem;vertical-align:0;color:#9a6b12}
+#tip .dtip .lv i{background:rgba(20,40,45,.16)}#tip .dtip .lv i.f{background:#c48a1c}
