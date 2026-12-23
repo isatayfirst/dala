@@ -727,6 +727,8 @@ const Sim = (() => {
       case 'step': return has(S.d, c.d) && int(c.n, 0, 4);
       case 'free': return has(S.d, c.d) && (c.lead === 0 || c.lead === 1);
       case 'loan': return c.v === 1 || c.v === -1;
+      case 'suwant': return c.g === '' || GOODS.includes(c.g);
+      case 'sugrow': return GOODS.includes(c.g);
       case 'capital': return has(S.d, c.d);
       case 'mark': return has(S.d, c.d);
       case 'blocname': return typeof c.n === 'string';
@@ -759,6 +761,8 @@ const Sim = (() => {
         const a = consider(S, 'share', id, c.b, { c: c.c, val: v, price: pr }); if (a.s < 0) return no(`${nm(S, c.b)}: отказ`); moveShare(S, id, c.b, q, pr); return yes(`Куплено 10%: ${q.n}`); }
       case 'sellco': { const q = S.co[c.c]; if (!(q.sh[id] >= 10)) return no(''); q.sh[id] -= 10; if (!q.sh[id]) delete q.sh[id]; q.free += 10; R.money += sellPrice(S, id, q); return yes(`Продано 10%: ${q.n}`); }
       case 'growco': { const q = S.co[c.c]; if (S.d[q.d].o !== id && !(q.sh[id] > 50)) return no('Нужен контроль больше 50%'); if (q.l + CO_STEP > CO_MAX) return no('Предел роста'); const k = growPrice(S, q); if (R.money < k) return no(`Нужно ${Math.round(k)} млрд ₸`); R.money -= k; q.l = Math.round((q.l + CO_STEP) * 100) / 100; return yes(`${q.n}: доход и выпуск выросли`); }
+      case 'suwant': return suWant(S, id, c.g);
+      case 'sugrow': return suGrow(S, id, c.g);
       case 'loan': {
         const debt = R.debt || 0;
         if (c.v > 0) { if (debt + LOAN > loanLimit(S, id)) return no('Лимит долга исчерпан'); R.debt = debt + LOAN; R.money += LOAN; return yes(`Взят заём: ${LOAN} млрд ₸`); }
@@ -979,18 +983,36 @@ const Sim = (() => {
 
   // ---------- стартапы студентов ----------
   // Университет 2-го уровня раз в пару лет приносит идею. Заплатил — через год добыча товара выше навсегда, либо стартап прогорел.
-  // R.su: nx — день следующей идеи, run — что сейчас в работе, ok — сколько удачных по каждому товару.
+  // R.su: nx — день следующей идеи, want — какой товар заказали, run — что сейчас в работе (up — расширение),
+  // ok — ступень по каждому товару, одна ступень +10%. Ступень даёт удачный стартап (дёшево, но с риском) или расширение (дорого, зато наверняка).
   // Прогорит или нет, решается в последний день: по сети заранее не подсмотреть.
-  const SU = { uni: 2, gain: .1, max: 3, fail: .25, t: 365, wait: 60, back: 3, min: 10 };
+  const SU = { uni: 2, gain: .1, max: 3, fail: .25, t: 365, wait: 60, back: 3, min: 10, grow: [0, 5, 7], gt: 180 };
   const suHome = (S, id) => own(S, id).filter(d => (S.d[d].b.uni || 0) >= SU.uni);
   const suWorth = (S, id, g) => (S.r[id].f[g] || 0) * SU.gain * 365 * PRICE[g]; // сколько прибавка даст за год по обычной цене
   // чему студенты могут помочь: товар уже добывают, и предел удачных стартапов не достигнут
-  const suGoods = (S, id) => { const u = S.r[id].su || {}; return GOODS.filter(g => ((u.ok || {})[g] || 0) + (u.run || []).filter(x => x.g === g).length < SU.max && suWorth(S, id, g) >= 1); };
+  const suBusy = (S, id, g) => (((S.r[id].su || {}).run) || []).filter(x => x.g === g).length + (S.ask || []).filter(a => a.r === id && a.k === 'start' && a.g === g).length;
+  const suStep = (S, id, g) => (((S.r[id].su || {}).ok) || {})[g] || 0;
+  const suCan = (S, id, g) => suWorth(S, id, g) >= 1 && suStep(S, id, g) + suBusy(S, id, g) < SU.max;
+  const suGoods = (S, id) => GOODS.filter(g => suCan(S, id, g));
+  // расширение: сколько стоит следующая ступень (в годах прибавки, с округлением до 5) и почему нельзя
+  const growCost = (S, id, g) => Math.max(SU.min * 2, Math.round(suWorth(S, id, g) * (SU.grow[suStep(S, id, g)] || 0) / 5) * 5);
+  function growWhy(S, id, g) { const n = suStep(S, id, g); if (!n) return 'Сначала нужен удачный стартап'; if (n >= SU.max) return 'Это предел'; if (suBusy(S, id, g)) return 'По этому товару уже идёт работа'; return ''; }
+  function suGrow(S, id, g) {
+    const e = growWhy(S, id, g), R = S.r[id]; if (e) return no(e); const k = growCost(S, id, g); if (R.money < k) return no(`Нужно ${k} млрд ₸`);
+    R.money -= k; (R.su.run || (R.su.run = [])).push({ g, up: 1, e: S.day + SU.gt }); return yes(`Расширяем стартап: ${GNAME[g]}. Будет готово через полгода`);
+  }
+  function suWant(S, id, g) {
+    const u = S.r[id].su || (S.r[id].su = {}); if (!g) { delete u.want; return yes('Следующая идея будет любой'); }
+    if (!suCan(S, id, g)) return no(suStep(S, id, g) + suBusy(S, id, g) >= SU.max ? 'По этому товару предел' : 'Такого товара мы почти не добываем');
+    u.want = g; return yes(`Студенты думают над темой: ${GNAME[g]}`);
+  }
   function startups(S) {
     for (const id of alive(S)) {
       const R = S.r[id], u = R.su || (R.su = {});
       for (const x of (u.run || []).filter(x => S.day >= x.e)) {
-        u.run = u.run.filter(y => y !== x); const T = DATA.startups[x.g][x.v];
+        u.run = u.run.filter(y => y !== x);
+        if (x.up) { u.ok[x.g] = Math.min(SU.max, u.ok[x.g] + 1); recompute(S, id); log(S, `Стартап расширен: ${GNAME[x.g]}, теперь +${Math.round(SU.gain * 100 * u.ok[x.g])}% к добыче`, 't', [id]); continue; }
+        const T = DATA.startups[x.g][x.v];
         if (S.d[x.d].o !== id) log(S, `Стартап «${T.n}» закрылся: ${D0[x.d].n} больше не наш район`, 'n', [id]);
         else if (rnd(S) < SU.fail) log(S, `Стартап «${T.n}» прогорел: ${pick(S, DATA.startupFail)}`, 'n', [id]);
         else { u.ok = u.ok || {}; u.ok[x.g] = (u.ok[x.g] || 0) + 1; recompute(S, id); log(S, `Стартап «${T.n}» удался: ${GNAME[x.g]} +${SU.gain * 100}% к добыче`, 't', [id]); }
@@ -1000,7 +1022,8 @@ const Sim = (() => {
       if (u.nx === undefined) { u.nx = S.day + 365 + Math.floor(rnd(S) * 365); continue; }
       if (S.day < u.nx) continue; u.nx = S.day + 600 + Math.floor(rnd(S) * 260);
       const gs = suGoods(S, id); if (!gs.length) continue;
-      const g = pick(S, gs), a = { id: S.oid++, r: id, d: pick(S, ds), k: 'start', g, v: Math.floor(rnd(S) * DATA.startups[g].length), c: Math.max(SU.min, Math.round(suWorth(S, id, g) * SU.back / 5) * 5), e: S.day + SU.wait };
+      const g = gs.includes(u.want) ? u.want : pick(S, gs); delete u.want;
+      const a = { id: S.oid++, r: id, d: pick(S, ds), k: 'start', g, v: Math.floor(rnd(S) * DATA.startups[g].length), c: Math.max(SU.min, Math.round(suWorth(S, id, g) * SU.back / 5) * 5), e: S.day + SU.wait };
       (S.ask || (S.ask = [])).push(a); if (!isHum(S, id)) aiReply(S, a);
     }
   }
@@ -1110,6 +1133,6 @@ const Sim = (() => {
     if (S.day % 10 === 0) victory(S);
     if (typeof AI !== 'undefined') AI.tick(S);
   }
-  return { unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor };
+  return { unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor, suCan, suStep, suBusy, growCost, growWhy };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

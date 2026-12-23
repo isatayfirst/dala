@@ -18,3 +18,16 @@ test('старое сохранение без стартапов', () => { cons
 test('удача поднимает добычу и товар по долям', () => {
   const S = mk(), f = ok => { S.r.kyz.su = { ok }; Sim.recompute(S); return Sim.econ(S, 'kyz', Sim.tally(S).kyz); }, a = f({}), b = f({ fuel: 1 }); A(b.fuel > a.fuel); A(Math.abs(b.shr.fuel / a.shr.fuel - 1.1) < 1e-9); A.equal(b.food, a.food);
 });
+test('заказ направления: следующая идея про выбранный товар, потом заказ сбрасывается', () => {
+  for (const g of Sim.GOODS) {
+    const S = mk(); say(S, ask(S), 1); A(!Sim.cmd(S, 'kyz', { t: 'suwant', g: 'gold' }).ok); if (!Sim.suCan(S, 'kyz', g)) continue; A(Sim.cmd(S, 'kyz', { t: 'suwant', g }).ok);
+    S.r.kyz.su.nx = S.day + 1; while (!ask(S)) Sim.tick(S); A.equal(ask(S).g, g); A(!S.r.kyz.su.want);
+  }
+  const S = mk(); say(S, ask(S), 1); S.r.kyz.su.ok = { fuel: 3 }; A(!Sim.cmd(S, 'kyz', { t: 'suwant', g: 'fuel' }).ok); S.r.kyz.su.want = 'fuel'; S.r.kyz.su.nx = S.day + 1; while (!ask(S)) Sim.tick(S); A.notEqual(ask(S).g, 'fuel');
+});
+test('расширение: +20%, потом +30%, дальше предел; дороже нового стартапа', () => {
+  const S = mk(), grow = () => Sim.cmd(S, 'kyz', { t: 'sugrow', g: 'fuel' }).ok, R = S.r.kyz; say(S, ask(S), 1); R.su.ok = {}; A(!grow(), 'без удачного стартапа нельзя');
+  R.su.ok = { fuel: 1 }; Sim.recompute(S); R.su.nx = 1e9; const k = Sim.growCost(S, 'kyz', 'fuel'); R.money = k - 1; A(!grow()); R.money = 5000; let last = 0;
+  for (const n of [2, 3]) { const c = Sim.growCost(S, 'kyz', 'fuel'), m = R.money; A(c > last); last = c; A(grow()); A.equal(R.money, m - c); A(!grow(), 'два расширения сразу нельзя'); for (let i = 0; i < Sim.SU.gt; i++) Sim.tick(S); A.equal(R.su.ok.fuel, n); A(!R.su.run.length); }
+  A(!grow()); A(!Sim.suCan(S, 'kyz', 'fuel'));
+});

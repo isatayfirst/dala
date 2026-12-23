@@ -13,7 +13,7 @@ const AI = (() => {
       if (!h) {
         if ((S.day + i * 3) % D.think === 0) plans(S, id);
         if ((S.day + i * 5) % (D.think * 2 + 4) === 0) diplomacy(S, id, D);
-        if ((S.day + i * 7) % 20 === 0) { business(S, id, D); spies(S, id, D); }
+        if ((S.day + i * 7) % 20 === 0) { business(S, id, D); scale(S, id); spies(S, id, D); }
       }
       if (w) { if ((S.day + i) % 2 === 0 && (!h || R.gen !== 'man')) general(S, id, h ? R.gen : 'att'); }
       else if ((!h || R.gen !== 'man') && (S.day + i) % 12 === 0) guard(S, id);
@@ -94,6 +94,8 @@ const AI = (() => {
     const c = S.co.filter(q => q.free >= 10 && X.coOpen(S, q)).map(q => ({ q, s: (S.d[q.d].o === id ? 2 : 0) + (q.sh[id] ? 1 : 0) + rnd(S) * 2 - X.coVal(S, q) * .1 / R.money * 3 })).sort((a, b) => b.s - a.s)[0]; if (c && X.coVal(S, c.q) * .1 < R.money * .5) X.cmd(S, id, { t: 'buyco', c: c.q.id });
     const g = S.co.filter(q => q.sh[id] >= 50 && S.d[q.d].o === id && q.l + X.CO_STEP <= X.CO_MAX && X.coOpen(S, q) && X.growPrice(S, q) < R.money * .35)[0]; if (g) X.cmd(S, id, { t: 'growco', c: g.id });
   }
+  // расширяет удачные стартапы, когда деньги свободны
+  function scale(S, id) { const R = S.r[id]; if (X.enemies(S, id).length) return; const g = X.GOODS.find(g => !X.growWhy(S, id, g) && R.money > X.growCost(S, id, g) * 2 + 150); if (g) X.cmd(S, id, { t: 'sugrow', g }); }
   function spies(S, id, D) {
     const R = S.r[id]; if (S.diff < 1 || R.infl < 90 || R.ops.length || rnd(S) > .25 + D.aggr * .2) return;
     const c = X.neighbours(S, id).filter(b => X.rel(S, id, b) < -5 && !X.ally(S, id, b) && !X.pact(S, id, b)); if (!c.length) return; const b = X.pick(S, c), lure = X.own(S, b).some(d => d !== S.r[b].cap && S.d[d].loy < 34 && X.M.nb[d].some(n => S.d[n].o === id));

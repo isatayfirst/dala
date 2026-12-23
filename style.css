@@ -238,3 +238,4 @@ html.calm :is(*,*::before,*::after){animation:none!important;transition:none!imp
 #tip .dtip .g span.mut{background:none;padding:0;color:var(--mut)}
 #tip .dtip .i{width:1.05rem;height:1.05rem;vertical-align:0;color:#9a6b12}
 #tip .dtip .lv i{background:rgba(20,40,45,.16)}#tip .dtip .lv i.f{background:#c48a1c}
+.su .want{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;font-size:.82rem;color:var(--mut)}.su .want{margin-bottom:.5rem}.su .chips span{display:inline-flex;align-items:center;gap:.45rem}.su .chips i{font-style:normal;color:var(--mut)}
