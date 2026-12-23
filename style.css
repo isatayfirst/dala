@@ -261,3 +261,8 @@ html.calm :is(*,*::before,*::after){animation:none!important;transition:none!imp
 .wptot{margin-top:.5rem;display:grid;gap:.2rem}.wptot .kv span{display:flex;align-items:center;gap:.35rem}.wptot .kv b{font-size:.82rem;font-weight:600;text-align:right}
 .wpm .bd>*{flex-shrink:0}.wpm .wpds{flex:none}
 .wpm .bd{grid-auto-rows:max-content}
+/* дележ на карте */
+#tip .dtip .plan{margin-top:.4rem;padding:.35rem .5rem;border-radius:.4rem;background:rgba(230,177,74,.18);display:grid;gap:.1rem;font-size:.85rem}#tip .dtip .plan b{font-weight:700}#tip .dtip .plan small{color:var(--mut);font-size:.75rem}
+.wpm .wpmap{justify-self:start;display:inline-flex;align-items:center;gap:.4rem;background:var(--gold);color:var(--dark);font-weight:700}
+#army .seg.pal{display:inline-flex;flex-wrap:wrap;gap:2px;background:rgba(0,0,0,.2);border-radius:.45rem;padding:2px}#army .seg.pal button{display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .55rem;border-radius:.35rem;font-size:.8rem;font-weight:600}#army .seg.pal button.on{background:var(--felt);color:var(--dark)}#army .seg.pal b{opacity:.7}
+#tip .dtip .plan span{display:inline-flex;align-items:center;gap:.3rem;flex-wrap:wrap}

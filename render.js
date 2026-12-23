@@ -167,7 +167,7 @@ const View = (() => {
   const isNight = () => !!document.querySelector('#net.home:not([hidden])'); // в главном меню вокруг страны темно, чтобы не было белого поля
   const layer = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d', { alpha: false }), ok: false }; };
   let L = null, L0 = null, urgent = '', fills = '', lastFill = 0, fadeT = -1e9; const FADE = 240;
-  const sigNow = () => { const SP = st.split; return [ver, st.mode, st.pick, isNight(), SP ? [...SP.pool].join() + '/' + [...SP.mine].join() + '/' + SP.other : '', st.place ? Object.keys(st.place).join() : ''].join('|'); };
+  const sigNow = () => { const SP = st.split; return [ver, st.mode, st.pick, isNight(), SP ? [...SP.pool].join() + '/' + [...SP.mine].join() + '/' + SP.other : '', st.plan ? [...st.plan.pool].join() + '/' + Object.entries(st.plan.give).join() : '', st.place ? Object.keys(st.place).join() : ''].join('|'); };
   const sigFill = () => { let s = ''; for (const id in S.d) s += fillOf(id) + (S.d[id].c === S.d[id].o ? '' : S.d[id].c); return s; };
   const edge = () => Math.round(Math.min(180, Math.min(W, H) * .24)); // запас карты за краем экрана
   function base(l, c) { // нарисовать карту в слой l для камеры c
@@ -228,6 +228,9 @@ const View = (() => {
       cx.fillStyle = 'rgba(220,223,216,.66)'; for (const id in P.d) if (!SP.pool.has(id) && on(P.d[id].b)) cx.fill(P.d[id].p, 'evenodd');
       for (const id of SP.pool) { const mine = SP.mine.has(id); cx.fillStyle = mine ? col(me) : SP.other ? col(SP.other) : IVORY; cx.globalAlpha = mine ? 1 : SP.other ? .55 : .82; cx.fill(P.d[id].p, 'evenodd'); cx.globalAlpha = 1; }
     }
+    // план войны: районы врага в цвет того, кому достанутся, остальное приглушено
+    const PLN = st.plan;
+    if (PLN) { cx.fillStyle = 'rgba(220,223,216,.62)'; for (const id in P.d) if (!PLN.pool.has(id) && on(P.d[id].b)) cx.fill(P.d[id].p, 'evenodd'); for (const id of PLN.pool) { const w = PLN.give[id]; cx.fillStyle = w ? col(w) : IVORY; cx.globalAlpha = w ? .95 : .8; cx.fill(P.d[id].p, 'evenodd'); cx.globalAlpha = 1; } }
     // шнур: тёмная подкладка, белый стежок
     const b = Math.max(1, Math.min(2.1, k * 2.2)); cx.strokeStyle = INK; cx.lineWidth = px(4.2 * b); const D = dip(), big = D ? own.rest : own.big; if (D) { cx.stroke(own.out); cx.lineWidth = px(1.5 * b); cx.stroke(own.in); cx.lineWidth = px(4.2 * b); } cx.stroke(big); cx.strokeStyle = IVORY; cx.lineWidth = px(1.7 * b); if (D) cx.stroke(own.out); cx.setLineDash([px(6 * b), px(4 * b)]); cx.stroke(big); // вокруг союза шнур сплошной, внутри него граница тонкая
     cx.setLineDash([]); cx.strokeStyle = IVORY; cx.lineWidth = px(6.6 * b); cx.stroke(own.war); cx.strokeStyle = WAR; cx.lineWidth = px(4.4 * b); cx.stroke(own.war);
@@ -264,6 +267,7 @@ const View = (() => {
         halo((mine ? '✓ ' : '') + KZ.districts[id], x, y, `${mine ? 700 : 600} ${id === SP.hover ? 16 : 13}px "Golos Text", sans-serif`, id === SP.hover ? '#f2c14e' : '#fff', 4);
       }
     }
+    if (st.plan) { cx.textAlign = 'center'; cx.textBaseline = 'middle'; for (const id of st.plan.pool) { const [x, y] = toS(...P.d[id].c), w = st.plan.give[id]; if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; halo((w ? '✓ ' : '') + KZ.districts[id], x, y, `${w ? 700 : 600} ${id === st.hover ? 15 : 13}px "Golos Text", sans-serif`, '#fff', 4); } }
     if (st.box) { cx.strokeStyle = INK; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.strokeRect(st.box[0], st.box[1], st.box[2] - st.box[0], st.box[3] - st.box[1]); cx.setLineDash([]); }
   }
   function terrain(px, on) { // горы, пески, леса: редкие стежки по войлоку
