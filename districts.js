@@ -21,6 +21,13 @@
     trade: T('Торговый путь', 'граница, склады и рынки', ['Новый пропускной пункт', 'Дома для своих', 'Большой рынок', 'Фабрика у дороги', 'Ворота страны'], [{ b: 'road' }, { b: 'home' }, { k: { base: .15 } }, { b: 'fact' }, { k: { base: .2, loy: 5 } }], [{ trade: .12 }, { happy: 2 }, { money: .04, infl: .08 }, { money: .04 }, { trade: .2, charm: 6 }]),
     nature: T('Природа', 'горы, леса и гости', ['Дороги к природе', 'Гостевые дома', 'Охрана природы', 'Мастерские', 'Край туристов'], [{ b: 'road' }, { b: 'home' }, { k: { loy: 8, water: 1 } }, { k: { base: .12 } }, { k: { base: .2, loy: 5 } }], [{ eco: 4 }, { happy: 2 }, { eco: 6 }, { money: .04 }, { money: .05, happy: 2 }])
   };
+  // особое здание, если район стал областью и прошёл «Свой путь» до конца (для областей страны они в DATA.special)
+  const SPECIAL = {
+    people: { n: 'Деловой квартал', m: { money: .04, happy: 4 } }, farm: { n: 'Агрокомбинат', m: { food: .25, trade: .1 } }, herd: { n: 'Мясной кластер', m: { food: .2, trade: .15 } },
+    water: { n: 'Большой рыбный порт', m: { water: .15, food: .15 } }, oil: { n: 'Нефтеперерабатывающий завод', m: { fuel: .25, trade: .1 } }, coal: { n: 'Энергокомплекс', m: { energy: .25, metal: .1 } },
+    metal: { n: 'Горно-металлургический гигант', m: { metal: .25, army: .08 } }, uran: { n: 'Атомный институт', m: { sci: .2, energy: .15 } }, space: { n: 'Частный космодром', m: { sci: .25, infl: .1 } },
+    trade: { n: 'Свободная торговая зона', m: { trade: .3, infl: .1 } }, nature: { n: 'Национальный парк', m: { eco: 8, happy: 4, infl: .1 } }
+  };
   // чем район живёт, если в district-focus.js не сказано иначе
   const kind = d => d.id === '129' ? 'space' : d.pop > 250 || d.ter === 'c' ? 'people' : d.oil >= 2 ? 'oil' : d.coal >= 2 ? 'coal' : d.uran >= 2 ? 'uran' : d.metal >= 2 ? 'metal' : ['10', '163', '143'].includes(d.id) ? 'trade' : d.ter === 'm' ? 'nature' : d.food >= 2 ? 'farm' : d.water >= 2 ? 'water' : 'herd';
 
@@ -55,6 +62,7 @@
     const P = (DATA.districtPath || {})[d.id] || {}, type = DATA.dtypes[P.type] ? P.type : kind(d), Y = DATA.dtypes[type], id = 'd' + d.id, short = d.n.replace(/ \(.*\)/, '').replace(/ и .*/, ''), g = P.reg || {};
     d.type = type; d.path = P.names && P.names.length === 5 ? P.names : Y.names; d.about = P.about || '';
     hide(DATA.regions, id, { n: g.n || `Область ${short}`, s: g.s || short, kz: g.kz || '', col: hex(i * 137.5 % 360, .36, i % 2 ? .42 : .54), cap: d.id, grp: 1, w: '', trait: `Новая область: ${Y.n.toLowerCase()}`, td: d.about || `Бывший район, который стал областью. Живёт тем, что здесь есть: ${Y.d}.`, m: { loy: .2, def: .1 }, from: d.id });
+    hide(DATA.special, id, [{ at: d.id, ...SPECIAL[type] }]);
     hide(DATA.focusOwn, id, DATA.path5(...Y.own.map((m, k) => ({ n: d.path[k], m }))));
     hide(DATA.focusOwn2, id, DATA.path3({ n: 'Свой акимат', m: { infl: .15, happy: 2 } }, { n: 'Свой бюджет', m: { money: .06, share: .08 } }, { n: 'Граница на замке', m: { def: .15, loy: .15 }, u: ['inf', 2] }));
   });
