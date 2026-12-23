@@ -7,7 +7,7 @@ const AI = (() => {
   function tick(S) {
     const ids = X.alive(S), D = DATA.difficulty[S.diff];
     ids.forEach((id, i) => {
-      const R = S.r[id], h = X.isHum(S, id); if (!R.alive) return;
+      const R = S.r[id], h = X.isHum(S, id); if (!R.alive || R.out) return; // капитулировала: ждёт решения победителя
       const w = X.enemies(S, id).length;
       if ((!h || R.adv) && (S.day + i * 3) % D.think === 0) economy(S, id, h);
       if (!h) {
@@ -15,8 +15,10 @@ const AI = (() => {
         if ((S.day + i * 5) % (D.think * 2 + 4) === 0) diplomacy(S, id, D);
         if ((S.day + i * 7) % 20 === 0) { business(S, id, D); scale(S, id); spies(S, id, D); }
       }
-      if (w) { if ((S.day + i) % 2 === 0 && (!h || R.gen !== 'man')) general(S, id, h ? R.gen : 'att'); }
-      else if ((!h || R.gen !== 'man') && (S.day + i) % 12 === 0) guard(S, id);
+      // у игрока: штаб области ведёт бригады вне армий, а у каждой армии свой приказ
+      const arm = h && R.arm || {}, free = u => !u.g || !arm[u.g], orders = [[(!h || R.gen !== 'man') && (h ? R.gen : 'att'), free]];
+      for (const g in arm) if (arm[g].ord !== 'man') orders.push([arm[g].ord, u => u.g === +g]);
+      for (const [mode, pick] of orders) { if (!mode) continue; if (w) { if ((S.day + i) % 2 === 0) general(S, id, mode, pick); } else if ((S.day + i) % 12 === 0) guard(S, id, pick); }
     });
   }
 
@@ -144,8 +146,8 @@ const AI = (() => {
   function near(S, id) { // районы, откуда видно врага
     const F = {}; for (const d in S.d) { const o = S.d[d].o; if (!X.ally(S, id, o)) continue; const e = X.M.nb[d].filter(n => X.war(S, id, S.d[n].o)); if (e.length) F[d] = e; } return F;
   }
-  function general(S, id, mode) {
-    const F = near(S, id), by = {}, mine = X.unitsOf(S, id); for (const u of S.u) (by[u.d] = by[u.d] || []).push(u);
+  function general(S, id, mode, pick = () => true) {
+    const F = near(S, id), by = {}, mine = X.unitsOf(S, id).filter(pick); for (const u of S.u) (by[u.d] = by[u.d] || []).push(u);
     const bad = t => (by[t] || []).filter(e => X.war(S, id, e.o)); const used = new Set();
     for (const u of mine) if (u.path.length) { const t = u.path[0], hot = X.war(S, id, S.d[t].o); if (hot && (u.org < 25 || (S.d[t].bt && S.d[t].ratio < .55))) { u.path = []; u.p = 0; } else if (hot) used.add(u.id); else if (S.day % 10 === 0 && !F[u.path[u.path.length - 1]]) { u.path = []; } else used.add(u.id); }
     // удары
@@ -171,8 +173,8 @@ const AI = (() => {
       if (b) { const p = X.route(S, id, u.d, b, true); if (p && p.length) { u.path = p; u.p = 0; if (at) at.h -= my; load[b].h += my; } }
     }
   }
-  function guard(S, id) { // мирное время: стоять у опасных границ
-    const R = S.r[id], us = X.unitsOf(S, id); if (!us.length) return; const B = {};
+  function guard(S, id, pick = () => true) { // мирное время: стоять у опасных границ
+    const R = S.r[id], us = X.unitsOf(S, id).filter(pick); if (!us.length) return; const B = {};
     for (const d of X.own(S, id)) { let r = d === R.cap ? 1.5 : 0; for (const n of X.M.nb[d]) { const o = S.d[n].o; if (o === id || X.ally(S, id, o)) continue; r = Math.max(r, (X.pact(S, id, o) ? .3 : 1) * (1.2 - X.rel(S, id, o) / 80) * (1 + X.value(d) / 25)); } if (r > 0) B[d] = { r, h: 0 }; }
     for (const u of us) { const t = u.path.length ? u.path[u.path.length - 1] : u.d; if (B[t]) B[t].h++; }
     for (const u of us) { if (u.path.length) continue; const at = B[u.d]; if (at && at.h <= 1) continue; let b = null, bs = at ? at.r / at.h * 1.6 : 0; for (const d in B) { const s = B[d].r / (B[d].h + 1); if (s > bs) { bs = s; b = d; } } if (b) { const p = X.route(S, id, u.d, b); if (p && p.length) { u.path = p; if (at) at.h--; B[b].h++; } } }

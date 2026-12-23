@@ -252,17 +252,18 @@ async function build() {
   const prevCol = {}, tmp = new THREE.Color(), seenFlash = {}; let colorKey = '', colorAt = 0;
   function colors(now, force) {
     const S = A.S, st = A.st; if (!S || !S.d) return; if (!force && now - colorAt < 180) return; colorAt = now;
-    const SP = st.split, me = A.me, key = [A.ver, st.mode, st.pick, st.hover, st.place ? Object.keys(st.place).join() : '', SP ? [...SP.pool].join() + '/' + [...SP.mine].join() + SP.other + SP.hover : '', Object.keys(A.flash).join(), A.isNight()].join('|') + ids.map(id => A.fillOf(id)).join();
+    const SP = st.split, me = A.me, key = [A.ver, st.mode, st.pick, st.hover, st.place ? Object.keys(st.place).join() : '', SP ? [...SP.pool].join() + '/' + [...SP.mine].join() + SP.other + SP.hover : '', st.plan ? [...st.plan.pool].join() + '/' + Object.entries(st.plan.give).join() : '', Object.keys(A.flash).join(), A.isNight()].join('|') + ids.map(id => A.fillOf(id)).join();
     if (key === colorKey) return; colorKey = key; const tt = performance.now() / 1000;
     for (const id of ids) {
       const q = D[id], d = S.d[id], o = q.i * 4; if (!d) continue; let fill = A.fillOf(id), dim = 0, light = 0;
       if (st.place && !st.place[id]) dim = .62; if (st.pick && d.o !== st.pick) dim = .5;
       if (SP) { if (!SP.pool.has(id)) dim = .66; else { const mine = SP.mine.has(id); fill = mine ? V.col(me) : SP.other ? V.col(SP.other) : '#f7f6f1'; dim = mine ? 0 : SP.other ? .35 : .1; if (id === SP.hover) light = 1.6; } }
+      const PL = st.plan; if (PL) { if (!PL.pool.has(id)) dim = .66; else { const w = PL.give[id]; fill = w ? V.col(w) : '#f7f6f1'; dim = w ? 0 : .12; if (id === st.hover) light = 1.6; } }
       if (id === st.hover) light = Math.max(light, 1);
       tmp.set(fill); const r = tmp.r, g = tmp.g, b = tmp.b;
       const was = prevCol[id]; if (A.flash[id] && !seenFlash[id + A.flash[id]] && was) { seenFlash[id + A.flash[id]] = 1; dataArr.set([was[0], was[1], was[2], tt + .05], (MAXID + q.i) * 4); plant(id, d.o); }
       dataArr.set([r, g, b, dim], o); prevCol[id] = [r, g, b];
-      const hatch = st.mode === 'pol' && d.c !== d.o && !SP; tmp.set(V.col(d.c));
+      const hatch = st.mode === 'pol' && d.c !== d.o && !SP && !st.plan; tmp.set(V.col(d.c));
       dataArr.set([q.c[0], q.c[1], q.R, hatch ? 1 : 0], (2 * MAXID + q.i) * 4); dataArr.set([tmp.r, tmp.g, tmp.b, light], (3 * MAXID + q.i) * 4);
     }
     data.needsUpdate = true;

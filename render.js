@@ -167,7 +167,7 @@ const View = (() => {
   const isNight = () => !!document.querySelector('#net.home:not([hidden])'); // в главном меню вокруг страны темно, чтобы не было белого поля
   const layer = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d', { alpha: false }), ok: false }; };
   let L = null, L0 = null, urgent = '', fills = '', lastFill = 0, fadeT = -1e9; const FADE = 240;
-  const sigNow = () => { const SP = st.split; return [ver, st.mode, st.pick, isNight(), SP ? [...SP.pool].join() + '/' + [...SP.mine].join() + '/' + SP.other : '', st.place ? Object.keys(st.place).join() : ''].join('|'); };
+  const sigNow = () => { const SP = st.split; return [ver, st.mode, st.pick, isNight(), SP ? [...SP.pool].join() + '/' + [...SP.mine].join() + '/' + SP.other : '', st.plan ? [...st.plan.pool].join() + '/' + Object.entries(st.plan.give).join() : '', st.place ? Object.keys(st.place).join() : ''].join('|'); };
   const sigFill = () => { let s = ''; for (const id in S.d) s += fillOf(id) + (S.d[id].c === S.d[id].o ? '' : S.d[id].c); return s; };
   const edge = () => Math.round(Math.min(180, Math.min(W, H) * .24)); // запас карты за краем экрана
   function base(l, c) { // нарисовать карту в слой l для камеры c
@@ -228,6 +228,9 @@ const View = (() => {
       cx.fillStyle = 'rgba(220,223,216,.66)'; for (const id in P.d) if (!SP.pool.has(id) && on(P.d[id].b)) cx.fill(P.d[id].p, 'evenodd');
       for (const id of SP.pool) { const mine = SP.mine.has(id); cx.fillStyle = mine ? col(me) : SP.other ? col(SP.other) : IVORY; cx.globalAlpha = mine ? 1 : SP.other ? .55 : .82; cx.fill(P.d[id].p, 'evenodd'); cx.globalAlpha = 1; }
     }
+    // план войны: районы врага в цвет того, кому достанутся, остальное приглушено
+    const PLN = st.plan;
+    if (PLN) { cx.fillStyle = 'rgba(220,223,216,.62)'; for (const id in P.d) if (!PLN.pool.has(id) && on(P.d[id].b)) cx.fill(P.d[id].p, 'evenodd'); for (const id of PLN.pool) { const w = PLN.give[id]; cx.fillStyle = w ? col(w) : IVORY; cx.globalAlpha = w ? .95 : .8; cx.fill(P.d[id].p, 'evenodd'); cx.globalAlpha = 1; } }
     // шнур: тёмная подкладка, белый стежок
     const b = Math.max(1, Math.min(2.1, k * 2.2)); cx.strokeStyle = INK; cx.lineWidth = px(4.2 * b); const D = dip(), big = D ? own.rest : own.big; if (D) { cx.stroke(own.out); cx.lineWidth = px(1.5 * b); cx.stroke(own.in); cx.lineWidth = px(4.2 * b); } cx.stroke(big); cx.strokeStyle = IVORY; cx.lineWidth = px(1.7 * b); if (D) cx.stroke(own.out); cx.setLineDash([px(6 * b), px(4 * b)]); cx.stroke(big); // вокруг союза шнур сплошной, внутри него граница тонкая
     cx.setLineDash([]); cx.strokeStyle = IVORY; cx.lineWidth = px(6.6 * b); cx.stroke(own.war); cx.strokeStyle = WAR; cx.lineWidth = px(4.4 * b); cx.stroke(own.war);
@@ -264,6 +267,7 @@ const View = (() => {
         halo((mine ? '✓ ' : '') + KZ.districts[id], x, y, `${mine ? 700 : 600} ${id === SP.hover ? 16 : 13}px "Golos Text", sans-serif`, id === SP.hover ? '#f2c14e' : '#fff', 4);
       }
     }
+    if (st.plan) { cx.textAlign = 'center'; cx.textBaseline = 'middle'; for (const id of st.plan.pool) { const [x, y] = toS(...P.d[id].c), w = st.plan.give[id]; if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; halo((w ? '✓ ' : '') + KZ.districts[id], x, y, `${w ? 700 : 600} ${id === st.hover ? 15 : 13}px "Golos Text", sans-serif`, '#fff', 4); } }
     if (st.box) { cx.strokeStyle = INK; cx.lineWidth = 1.5; cx.setLineDash([5, 4]); cx.strokeRect(st.box[0], st.box[1], st.box[2] - st.box[0], st.box[3] - st.box[1]); cx.setLineDash([]); }
   }
   function terrain(px, on) { // горы, пески, леса: редкие стежки по войлоку
@@ -292,7 +296,8 @@ const View = (() => {
       cx.fillStyle = c; cx.beginPath(); cx.roundRect(x - w / 2, y - h / 2, w, h, 5); cx.fill(); cx.strokeStyle = sel ? '#fff' : INK; cx.lineWidth = sel ? 3 : 1.6; cx.stroke(); if (pal(g.o) || D && Sim.war(S, me, g.o)) { cx.strokeStyle = pal(g.o) ? '#b9efc4' : '#ff6b6b'; cx.lineWidth = 2; cx.stroke(); } if (sel) { cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath(); cx.roundRect(x - w / 2 - 2.4, y - h / 2 - 2.4, w + 4.8, h + 4.8, 7); cx.stroke(); }
       const cnt = {}; g.us.forEach(u => cnt[u.t] = (cnt[u.t] || 0) + 1); const t = ['arm', 'air', 'art', 'inf'].sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0))[0]; cx.save(); cx.translate(x - w / 2 + 3 * z, y - h / 2 + 2 * z); cx.scale(.7 * z, .7 * z); cx.fillStyle = '#fff'; cx.fill(ICON[t], 'evenodd'); cx.restore();
       cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = `700 ${12 * z}px "Golos Text", sans-serif`; cx.fillText(g.us.length, x + w / 2 - 8 * z, y - 1.5 * z);
-      if (g.us.some(u => u.el)) { cx.font = `700 ${15 * z}px "Golos Text", sans-serif`; cx.lineWidth = 3; cx.strokeStyle = INK; cx.strokeText('★', x - w / 2, y - h / 2); cx.fillStyle = '#ffd98a'; cx.fillText('★', x - w / 2, y - h / 2); } // элитная бригада
+      if (g.us.some(u => u.el)) { cx.font = `700 ${15 * z}px "Golos Text", sans-serif`; cx.lineWidth = 3; cx.strokeStyle = INK; cx.strokeText('★', x - w / 2, y - h / 2); cx.fillStyle = '#ffd98a'; cx.fillText('★', x - w / 2, y - h / 2); }
+      const gn = g.o === me && g.us[0].g; if (gn && g.us.every(u => u.g === gn)) { const r = 7.5 * z, bx2 = x + w / 2, by2 = y - h / 2; cx.beginPath(); cx.arc(bx2, by2, r, 0, 7); cx.fillStyle = IVORY; cx.fill(); cx.lineWidth = 1.5; cx.strokeStyle = INK; cx.stroke(); cx.fillStyle = INK; cx.font = `800 ${10 * z}px "Golos Text", sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(gn, bx2, by2 + .5); } // номер армии // элитная бригада
       const s = g.us.reduce((a, u) => a + u.s, 0) / g.us.length / 100, o = g.us.reduce((a, u) => a + u.org, 0) / g.us.length / 100; cx.fillStyle = 'rgba(15,20,22,.65)'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 6 * z, w - 6, 4 * z); cx.fillStyle = '#f2c14e'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 6 * z, (w - 6) * Math.max(0, s), 2 * z); cx.fillStyle = '#9fe0c0'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 4 * z, (w - 6) * Math.max(0, o), 2 * z);
     }
     if (G) G.stacks(L, now);
