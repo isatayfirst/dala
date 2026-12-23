@@ -192,7 +192,7 @@
   const kv = (a, b, c = '') => `<div class="kv"><span class="mut">${a}</span><b class="${c}">${b}</b></div>`;
   const empty = (i, t) => `<p class="none">${ic(i)}<span>${t}</span></p>`;
   const ADV = [['Строю сам', 'Решаешь всё сам'], ['Поровну', 'Всего понемногу'], ['Деньги', 'Доход области'], ['Люди', 'Быт и жильё'], ['Армия', 'Базы и бригады']];
-  const FAR = { ind: ['metal', 'Металл и топливо'], agro: ['food', 'Еда'] }; // чей порог доли снижает ветка
+  const FAR = { ind: ['metal', 'Металл и топливо', 'чужие металл и топливо'], agro: ['food', 'Еда', 'чужая еда'] }; // чей порог доли снижает ветка
   const STEP = { ind: { 1: 'порог доли 50%', 2: 'третья стройка', 3: 'порог доли 40%' }, agro: { 1: 'порог доли 50%', 3: 'порог доли 40%' }, energy: { 0: 'ветер и солнце', 3: 'АЭС' }, dig: { 1: 'торговый договор', 3: 'торговый договор' }, mil: { 0: 'танки', 2: 'дроны' } }; // что открывает шаг науки
   const P = {
     region() {
@@ -240,7 +240,7 @@
     sci() {
       return ['Наука', Object.entries(DATA.tech).map(([k, T]) => {
         const l = R.tech[k], on = R.res === k, c = DATA.techCost[l], left = on ? c - (R.sciP || 0) : c, days = n0(Math.max(1, left / (R.f.sci * (R.sci > 20 ? 1.7 : 1))));
-        return bx('tc' + (on ? ' now' : ''), T.n, `<p class="mut"${FAR[k] ? ` title="${FAR[k][1]} из предприятий в чужой области приходит, если наша доля не меньше порога. Науку поднимаем, порог падает: 60, 50, 40%"` : ''}>Каждый шаг: ${modT(T.m).toLowerCase()}${FAR[k] ? `. ${FAR[k][1]} из чужих областей: с доли ${Sim.resFar(S, me, FAR[k][0])}%` : ''}${l < 5 && (STEP[k] || {})[l] ? `. Следующий откроет: ${STEP[k][l]}` : ''}</p><ol>${T.l.map((n, i) => `<li class="${i < l ? 'f' : i === l ? on ? 'cur' : 'nx' : ''}"${(STEP[k] || {})[i] !== undefined ? ` title="Откроет: ${STEP[k][i]}"` : ''}><b>${n}</b>${(STEP[k] || {})[i] !== undefined ? `<small>Откроет: ${STEP[k][i]}</small>` : ''}${on && i === l ? bar(R.sciP || 0, c) : ''}</li>`).join('')}</ol>${l < 5 ? `<button class="b ${on ? 'on' : 'p'}" data-a="res" data-v="${k}" ${on ? 'disabled' : ''}>${on ? `Изучаем, ещё ${days} дн.` : `Изучать, ${days} дн.`}</button>` : '<p class="b good">Изучено полностью</p>'}`, `${l} из 5`);
+        return bx('tc' + (on ? ' now' : ''), T.n, `<p class="mut"${FAR[k] ? ` title="${FAR[k][1]} из предприятий в чужой области приходит, если наша доля не меньше порога. Науку поднимаем, порог падает: 60, 50, 40%"` : ''}>Каждый шаг: ${modT(T.m).toLowerCase()}${l < 5 && (STEP[k] || {})[l] ? `. Следующий откроет: ${STEP[k][l]}` : ''}</p><ol>${T.l.map((n, i) => `<li class="${i < l ? 'f' : i === l ? on ? 'cur' : 'nx' : ''}"${(STEP[k] || {})[i] !== undefined ? ` title="Откроет: ${STEP[k][i]}"` : ''}><b>${n}</b>${(STEP[k] || {})[i] !== undefined ? `<small>Откроет: ${STEP[k][i]}</small>` : ''}${on && i === l ? bar(R.sciP || 0, c) : ''}</li>`).join('')}</ol>${l < 5 ? `<button class="b ${on ? 'on' : 'p'}" data-a="res" data-v="${k}" ${on ? 'disabled' : ''}>${on ? `Изучаем, ещё ${days} дн.` : `Изучать, ${days} дн.`}</button>` : '<p class="b good">Изучено полностью</p>'}`, `${l} из 5${FAR[k] ? `, ${FAR[k][2]} с доли ${Sim.resFar(S, me, FAR[k][0])}%` : ''}`);
       }).join('') + startRow(), [['Наука в день', n2(R.f.sci)], ['Запас', n0(R.sci)], ...(R.res ? [['Смена ветки', 'шаг сгорит']] : [])]];
     },
     dip() {
