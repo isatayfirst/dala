@@ -88,7 +88,7 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 #modes{right:.8rem;bottom:.8rem;white-space:nowrap}#guide{left:calc(var(--rail) + .8rem);bottom:.8rem}
 #army{left:calc((100% + var(--fl,0px) - var(--fr,0px))/2);bottom:4.2rem;transform:translateX(-50%);max-width:calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem);flex-wrap:wrap;width:max-content}
 #feed{right:calc(var(--fr,0px) + .8rem);bottom:4.2rem;width:21rem}#toast{top:calc(var(--toph) + .9rem);left:calc((100% + var(--fl,0px) - var(--fr,0px))/2)}
-body:has(#army:not([hidden])) #feed{bottom:8.4rem}
+body:has(#modes .leg) #feed{bottom:6.4rem}body:has(#army:not([hidden])) #feed{bottom:8.4rem}
 /* окна */
 #modal{padding:1.2rem}.mo{width:58rem}.mo>header{padding:1rem 1.6rem 1.1rem}.mo .bd{padding:1.2rem 1.6rem 1.5rem}.mo .op{grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
 .mo.pause{width:80rem}.mo.pause>header{display:flex;align-items:baseline;gap:1.4rem}.mo.pause>header h2{font-size:1.9rem}.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.9rem}.tiles .tile{height:9.5rem;padding:1rem 1.1rem}
@@ -110,3 +110,6 @@ body:has(#army:not([hidden])) #feed{bottom:8.4rem}
 #tabs button[data-long]{font-size:.74rem}#panel .goods>h3{display:none}.cos .seg{gap:.15rem;padding:.2rem}.cos .seg button{white-space:nowrap;padding:.2rem .3rem;font-size:.8rem}#panel .co small{line-height:1.3}#panel .co .sw{width:.7em;height:.7em}#panel .co .acts .b{padding:.1rem .4rem}.of1 header b{font-size:.92rem}.of1 .acts .b{min-height:1.9rem}
 /* низкий широкий экран: предприятия по три в ряд, иначе строки карточки сжимаются */
 @media(min-aspect-ratio:19/10){#panel[data-tab=market]{--w:54rem}#panel .cos .cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr 1fr}#panel .cos .tg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* война союзом: добавляется блок вклада, поэтому окно шире, а переговоры по три в ряд */
+#panel[data-tab=one]:has(.contrib){--w:54rem}#panel .bd:has(.contrib) .acts2 .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+#panel[data-tab=one] .bd:has(.contrib):has(.acts2 .cards>:nth-child(4)) :is(.about>p,.contrib .note){display:none}
