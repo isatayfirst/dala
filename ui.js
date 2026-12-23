@@ -292,7 +292,7 @@
     // состояние всех районов; действия — в карточке района справа
     way() { // путь от района к области
       const W = R.way, h = W.h, H = S.r[h], T = Sim.WAY, ds = Sim.own(S, me), need = Sim.wayNeed(W), open = ds.length >= need, war = Sim.war(S, me, h), my = Sim.strength(S, me), st = Sim.strength(S, h), tr = Sim.truce(S, me, h) || Sim.pact(S, me, h), C = Sim.D0[W.cap].n;
-      const near = W.land.filter(d => Sim.wayNear(S, me, d)).sort((a, b) => (W.pull[b] || 0) - (W.pull[a] || 0) || (a === W.cap) - (b === W.cap)), max = phone() ? 20 : 6;
+      const near = W.land.filter(d => Sim.wayNear(S, me, d)).sort((a, b) => (W.pull[b] || 0) - (W.pull[a] || 0) || (a === W.cap) - (b === W.cap)), max = phone() ? 20 : 5;
       const row = d => { const v = W.pull[d] || 0, g = Sim.wayPull(S, me, d), ch = DATA.chars[Sim.charOf(S, d)]; return `<div class="wr"><button data-a="dis" data-v="${d}"><b>${esc(Sim.D0[d].n)}</b><small title="${esc(ch.d)}">${d === W.cap ? 'центр области' : 'аким ' + ch.n.toLowerCase()}${war ? '' : `, ${Math.abs(g) < .5 ? 'на месте' : sg(g, n0) + ' в год'}`}</small></button><strong>${n0(v)}%</strong>${bar(v, 100)}<div class="acts">${wooBtns(d)}</div></div>`; };
       const lm = (n, v, m, t, mk) => `<div class="lm"><span>${n}</span><b>${v}</b>${bar(m[0], m[1], mk)}<small>${t}</small></div>`;
       const step = (v, n, t) => `<li class="${W.n >= v ? 'f' : ''}"><b>${n}</b><small>${t}</small></li>`;
@@ -348,7 +348,7 @@
       const near = al.filter(r => nb.includes(r)), far = al.filter(r => !nb.includes(r));
       return ['Соседи и союзы', bx('bloc', my ? `Наш союз «${esc(my.n)}»` : 'Наш союз', my ? `${my.lead === me ? '<div class="row"><input id="bloc-name" maxlength="24" value="' + esc(my.n) + '" aria-label="Название союза"><button class="b s" data-a="blocname">Назвать</button></div>' : ''}<div class="chips">${my.m.map(m => `<span>${sw(m)} ${esc(S.r[m].s)}${m === my.lead ? ', главный' : ''}</span>`).join('')}<span title="Сколько областей в союзе и предел. Ветка «Соседи», пройденная до конца, поднимает его до ${Sim.AWARD.bloc}">${my.m.length} из ${Sim.blocMax(S, my.m)}</span></div><p class="note">Если останется только ваш союз, вы победите вместе.</p>${R.lord ? '' : `<button class="b s out" data-a="dip" data-k="leave" data-b="${my.m.find(m => m !== me)}">Выйти из союза</button>`}` : `<p>Союза пока нет. Подружись с соседом до +40 и предложи союз, до ${Sim.blocMax(S, [me])} областей: побеждать можно вместе.</p>`)
         + bx('blocs', 'Чужие союзы', bl.length ? bl.slice(0, phone() ? 6 : 3).map(b => `<div class="kv col" title="${b.m.map(m => esc(S.r[m].s)).join(', ')}"><b><span class="sw" style="background:${View.blocCol(b.id)}"></span> «${esc(b.n)}»</b> <span class="mut">${b.m.map(m => esc(S.r[m].s)).join(', ')}</span></div>`).join('') : empty('dip', 'Никто ещё не объединился.'))
-        + bx('nbs', '', `<h3>Граничат с нами</h3><div class="cards">${near.map(row).join('') || '<p class="mut">Никто</p>'}</div>${far.length ? `<h3>Остальные области</h3><div class="cards">${far.map(row).join('')}</div>` : ''}`),
+        + bx(near.length + far.length > 16 ? 'nbs many' : 'nbs', '', `<h3>Граничат с нами</h3><div class="cards">${near.map(row).join('') || '<p class="mut">Никто</p>'}</div>${far.length ? `<h3>Остальные области</h3><div class="cards">${far.map(row).join('')}</div>` : ''}`),
         [['Влияние', n0(R.infl)], ['Торговых договоров', `${Sim.trades(S, me)} из ${Sim.tradeCap(S, me)}`]]];
     },
     market() {
