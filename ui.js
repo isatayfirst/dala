@@ -626,7 +626,7 @@
     Sim.init(MAP); View.st.calm = calm(); document.documentElement.classList.toggle('calm', calm()); View.setIcons(IC); View.init(cv, MAP); layout(); if (d && d.cfg) Object.assign(cfg, d.cfg); preview(); View.fit();
     if (d && d.S) { try { S = d.S; Sim.recompute(S); enter(); tab = d.tab || null; paint(1); } catch { toStart(); } }
     else Pages.home();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => View.fonts()); requestAnimationFrame(frame);
+    if (document.fonts && document.fonts.ready) { const go = () => View.fonts(); document.fonts.ready.then(go); document.fonts.load('800 20px "Golos Text"', 'АҚ').then(go, go); } requestAnimationFrame(frame);
     addEventListener('resize', () => { $('tip').hidden = true; layout(); if (screen !== 'game') View.fit(); paint(1); });
   }
   Net.attach({ relayout, phone, morph, say, showNet, showMap, remote, toStart });

@@ -27,14 +27,14 @@ const View = (() => {
       }
     }
     P.arcs = arcs.map(a => { const p = new Path2D(); ring(p, a); return p; });
-    makeFelt(); new ResizeObserver(size).observe(cv.parentElement); size();
+    makeFelt(); new ResizeObserver(size).observe(cv.parentElement); size(); land(0, 0); // сетка для названий союзов: сразу, чтобы карта потом не дёргалась
   }
   function makeFelt() { // волокна войлока
     const c = document.createElement('canvas'); c.width = c.height = 220; const x = c.getContext('2d'); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 1500; i++) { const a = r() * 6.3, l = 3 + r() * 9, px = r() * 220, py = r() * 220; x.strokeStyle = r() < .5 ? `rgba(255,255,255,${.05 + r() * .13})` : `rgba(15,20,25,${.03 + r() * .09})`; x.lineWidth = .5 + r() * .9; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l, py + Math.sin(a) * l, px + Math.cos(a + .8) * l * 1.6, py + Math.sin(a + .8) * l * 1.6); x.stroke(); }
     felt = cx.createPattern(c, 'repeat');
   }
-  function size() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width) return; const f = !W; dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; if (f) fit(); if (L) L.ok = L0.ok = false; stamps.clear(); if (G) G.resize(W, H, dpr); dirty = true; }
+  function size() { const r = cv.parentElement.getBoundingClientRect(); if (!r.width) return; const f = !W; dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; if (f) fit(); if (L) L.ok = L0.ok = false; stamps.clear(); glyphs.clear(); own.at = null; if (G) G.resize(W, H, dpr); dirty = true; }
   let pad = { l: 0, r: 0, t: 0, b: 0 };
   function fit(p) { if (p) pad = p; halt(); const w = W - pad.l - pad.r, h = H - pad.t - pad.b; cam.k = Math.max(.1, Math.min(w / 3060, h / 1760)); cam.x = 1484 - (pad.l - pad.r) / 2 / cam.k; cam.y = 900 - (pad.t - pad.b) / 2 / cam.k; dirty = true; }
   const toW = (x, y) => G ? G.toW(x, y) : [(x - W / 2) / cam.k + cam.x, (y - H / 2) / cam.k + cam.y], toS = (x, y, h) => G ? G.toS(x, y, h) : [(x - cam.x) * cam.k + W / 2, (y - cam.y) * cam.k + H / 2];
@@ -67,7 +67,7 @@ const View = (() => {
   function hatchOf(c) { if (hatch[c]) return hatch[c]; const q = document.createElement('canvas'); q.width = q.height = 10; const x = q.getContext('2d'); x.strokeStyle = c; x.lineWidth = 3.4; for (const o of [-10, 0, 10]) { x.beginPath(); x.moveTo(o - 2, 12); x.lineTo(o + 12, -2); x.stroke(); } return hatch[c] = cx.createPattern(q, 'repeat'); }
   // ---------- союзы в слое «Отношения» ----------
   const BLOC = ['#3f62b0', '#d98a1f', '#7a4f9e', '#b8487f', '#8a6a2f', '#5fa8d0', '#c9b02c', '#56707f', '#e08a8a', '#8f9a3a'];
-  const blocNo = b => S.bloc[b].c ?? +b.slice(1), blocCol = b => S && S.bloc && S.bloc[b] ? BLOC[(blocNo(b) || 0) % BLOC.length] : '#999', blocName = n => /^союз/i.test(n) ? n : `«${n}»`;
+  const blocNo = b => S.bloc[b].c ?? +b.slice(1), blocCol = b => S && S.bloc && S.bloc[b] ? BLOC[(blocNo(b) || 0) % BLOC.length] : '#999';
   const dip = () => st.mode === 'dip' && me && S.bloc && S.r[me], side = o => S.r[o] && S.r[o].bloc ? 'b' + S.r[o].bloc : o;
   function blocs() { // внешние границы союзов, тонкие границы внутри и куски земли, на каждом из которых стоит название
     own.out = new Path2D(); own.in = new Path2D(); own.rest = new Path2D(); own.name = []; own.at = null; if (!S.bloc) return;
@@ -75,24 +75,49 @@ const View = (() => {
     for (const id in S.bloc) {
       const B = S.bloc[id], left = new Set(Object.keys(S.d).filter(d => B.m.includes(S.d[d].o))), parts = [];
       while (left.size) { const q = [left.values().next().value], l = []; left.delete(q[0]); while (q.length) { const d = q.pop(); l.push(d); for (const n of Sim.M.nb[d]) if (left.delete(n)) q.push(n); } parts.push({ l, a: l.reduce((s, d) => s + P.d[d].ar, 0) }); }
-      const all = parts.reduce((s, p) => s + p.a, 0); for (const p of parts) { if (p.a < all * .2) continue; const g = { t: blocName(B.n), l: p.l, x: 0, y: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }; for (const d of p.l) { const q = P.d[d]; g.x += q.c[0] * q.ar / p.a; g.y += q.c[1] * q.ar / p.a; g.x0 = Math.min(g.x0, q.b[0]); g.y0 = Math.min(g.y0, q.b[1]); g.x1 = Math.max(g.x1, q.b[2]); g.y1 = Math.max(g.y1, q.b[3]); } own.name.push(g); }
+      // союз разорван: название стоит на каждом большом куске, а самый большой подписан всегда
+      parts.sort((a, b) => b.a - a.a); const all = parts.reduce((s, p) => s + p.a, 0), max = parts[0] && parts[0].a;
+      for (const p of parts) if (p.a === max || p.a >= all * .15) own.name.push({ id, t: B.n.toUpperCase(), l: p.l.sort() });
     }
   }
-  const DS = .78, labS = L => Math.max(9.5, Math.min(34, L.s * cam.k * 1.15)) * (dip() ? DS : 1), bfont = s => `800 ${s}px Unbounded, "Golos Text", sans-serif`;
-  let grid = null; const GS = 24; // чей район под точкой карты: крупная сетка, считается один раз
-  function land(x, y) { if (!grid) { grid = new Map(); const w = [cam.x, cam.y, cam.k]; cam.x = W / 2; cam.y = H / 2; cam.k = 1; for (let i = 0; i < 130; i++) for (let j = 0; j < 80; j++) { const d = atW(i * GS, j * GS); if (d) grid.set(i + j * 200, d); } [cam.x, cam.y, cam.k] = w; } return grid.get(Math.round(x / GS) + Math.round(y / GS) * 200); }
-  function placeNames() { // название союза встаёт туда, где не закрывает подписи областей и городов
-    const k = cam.k, R = []; own.at = k; cx.save();
-    for (const L of own.lab) { const s = labS(L); cx.font = `600 ${s}px Unbounded, "Golos Text", sans-serif`; const w = Math.max(...L.t.map(t => cx.measureText(t).width)) + 6, h = (L.t.length + (L.o === me ? 0 : 1)) * s * 1.12 + 4, y = L.y * k + (L.o === me ? 0 : s * .56); R.push([L.x * k - w / 2, y - h / 2, L.x * k + w / 2, y + h / 2, 6]); }
-    for (const c of P.city) if (k > (c.t === 1 ? .34 : c.t === 2 ? .62 : 1)) R.push([c.p[0] * k - 6, c.p[1] * k - 8, c.p[0] * k + 14 + c.n.length * 7.4, c.p[1] * k + 8, 3]);
+  const DS = .78, labS = (L, k = cam.k, D = dip()) => Math.max(9.5, Math.min(34, L.s * k * 1.15)) * (D ? DS : 1), bfont = s => `800 ${s}px "Golos Text", sans-serif`; // в Unbounded нет Қ, Ө, Ұ, Ң: буквы вышли бы разными
+  let grid = null; // чей район под точкой карты: сетка BlocName, считается один раз
+  function land(i, j) {
+    if (!grid) { const { G: GB, NX, NY } = BlocName; grid = new Array(NX * NY).fill(null); for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) grid[y * NX + x] = atW(x * GB, y * GB); } // по мировым точкам: в 3D проекция не линейная
+    return grid[j * BlocName.NX + i];
+  }
+  const fits = new Map(), shown = new Map(), MORPH = 700; // готовые места; что сейчас на экране: при смене границ название перетекает на новое место
+  function placeNames(now) { // место, размер и изгиб каждого названия; подписи областей и городов остаются открытыми
+    const k = Math.max(.3, Math.min(.6, Math.min(W / 3060, H / 1760))), R = []; own.at = 1; cx.save(); // считаем для вида «вся карта»: там подписи областей крупнее всего относительно земли
+    for (const L of own.lab) { const s = labS(L, k, true); cx.font = `600 ${s}px Unbounded, "Golos Text", sans-serif`; const w = (Math.max(...L.t.map(t => cx.measureText(t).width)) + 4) / k, h = ((L.t.length + (L.o === me ? 0 : 1)) * s * 1.12) / k, y = L.y + (L.o === me ? 0 : s * .56 / k); R.push([L.x - w / 2, y - h / 2, L.x + w / 2, y + h / 2, 1]); }
+    for (const c of P.city) if (c.t === 1) R.push([c.p[0] - 6 / k, c.p[1] - 7 / k, c.p[0] + (12 + kzCity(c.n).length * 7.4) / k, c.p[1] + 7 / k, 0]);
+    cx.font = bfont(100); if (fits.size > 60) fits.clear(); const seen = new Set();
     for (const g of own.name) {
-      const mine = new Set(g.l); let best = null; cx.font = bfont(100); const w1 = cx.measureText(g.t).width / 100, max = Math.max(11, Math.min(30, (g.x1 - g.x0) * k * .8 / w1, 46 * k + 8));
-      for (const f of [1, .8, .62]) { const s = Math.max(11, max * f), w = w1 * s + 8, h = s * 1.25;
-        for (const d of g.l) for (const o of [-1.6, -.8, 0, .8, 1.6]) { const x = P.d[d].c[0] * k, y = P.d[d].c[1] * k + o * s, q = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; let e = Math.hypot(x - g.x * k, y - g.y * k) / 60 + (1 - f) * 5; for (const u of [-.48, -.24, 0, .24, .48]) if (!mine.has(land((x + u * w) / k, y / k))) e += 2.5; // не вылезать на чужую землю
-          for (const r of R) { const a = Math.min(q[2], r[2]) - Math.max(q[0], r[0]), b = Math.min(q[3], r[3]) - Math.max(q[1], r[1]); if (a > 0 && b > 0) e += r[4] * (1 + 3 * a * b / (w * h)); } if (!best || e < best.e) best = { e, x: x / k, y: y / k, s, q }; } }
-      g.at = best; R.push([...best.q, 9]);
+      const mine = new Set(g.l), b = [1e9, 1e9, -1e9, -1e9]; for (const d of g.l) { const q = P.d[d].b; b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[2]); b[3] = Math.max(b[3], q[3]); }
+      const near = R.filter(r => r[2] > b[0] && r[0] < b[2] && r[3] > b[1] && r[1] < b[3]), key = g.t + g.l + near.map(r => r.map(Math.round)); g.ch = [...g.t]; g.w = g.ch.map(c => c === ' ' ? .3 : cx.measureText(c).width / 100);
+      if (!fits.has(key)) fits.set(key, BlocName.fit((i, j) => mine.has(land(i, j)), b, g.w, g.ch.map(c => c === ' '), near));
+      g.to = fits.get(key); if (!g.to) continue;
+      let n = 0; while (seen.has(g.id + '/' + n)) n++; g.key = g.id + '/' + n; seen.add(g.key); const o = shown.get(g.key); // куски идут от большего к меньшему
+      g.from = o && o.t === g.t && !st.calm && Math.abs(o.at.a - g.to.a) < 1.6 ? { ...o.at } : null; g.t0 = now;
     }
+    for (const q of shown.keys()) if (!seen.has(q)) shown.delete(q);
     cx.restore();
+  }
+  const glyphs = new Map(); // буквы с обводкой готовыми картинками: повернуть и поставить их дешевле, чем обводить каждый кадр
+  function glyph(c, s) {
+    const key = c + s; let g = glyphs.get(key); if (g) return g; if (glyphs.size > 400) glyphs.clear();
+    const e = document.createElement('canvas'), n = Math.ceil(s * 1.9 * dpr); e.width = e.height = n; const x = e.getContext('2d'); x.scale(dpr, dpr); x.font = bfont(s); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; const m = n / dpr / 2, y = m + s * .36;
+    x.lineWidth = Math.max(2.4, s * .17); x.strokeStyle = 'rgba(20,28,30,.8)'; x.strokeText(c, m, y); x.fillStyle = '#ffe9b0'; x.fillText(c, m, y); g = { e, m }; glyphs.set(key, g); return g;
+  }
+  function names(now, alpha, still) {
+    if (own.at === null) placeNames(now);
+    for (const g of own.name) {
+      if (!g.to) continue; let n = g.to;
+      if (g.from) { const t = Math.min(1, (now - g.t0) / MORPH), e = t * t * (3 - 2 * t); if (t < 1) { live = true; n = {}; for (const f in g.to) n[f] = g.from[f] + (g.to[f] - g.from[f]) * e; } else g.from = null; }
+      shown.set(g.key, { t: g.t, at: n }); const s = n.s * cam.k, L = BlocName.line(g.w, n.sp); if (still && !g.from || !g.px || s / g.px > 1.6 || s / g.px < .6) g.px = Math.max(4, Math.round(s)); const f = s / g.px;
+      cx.globalAlpha = alpha;
+      for (let i = 0; i < g.ch.length; i++) { if (g.ch[i] === ' ') continue; const [wx, wy, a] = BlocName.spot(n, L.at[i], L.len), [x, y] = toS(wx, wy); if (x < -s || y < -s || x > W + s || y > H + s) continue; const q = glyph(g.ch[i], g.px); cx.save(); cx.translate(x, y); cx.rotate(a); cx.scale(f, f); cx.drawImage(q.e, -q.m, -q.m, q.m * 2, q.m * 2); cx.restore(); }
+    }
   }
   // метки союзников: булавка с подписью; видны только своим (Sim.marksFor)
   const MARK = { help: ['Помогите здесь', '#b3202e', new Path2D('M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM12 8v5M12 16v.100')], go: ['Наступаем сюда', '#d98a1f', new Path2D('M4 12h15M13 6l6 6-6 6')] };
@@ -169,7 +194,7 @@ const View = (() => {
     }
     if (cam.k !== L.k) live = true;
     cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.imageSmoothingQuality = 'medium';
-    const a = Math.min(1, (now - fadeT) / FADE); if (a < 1 && L0.ok) { cx.fillStyle = isNight() ? '#17343b' : '#dcdfd8'; cx.fillRect(0, 0, W, H); blit(L0); cx.globalAlpha = a; blit(L); cx.globalAlpha = 1; } else blit(L);
+    const a = Math.min(1, (now - fadeT) / FADE); if (a < 1 && L0.ok) { live = true; /* последний кадр перехода нужен, даже если этот затянулся */ cx.fillStyle = isNight() ? '#17343b' : '#dcdfd8'; cx.fillRect(0, 0, W, H); blit(L0); cx.globalAlpha = a; blit(L); cx.globalAlpha = 1; } else blit(L);
     over(now, dt, gap);
   }
   const stamps = new Map(); // подписи с обводкой дорогие: пока масштаб не меняется, берём готовую картинку
@@ -225,8 +250,7 @@ const View = (() => {
     scr(); const still = G ? !moving : cam.k === L.k, halo = (t, x, y, f, c, w) => { if (still) return stamp(t, x, y, f, c, w); cx.font = f; cx.lineWidth = w || 3; cx.strokeStyle = 'rgba(20,28,30,.72)'; cx.strokeText(t, x, y); cx.fillStyle = c || IVORY; cx.fillText(t, x, y); };
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     const lf = k < .9 ? 1 : Math.max(0, 1 - (k - .9) * 6);
-    if (lf > 0) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9); for (const L of own.lab) { if (k < .2 && L.o !== st.pick && L.o !== me) continue; const s = labS(L), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); if (dip() && L.o !== me && S.r[L.o]) { const v = Math.round(Sim.rel(S, me, L.o)); halo((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), x, y + (L.t.length + 1) / 2 * s * 1.12, `700 ${Math.max(10, s * .9)}px "Golos Text", sans-serif`, v > 0 ? '#b9efc4' : v < 0 ? '#ffb3a8' : IVORY, 3); } }
-      if (dip()) { if (own.at !== k && (still || own.at === null)) placeNames(); for (const g of own.name) { const [x, y] = toS(g.at.x, g.at.y); halo(g.t, x, y, bfont(g.at.s), '#ffe9b0', g.at.s * .24); } } cx.globalAlpha = 1; }
+    if (lf > 0) { if (dip()) names(now, lf, still); cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9); for (const L of own.lab) { if (k < .2 && L.o !== st.pick && L.o !== me) continue; const s = labS(L), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); if (dip() && L.o !== me && S.r[L.o]) { const v = Math.round(Sim.rel(S, me, L.o)); halo((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), x, y + (L.t.length + 1) / 2 * s * 1.12, `700 ${Math.max(10, s * .9)}px "Golos Text", sans-serif`, v > 0 ? '#b9efc4' : v < 0 ? '#ffb3a8' : IVORY, 3); } } cx.globalAlpha = 1; }
     if (k > 1.02) { cx.globalAlpha = Math.min(1, (k - 1.02) * 6); for (const id in P.d) { const q = P.d[id]; if (!on(q.b) || (q.b[2] - q.b[0]) * k < 80) continue; const [x, y] = toS(...q.c); halo(id === 'astana' ? kzCity(Sim.D0.astana.n) : KZ.districts[id], x, y + 15, `500 ${k > 2 ? 13 : 11.5}px "Golos Text", sans-serif`, '#fff', 3); } cx.globalAlpha = 1; }
     cx.textAlign = 'left'; const caps = new Set(S.r ? Object.values(S.r).filter(r => r.alive).map(r => r.cap) : []); for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; const cap = c.t < 3 && caps.has(c.d), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; if (!G) { cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
     if (k > 1.7 && S.d && !G) builds(on);
@@ -308,5 +332,5 @@ const View = (() => {
   // связь с 3D-слоем: он читает мир и состояние карты отсюда, а камеру cam двигает этот файл
   const g3 = { get S() { return S; }, get me() { return me; }, get ver() { return ver; }, get size() { return [W, H, dpr]; }, cam, st, flash, fillOf: id => fillOf(id), sees: u => sees(u), seen: o => !!own.vis[o], isNight, dip: () => !!dip() };
   function use3D(g) { G = g; if (G) G.resize(W, H, dpr); dirty = true; }
-  return { use3D, g3, blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
+  return { use3D, g3, blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); glyphs.clear(); fits.clear(); own.at = null; dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
 })();
