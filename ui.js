@@ -619,7 +619,13 @@
   };
   // окно плана войны: цель, союзники и их ответ, раздел добычи, итог по сторонам
   let wp = null;
-  function confirmWar(b) { if (R.infl < 40 || Sim.pact(S, me, b) || Sim.truce(S, me, b) || R.lord || S.r[b].out) return go({ t: 'dip', k: 'war', b }); wp = { b, goal: 'land', ds: new Set(), split: 'contrib', give: {}, call: new Set(Sim.blocOf(S, me).filter(x => x !== me && x !== b && S.r[x].alive)) }; warPlan(); }
+  function confirmWar(b) {
+    if (R.infl < 40 || Sim.pact(S, me, b) || Sim.truce(S, me, b) || R.lord || S.r[b].out) return go({ t: 'dip', k: 'war', b });
+    if (!Sim.blocOf(S, me).some(x => x !== me && x !== b && S.r[x].alive)) { // союзников нет: делить не с кем, план не нужен
+      const T = S.r[b], bl = Sim.blocOf(S, b), a = Sim.blocStr(S, me), z = Sim.blocStr(S, b);
+      return modalOn(`<div class="mo" style="--me:${DATA.regions[b] ? DATA.regions[b].col : '#8d2430'}"><header>${HORN}<h2>Война: ${esc(T.s)}?</h2></header><div class="bd"><p>${a > z * 1.4 ? 'Мы заметно сильнее.' : a > z ? 'Силы почти равны, в обороне им легче.' : 'Они сильнее нас. Это большой риск.'} Наша сила ${n0(a)}, против нас ${n0(z)}${bl.length > 1 ? ` вместе с союзом (${bl.filter(x => x !== b).map(x => esc(S.r[x].s)).join(', ')})` : ''}.</p><p class="mut">Все области станут доверять нам меньше, быт начнёт падать.</p><div class="row"><button class="b r" data-a="warok" data-b="${b}">Объявить войну</button><button class="b" data-a="closem">Не сейчас</button></div></div></div>`);
+    }
+    wp = { b, goal: 'land', ds: new Set(), split: 'contrib', give: {}, call: new Set(Sim.blocOf(S, me).filter(x => x !== me && x !== b && S.r[x].alive)) }; warPlan(); }
   function warPlan() {
     const b = wp.b, T = S.r[b], a = Sim.blocStr(S, me), z = Sim.blocStr(S, b), bl = Sim.blocOf(S, b), pals = Sim.blocOf(S, me).filter(x => x !== me && x !== b && S.r[x].alive), call = pals.filter(x => wp.call.has(x)), team = [me, ...call];
     for (const d in wp.give) if (!team.includes(wp.give[d])) delete wp.give[d];
