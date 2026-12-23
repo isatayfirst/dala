@@ -12,7 +12,10 @@ const Sim = (() => {
   const SELL_MAX = 1.08;   // надбавка за торговлю при продаже меньше наценки покупки (1.12), иначе деньги из воздуха
   const DEAL_FEE = .05;    // налог сделки: доля цены, которую получает область, где стоит предприятие
   const LOAN = 50;         // один заём, млрд ₸
-  const AID = .15;         // выравнивание бюджетов: какую часть разрыва со средним забирает или доплачивает центр
+  // выравнивание бюджетов: с налогов сверх нормы области центр берёт по ступеням [до скольких норм, доля], собранное получают те, кому до нормы не хватает
+  const AID = [[.25, .15], [.75, .35], [Infinity, .5]];
+  // большой город: всё, что больше CITY.from тысяч жителей, стоит денег (пробки, коммуналка) и портит воздух
+  const CITY = { from: 1000, cost: 1.3, pow: 1.6, road: .1, eco: 5, ecoMax: 12 };
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const key = (a, b) => a < b ? a + '|' + b : b + '|' + a;
   const D0 = Object.fromEntries(DATA.districts.map(d => [d.id, d]));
@@ -146,10 +149,10 @@ const Sim = (() => {
   // ---------- экономика ----------
   const NOK = {};
   function tally(S) {
-    const T = {}; for (const id in S.r) T[id] = { pop: 0, base: 0, n: 0, farm: 0, food: 0, aqua: 0, water: 0, tec: 0, green: 0, aes: 0, fact: 0, mine: 0, metal: 0, oil: 0, fuel: 0, home: 0, uni: 0, road: 0, bases: 0, ar: 0, loy: 0, sci: 0, cnt: {} };
+    const T = {}; for (const id in S.r) T[id] = { pop: 0, base: 0, n: 0, farm: 0, food: 0, aqua: 0, water: 0, tec: 0, green: 0, aes: 0, fact: 0, mine: 0, metal: 0, oil: 0, fuel: 0, home: 0, uni: 0, road: 0, bases: 0, ar: 0, loy: 0, sci: 0, city: 0, smog: 0, cnt: {} };
     for (const id in S.d) {
       const d = S.d[id], t = T[d.o], q = D0[id], b = d.b, k = d.k || NOK, ef = (.3 + .7 * d.loy / 100) * (d.bt ? .5 : 1);
-      t.pop += d.pop; t.n++; for (const x in b) t.cnt[x] = (t.cnt[x] || 0) + b[x]; t.loy += d.loy; t.ar += M.ar ? M.ar[id] : 1;
+      t.pop += d.pop; t.n++; if (d.pop > CITY.from) { const c = (d.pop - CITY.from) / 1000; t.city += Math.pow(c, CITY.pow) * CITY.cost * (1 - CITY.road * (b.road || 0)); t.smog += c * CITY.eco; } for (const x in b) t.cnt[x] = (t.cnt[x] || 0) + b[x]; t.loy += d.loy; t.ar += M.ar ? M.ar[id] : 1;
       t.base += d.base * (d.pop / d.pop0) * ef * (1 + .1 * (b.road || 0)) * (1 + (k.base || 0)) * (d.aut ? .5 : 1);
       if (b.farm) { t.farm += b.farm; t.food += .5 * b.farm * q.food * ef * (1 + (k.food || 0)); }
       t.aqua += b.aqua || 0; t.water += q.water * .8 * (.5 + .5 * ef) + (b.aqua || 0) * 3 * ef + (k.water || 0);
@@ -232,6 +235,7 @@ const Sim = (() => {
     if (f.enImp) f.out['Покупка света'] = f.enImp * .016;
     const up = us.reduce((a, u) => a + DATA.units[u.t].up, 0); if (up) f.out['Армия'] = up * 1.5 * Math.max(.4, 1 - gm(R, 'army'));
     if (R.money > 500) f.out['Деньги лежат без дела'] = (R.money - 500) * .0012; f.out['Управление'] = .009 * Math.pow(t.n, 1.55); f.out['Содержание зданий'] = (t.farm + t.aqua + t.tec / 5 + t.green + t.fact + t.mine + t.oil + t.road) * .006 + (t.home + t.uni) * .012 + t.bases * .015 + t.aes * .1;
+    if (t.city) f.out['Большой город'] = t.city;
     const aid = S.aid && S.aid[id] || 0; if (aid > 0) f.in['Субвенция из центра'] = aid; if (aid < 0) f.out['Изъятие в центр'] = -aid;
     f.rate = loanRate(S, id); if (R.debt > 0) f.out['Проценты по займам'] = R.debt * f.rate / 100 / 365;
     f.net = Object.values(f.in).reduce((a, b) => a + b, 0) - Object.values(f.out).reduce((a, b) => a + b, 0);
@@ -243,6 +247,7 @@ const Sim = (() => {
     if (R.exh > 1) hp['Усталость от войны'] = -Math.min(25, R.exh); if (R.money < 0) hp['Пустая казна'] = -8; if (R.eco < 45) hp['Плохой воздух'] = -(45 - R.eco) * .3; else if (R.eco > 70) hp['Чистая природа'] = (R.eco - 70) * .15;
     f.happyT = clamp(Object.values(hp).reduce((a, b) => a + b, 0), 0, 100);
     const ec = f.ec = {}; ec['Природа'] = 86; ec['Заводы и станции'] = -Math.min(60, (t.fact * 2.4 + t.tec * .42 + t.oil * 1.6 + t.mine * 1.4) / Math.sqrt(per) * 2.1); ec['Чистая энергия'] = Math.min(12, t.green * 1.2); ec['Решения и дела'] = gm(R, 'eco'); if (coE) ec['Предприятия области'] = clamp(coE, -14, 6);
+    if (t.smog) ec['Большой город'] = -Math.min(CITY.ecoMax, t.smog);
     f.ecoT = clamp(Object.values(ec).reduce((a, b) => a + b, 0), 0, 100);
     f.loy = t.loy / per; f.bases = t.bases;
     return f;
@@ -273,12 +278,15 @@ const Sim = (() => {
   const loanRate = (S, id) => { const R = S.r[id]; return ((DATA.scenarios.find(s => s.y === S.y0).rate || 16) + Math.round(6 * Math.min(1.5, (R.debt || 0) / loanLimit(S, id))) + (enemies(S, id).length ? 4 : 0)) * (won(R, 'e') ? AWARD.loan : 1); };
   // лимит долга: примерно девять месяцев налогов, шагами по LOAN
   const loanLimit = (S, id) => Math.max(2, Math.round(((S.r[id].f.in || {})['Налоги и бюджет'] || 0) * 270 / LOAN)) * LOAN;
-  // богатые на человека области отдают часть налогов, бедные получают; воюющим центр не платит и с них не берёт
+  // норма растёт с населением медленнее, чем само население, поэтому и богатая нефтью, и просто очень большая область отдают часть налогов.
+  // Воюющим центр не платит и с них не берёт. Заводы, доли и торговля в расчёт не идут: развиваться выгодно.
+  function aidTake(tax, norm) { let k = 0, from = 0; const over = tax / norm - 1; for (const [to, part] of AID) { if (over > from) k += (Math.min(over, to) - from) * part; from = to; } return k * norm; }
   function budgetAid(S, T, ids) {
-    const aid = {}, calm = ids.filter(id => !enemies(S, id).length), pop = calm.reduce((a, id) => a + T[id].pop, 0); if (!pop) return aid;
-    const avg = calm.reduce((a, id) => a + T[id].base, 0) / pop, gap = id => T[id].base - avg * T[id].pop;
-    const pool = calm.reduce((a, id) => a + Math.max(0, gap(id)), 0) * AID; if (!pool) return aid;
-    for (const id of calm) aid[id] = -gap(id) * AID;
+    const aid = {}, calm = ids.filter(id => !enemies(S, id).length && T[id].pop > 0), tax = id => ((S.r[id].f || {}).in || {})['Налоги и бюджет'] || T[id].base;
+    const root = calm.reduce((a, id) => a + Math.pow(T[id].pop, .6), 0); if (!root) return aid;
+    const all = calm.reduce((a, id) => a + tax(id), 0), norm = id => all * Math.pow(T[id].pop, .6) / root, lack = id => Math.max(0, norm(id) - tax(id));
+    let pool = 0; for (const id of calm) { const k = aidTake(tax(id), norm(id)); if (k > 0) { aid[id] = -k; pool += k; } }
+    const need = calm.reduce((a, id) => a + lack(id), 0); if (need) for (const id of calm) if (lack(id)) aid[id] = pool * lack(id) / need;
     return aid;
   }
   function dailyEcon(S) {
