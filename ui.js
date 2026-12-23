@@ -213,7 +213,8 @@
   const kv = (a, b, c = '') => `<div class="kv"><span class="mut">${a}</span><b class="${c}">${b}</b></div>`;
   const empty = (i, t) => `<p class="none">${ic(i)}<span>${t}</span></p>`;
   const ADV = [['Строю сам', 'Решаешь всё сам'], ['Поровну', 'Всего понемногу'], ['Деньги', 'Доход области'], ['Люди', 'Быт и жильё'], ['Армия', 'Базы и бригады']];
-  const STEP = { ind: { 2: 'третья стройка' }, energy: { 0: 'ветер и солнце', 3: 'АЭС' }, dig: { 1: 'торговый договор', 3: 'торговый договор' }, mil: { 0: 'танки', 2: 'дроны' } }; // что открывает шаг науки
+  const FAR = { ind: ['metal', 'Металл и топливо', 'чужие металл и топливо'], agro: ['food', 'Еда', 'чужая еда'] }; // чей порог доли снижает ветка
+  const STEP = { ind: { 1: 'порог доли 50%', 2: 'третья стройка', 3: 'порог доли 40%' }, agro: { 1: 'порог доли 50%', 3: 'порог доли 40%' }, energy: { 0: 'ветер и солнце', 3: 'АЭС' }, dig: { 1: 'торговый договор', 3: 'торговый договор' }, mil: { 0: 'танки', 2: 'дроны' } }; // что открывает шаг науки
   const P = {
     region() {
       const f = R.f, ak = DATA.akimRows(me, Sim.iso(S), R.akim), mods = Object.entries(R.m).filter(([, v]) => Math.abs(v) > .004);
@@ -260,8 +261,8 @@
     sci() {
       return ['Наука', Object.entries(DATA.tech).map(([k, T]) => {
         const l = R.tech[k], on = R.res === k, c = DATA.techCost[l], left = on ? c - (R.sciP || 0) : c, days = n0(Math.max(1, left / (R.f.sci * (R.sci > 20 ? 1.7 : 1))));
-        return bx('tc' + (on ? ' now' : ''), T.n, `<p class="mut">Каждый шаг: ${modT(T.m).toLowerCase()}${l < 5 && (STEP[k] || {})[l] ? `. Следующий откроет: ${STEP[k][l]}` : ''}</p><ol>${T.l.map((n, i) => `<li class="${i < l ? 'f' : i === l ? on ? 'cur' : 'nx' : ''}"${(STEP[k] || {})[i] !== undefined ? ` title="Откроет: ${STEP[k][i]}"` : ''}><b>${n}</b>${(STEP[k] || {})[i] !== undefined ? `<small>Откроет: ${STEP[k][i]}</small>` : ''}${on && i === l ? bar(R.sciP || 0, c) : ''}</li>`).join('')}</ol>${l < 5 ? `<button class="b ${on ? 'on' : 'p'}" data-a="res" data-v="${k}" ${on ? 'disabled' : ''}>${on ? `Изучаем, ещё ${days} дн.` : `Изучать, ${days} дн.`}</button>` : '<p class="b good">Изучено полностью</p>'}`, `${l} из 5`);
-      }).join(''), [['Наука в день', n2(R.f.sci)], ['Запас', n0(R.sci)], ...(R.res ? [['Смена ветки', 'шаг сгорит']] : [])]];
+        return bx('tc' + (on ? ' now' : ''), T.n, `<p class="mut"${FAR[k] ? ` title="${FAR[k][1]} из предприятий в чужой области приходит, если наша доля не меньше порога. Науку поднимаем, порог падает: 60, 50, 40%"` : ''}>Каждый шаг: ${modT(T.m).toLowerCase()}${l < 5 && (STEP[k] || {})[l] ? `. Следующий откроет: ${STEP[k][l]}` : ''}</p><ol>${T.l.map((n, i) => `<li class="${i < l ? 'f' : i === l ? on ? 'cur' : 'nx' : ''}"${(STEP[k] || {})[i] !== undefined ? ` title="Откроет: ${STEP[k][i]}"` : ''}><b>${n}</b>${(STEP[k] || {})[i] !== undefined ? `<small>Откроет: ${STEP[k][i]}</small>` : ''}${on && i === l ? bar(R.sciP || 0, c) : ''}</li>`).join('')}</ol>${l < 5 ? `<button class="b ${on ? 'on' : 'p'}" data-a="res" data-v="${k}" ${on ? 'disabled' : ''}>${on ? `Изучаем, ещё ${days} дн.` : `Изучать, ${days} дн.`}</button>` : '<p class="b good">Изучено полностью</p>'}`, `${l} из 5${FAR[k] ? `, ${FAR[k][2]} с доли ${Sim.resFar(S, me, FAR[k][0])}%` : ''}`);
+      }).join('') + startRow(), [['Наука в день', n2(R.f.sci)], ['Запас', n0(R.sci)], ...(R.res ? [['Смена ветки', 'шаг сгорит']] : [])]];
     },
     dip() {
       if (who && S.r[who] && S.r[who].alive && who !== me) return dipOne(who);
@@ -452,7 +453,18 @@
     return esc((L.length ? L : ['{district}: {akim} ждёт ответа.'])[v % (L.length || 1)].replace(/\{(\w+)\}/g, (m, q) => w[q] ?? m).replace(/(^|«|[.!?] )([а-яё])/g, (m, a, b) => a + b.toUpperCase()));
   }
   const ASKT = { act: 'просит помощи', leave: '«Отпустите нас»', more: 'просит прав', out: 'хочет стать областью' };
+  function startModal(a) {
+    const T = DATA.startups[a.g][a.v], U = Sim.SU, n = Math.round(U.fail * 100), bad = a.c > R.money;
+    return `<div class="mo"><header>${HORN}<p>${dt(Sim.iso(S), 1)}</p><h2>Стартап «${esc(T.n)}»</h2></header><div class="bd"><p class="chips"><span>Студенты: ${esc(Sim.D0[a.d].n)}</span><span>${GN[a.g]}: сейчас ${n1(R.f[a.g] || 0)} в день</span><span>Риск прогореть ${n}%</span></p><p>${esc(T.x)} Студенты просят денег на первый год.</p><div class="op"><button data-a="ask" data-i="${a.id}" data-o="0" ${bad ? 'disabled' : ''}>Дать денег <span class="${bad ? 'bad' : 'mut'}">${a.c} млрд ₸</span><small>Через год ${low(GN[a.g])} +${Math.round(U.gain * 100)}% к добыче навсегда. Если прогорит, деньги пропадут</small></button><button data-a="ask" data-i="${a.id}" data-o="1">Отказать<small>Новая идея появится примерно через два года</small></button></div></div></div>`;
+  }
+  // строка внизу «Науки»: что со стартапами сейчас
+  function startRow() {
+    const U = Sim.SU, u = R.su || {}, ok = Object.entries(u.ok || {}), run = u.run || [], home = Sim.suHome(S, me).length;
+    const chips = ok.map(([g, n]) => `<span title="Удачных стартапов: ${n} из ${U.max} возможных">${GN[g]} +${Math.round(U.gain * n * 100)}%</span>`).concat(run.map(x => `<span title="${esc(DATA.startups[x.g][x.v].x)}">«${esc(DATA.startups[x.g][x.v].n)}» (${low(GN[x.g])}): ещё ${Math.max(0, x.e - S.day)} дн.</span>`)).join('');
+    return bx('su', 'Стартапы студентов', chips ? `<p class="chips">${chips}</p>` : `<p class="mut">${home ? 'Раз в пару лет студенты приносят идею, как поднять добычу.' : `Нужен «${DATA.buildings.uni.n}» ${U.uni}-го уровня в любом районе.`}</p>`);
+  }
   function askModal(a) {
+    if (a.k === 'start') return startModal(a);
     const x = S.d[a.d], ch = DATA.chars[Sim.charOf(S, a.d)], b = a.b && DATA.buildings[a.b].n, T = {
       promise: ['Пообещать и построить', `${b}: два года на стройку. Сдержишь слово, и район успокоится. Не сдержишь, обида станет сильнее`], pay: ['Помочь деньгами', 'Обида станет меньше, но нужда останется'], plan: ['Большая программа', `Обида сильно упадёт${b ? `, сразу появится ${low(b)}` : ''}`],
       aut: ['Дать самоуправление', 'Половина налогов района остаётся ему, зато обида копится медленнее'], go: ['Отпустить с миром', `Появится ${esc(DATA.regions['d' + a.d].n)}, дружеская нам`], no: ['Отказать', a.k === 'leave' || a.k === 'out' ? 'Если ничего не изменится, через год или позже район может восстать' : 'Район запомнит'] };
