@@ -106,14 +106,16 @@ const Sound = (() => {
   }
   function setMood(m) { if (m === mood) return; mood = m; if (cur && !fits(cur, m) && tracks.some(t => fits(t, m))) fading = 1; }
 
-  function unlock() {
-    if (started) return; started = true;
+  function boot() { // музыка: сразу при загрузке страницы; если браузер не даёт играть без клика, tickVolume повторяет play()
+    if (el) return;
     el = new Audio(); el.preload = 'auto';
     el.addEventListener('ended', next); el.addEventListener('playing', () => failed = 0);
     el.addEventListener('error', () => { if (cur) broken.add(cur.file); if (++failed < 5) setTimeout(next, 500); });
     setInterval(tickVolume, 100);
     fetch('music/tracks.json').then(r => r.ok ? r.json() : []).then(l => { tracks = l; next(); }).catch(() => { });
   }
+  function unlock() { if (started) return; started = true; boot(); if (el && cur && el.paused) el.play().catch(() => { }); }
+  if (typeof document !== 'undefined') setTimeout(boot, 0);
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, unlock, true);
   // обычные щелчки кнопок; действия игры озвучиваются отдельно
   addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return; play(b.dataset.a === 'tab' ? 'tab' : 'click'); }, true);

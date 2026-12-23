@@ -12,7 +12,7 @@ let V = null, A = null, G = null, built = null;
 if (typeof View !== 'undefined' && View.g3) boot();
 function boot() {
   V = View; A = View.g3;
-  window.Map3D = { set(on) { on ? start() : stop(); }, get on() { return !!G; } };
+  window.Map3D = { set(on) { on ? start() : stop(); }, get on() { return !!G; }, debug: () => G && G.debug() };
   let opt = {}; try { opt = JSON.parse(localStorage.getItem('dala.opt') || '{}'); } catch { }
   if (opt.g3d !== 0) start();
 }
@@ -21,7 +21,7 @@ async function start() {
   try {
     if (!built) built = await build();
     G = built.api; built.show(true); V.use3D(G);
-  } catch (e) { console.warn('3D-карта не запустилась, остаётся плоская:', e); stop(); }
+  } catch (e) { console.warn('3D-карта не запустилась, остаётся плоская:', e); window.Map3D.ok = false; stop(); }
 }
 function stop() { if (built) built.show(false); G = null; V.use3D(null); }
 
@@ -84,19 +84,25 @@ function stitchTexture(base, cross) { // шнур фронта: красный, 
 // ---------- фигурки армий: части цвета области отдельно, чтобы красить их цветом каждой стопки ----------
 function figure(type) {
   const team = [], rest = [], P = K.paintGeo, W = '#ffffff', T = (g, x, y, z) => { g.translate(x, y, z); return g; };
-  if (type === 'inf') for (let s = 0; s < 3; s++) { const ox = (s - 1) * 2.2, oz = s === 1 ? -1.1 : .6;
-    team.push(T(P(new THREE.CylinderGeometry(.8, 1.1, 2.8, 9), W), ox, 1.4, oz)); rest.push(T(P(new THREE.SphereGeometry(.72, 9, 7), '#ead2b5'), ox, 3.2, oz), T(P(new THREE.SphereGeometry(.82, 9, 6, 0, Math.PI * 2, 0, Math.PI * .55), '#4e6146'), ox, 3.34, oz));
-    if (s === 1) { rest.push(T(P(new THREE.CylinderGeometry(.1, .12, 6, 5), '#755538'), ox + 1.1, 3, oz)); const f = P(new THREE.ConeGeometry(.9, 2, 3), W); f.rotateZ(-Math.PI / 2); team.push(T(f, ox + 2.1, 5.3, oz)); } }
-  if (type === 'art') { for (const sx of [-1.45, 1.45]) { const w = P(new THREE.CylinderGeometry(1.35, 1.35, .42, 12), '#6e4e33'); w.rotateZ(Math.PI / 2); rest.push(T(w, sx, 1.35, .2)); }
-    const sh = P(new THREE.BoxGeometry(2.7, 2.1, .35), W); sh.rotateX(-.25); team.push(T(sh, 0, 1.85, .75)); const tr = P(new THREE.BoxGeometry(1.1, .5, 3.2), '#5c4632'); tr.rotateX(.2); rest.push(T(tr, 0, .9, -1.3));
-    const b = P(new THREE.CylinderGeometry(.38, .56, 4.4, 9), '#3c4547'); b.rotateX(Math.PI / 2 - .34); rest.push(T(b, 0, 2.35, 1.85)); }
-  if (type === 'arm') { for (const sx of [-1.85, 1.85]) { const t = P(new THREE.CapsuleGeometry(.85, 3.2, 4, 8), '#3b3a37'); t.rotateX(Math.PI / 2); rest.push(T(t, sx, .9, 0)); }
-    rest.push(T(P(new THREE.BoxGeometry(3.5, 1.45, 4.6), '#5d704e'), 0, 1.45, 0)); team.push(T(P(new THREE.BoxGeometry(3.62, .4, 2.2), W), 0, 1.72, -.4));
-    const tu = P(new THREE.SphereGeometry(1.55, 11, 8), '#667a56'); tu.scale(1, .68, 1.1); rest.push(T(tu, 0, 2.45, -.15)); const g = P(new THREE.CylinderGeometry(.28, .34, 3.4, 8), '#404845'); g.rotateX(Math.PI / 2 - .08); rest.push(T(g, 0, 2.55, 2.2)); }
-  if (type === 'air') { rest.push(P(new THREE.BoxGeometry(1.8, .75, 2.4), '#e8e4d8')); const d = P(new THREE.SphereGeometry(.75, 8, 6), W); d.scale(1, .65, 1.2); team.push(T(d, 0, .45, .1));
-    for (const a of [Math.PI / 4, -Math.PI / 4]) { const r = P(new THREE.BoxGeometry(4.8, .22, .32), '#465257'); r.rotateY(a); rest.push(r); }
-    for (const [x, z] of [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]]) rest.push(T(P(new THREE.CylinderGeometry(1, 1, .06, 14), '#f5f2e8'), x, .35, z));
-    const pole = P(new THREE.CylinderGeometry(.12, .12, 7, 5), '#d9d4c6'); rest.push(T(pole, 0, -3.8, 0)); }
+  const soldier = (x, z, rifle) => { // фетровый солдатик: туловище цвета области, лицо, каска, ноги, винтовка
+    team.push(T(P(new THREE.CylinderGeometry(.62, .82, 2.1, 10), W), x, 2.05, z));
+    rest.push(T(P(new THREE.CylinderGeometry(.3, .32, 1.1, 6), '#3d3a33'), x - .3, .55, z), T(P(new THREE.CylinderGeometry(.3, .32, 1.1, 6), '#3d3a33'), x + .3, .55, z));
+    rest.push(T(P(new THREE.SphereGeometry(.56, 10, 8), '#e8cfae'), x, 3.55, z), T(P(new THREE.SphereGeometry(.66, 10, 6, 0, Math.PI * 2, 0, Math.PI * .5), '#4c5d43'), x, 3.72, z));
+    if (rifle) { const r = P(new THREE.BoxGeometry(.18, .18, 2.6), '#4a3a2a'); r.rotateX(-.9); rest.push(T(r, x + .7, 2.7, z + .3)); }
+  };
+  if (type === 'inf') { soldier(-1.5, .6, true); soldier(1.5, .6, true); soldier(0, -1.1, false);
+    rest.push(T(P(new THREE.CylinderGeometry(.08, .1, 5.4, 5), '#6f5236'), .55, 4.1, -1.1)); const f = P(new THREE.BoxGeometry(2, 1.2, .08), W); team.push(T(f, 1.6, 6.1, -1.1)); }
+  if (type === 'art') { for (const sx of [-1.5, 1.5]) { const w = P(new THREE.CylinderGeometry(1.3, 1.3, .42, 14), '#6e4e33'); w.rotateZ(Math.PI / 2); rest.push(T(w, sx, 1.3, .2)); const hub = P(new THREE.CylinderGeometry(.35, .35, .5, 8), '#d9a74a'); hub.rotateZ(Math.PI / 2); rest.push(T(hub, sx * 1.05, 1.3, .2)); }
+    const sh = P(new THREE.BoxGeometry(2.7, 1.9, .3), W); sh.rotateX(-.25); team.push(T(sh, 0, 1.9, .9)); const tr = P(new THREE.BoxGeometry(.9, .45, 3.4), '#5c4632'); tr.rotateX(.18); rest.push(T(tr, 0, .8, -1.5));
+    const b = P(new THREE.CylinderGeometry(.34, .5, 4.6, 10), '#3c4547'); b.rotateX(Math.PI / 2 - .36); rest.push(T(b, 0, 2.5, 1.9)); soldier(-2.6, -1.8, false); }
+  if (type === 'arm') { for (const sx of [-1.9, 1.9]) { const t = P(new THREE.CapsuleGeometry(.85, 3.4, 4, 10), '#3b3a37'); t.rotateX(Math.PI / 2); rest.push(T(t, sx, .9, 0)); for (const z of [-1.4, 0, 1.4]) { const w = P(new THREE.CylinderGeometry(.5, .5, .2, 10), '#6d6a62'); w.rotateZ(Math.PI / 2); rest.push(T(w, sx * 1.12, .9, z)); } }
+    rest.push(T(P(new THREE.BoxGeometry(3.4, 1.4, 4.8), '#5d704e'), 0, 1.5, 0)); team.push(T(P(new THREE.BoxGeometry(3.52, .4, 1.4), W), 0, 1.9, -1.2));
+    const tu = P(new THREE.SphereGeometry(1.5, 14, 10), '#667a56'); tu.scale(1, .62, 1.15); rest.push(T(tu, 0, 2.5, -.2)); rest.push(T(P(new THREE.CylinderGeometry(.42, .42, .3, 10), '#4f5f43'), .4, 3.25, -.5));
+    const g = P(new THREE.CylinderGeometry(.24, .3, 3.6, 8), '#404845'); g.rotateX(Math.PI / 2 - .06); rest.push(T(g, 0, 2.6, 2.3)); rest.push(T(P(new THREE.CylinderGeometry(.04, .04, 2.6, 4), '#2a2a2a'), -.9, 4.2, -1.2)); }
+  if (type === 'air') { rest.push(P(new THREE.BoxGeometry(1.9, .7, 2.5), '#e8e4d8')); const d = P(new THREE.SphereGeometry(.75, 10, 8), W); d.scale(1, .6, 1.2); team.push(T(d, 0, .45, .1));
+    for (const a of [Math.PI / 4, -Math.PI / 4]) { const r = P(new THREE.BoxGeometry(5, .2, .3), '#465257'); r.rotateY(a); rest.push(r); }
+    for (const [x, z] of [[-1.75, -1.75], [1.75, -1.75], [-1.75, 1.75], [1.75, 1.75]]) rest.push(T(P(new THREE.CylinderGeometry(.3, .3, .5, 8), '#2f3638'), x, .3, z));
+    rest.push(T(P(new THREE.SphereGeometry(.3, 8, 6), '#1d2224'), 0, -.45, .9)); }
   const m = l => K.mergeGeometries(l); return { team: m(team), rest: m(rest) };
 }
 
@@ -222,7 +228,7 @@ async function build() {
   const hr = inst(roofG, feltMat('#ffffff'), houses, (o, h) => { o.position.set(h.x, (h.up ? TOP : BOARD) + h.h, h.y); o.scale.set(h.w, h.w * .8, h.d); o.rotation.y = h.a; });
   houses.forEach((h, i) => { hw.setColorAt(i, new THREE.Color(['#efe7d6', '#e7d6bd', '#f3efe6', '#d9c7aa'][Math.floor(h.v * 4)])); hr.setColorAt(i, new THREE.Color(['#a8483a', '#3f6f7a', '#8a5a3c', '#b76a4a'][Math.floor(h.v * 7) % 4])); }); if (hw.instanceColor) hw.instanceColor.needsUpdate = hr.instanceColor.needsUpdate = true;
   const capGeo = K.mergeGeometries([(() => { const g = K.paintGeo(new THREE.CylinderGeometry(4.2, 4.6, 7, 16), '#f3efe4'); g.translate(0, 3.5, 0); return g; })(), (() => { const g = K.paintGeo(new THREE.SphereGeometry(3.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#d7a43c'); g.translate(0, 7, 0); return g; })(), (() => { const g = K.paintGeo(new THREE.CylinderGeometry(.18, .18, 5, 5), '#d9d4c6'); g.translate(0, 12, 0); return g; })()]);
-  const capMesh = new THREE.InstancedMesh(capGeo, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .8, sheen: .5, sheenColor: new THREE.Color('#fff4e2') }), 40); capMesh.castShadow = true; capMesh.count = 0; scene.add(capMesh);
+  const capMesh = new THREE.InstancedMesh(capGeo, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .8, sheen: .5, sheenColor: new THREE.Color('#fff4e2') }), 40); capMesh.castShadow = true; capMesh.count = 0; capMesh.frustumCulled = false; scene.add(capMesh);
 
   // ----- шнуры: белый между областями, красный по фронту, тонкий шов между районами -----
   const cordMat = new THREE.MeshStandardMaterial({ map: cord.albedoMap, normalMap: cord.normalMap, roughness: .8, color: '#f7f4ec' });
@@ -269,7 +275,7 @@ async function build() {
   const bMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .84, sheen: .6, sheenRoughness: .75, sheenColor: new THREE.Color('#fff3e0') });
   const variants = {}, bake = (type, lvl) => { const k = type + lvl; if (variants[k]) return variants[k]; const g = K.makeBuilding(type, lvl, { regionColor: '#c9a24a' }); g.updateMatrixWorld(true); const list = [];
     g.traverse(o => { if (!o.isMesh || o.isLineSegments) return; let geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); if (!geo.attributes.color) geo = K.paintGeo(geo, o.material.color || '#dddddd'); geo.applyMatrix4(o.matrixWorld); for (const a of Object.keys(geo.attributes)) if (!['position', 'normal', 'color'].includes(a)) geo.deleteAttribute(a); list.push(geo); });
-    const m = new THREE.InstancedMesh(K.mergeGeometries(list), bMat, 300); m.count = 0; m.castShadow = m.receiveShadow = true; scene.add(m); return variants[k] = m; };
+    const m = new THREE.InstancedMesh(K.mergeGeometries(list), bMat, 300); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; scene.add(m); return variants[k] = m; };
   const slotOf = {}; // район → тип → номер места: место закрепляется за зданием при первом появлении
   const slotFor = (d, type) => { const s = slotOf[d] = slotOf[d] || {}; if (s[type] !== undefined) return s[type]; const used = new Set(Object.values(s)), n = slots[d].length; let k = 0; while (used.has(k) && k < n) k++; return s[type] = n ? k % n : -1; };
   let bKey = '', hiddenSlots = new Set();
@@ -322,7 +328,7 @@ async function build() {
   }
 
   // ----- облачка ваты, вспышки, флажки -----
-  const PUFFS = 260, puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 1, color: '#ffffff' }), PUFFS); puffs.count = PUFFS; puffs.castShadow = true;
+  const PUFFS = 260, puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 1, color: '#ffffff' }), PUFFS); puffs.count = PUFFS; puffs.frustumCulled = false; puffs.castShadow = true;
   const pool = [], dummy = new THREE.Object3D(); for (let i = 0; i < PUFFS; i++) { pool.push({ t: 1e9, life: 1 }); dummy.scale.setScalar(0); dummy.updateMatrix(); puffs.setMatrixAt(i, dummy.matrix); } scene.add(puffs); let pi = 0;
   function puff(x, y, z, s, col) { const p = pool[pi]; Object.assign(p, { x, y, z, s, t: performance.now(), life: 900 + Math.random() * 500, vy: 4 + Math.random() * 5 }); puffs.setColorAt(pi, new THREE.Color(col || '#ffffff')); puffs.instanceColor.needsUpdate = true; pi = (pi + 1) % PUFFS; }
   function animPuffs(now) { let busy = false; for (let i = 0; i < PUFFS; i++) { const p = pool[i], t = (now - p.t) / p.life; if (t < 0 || t > 1) { if (p.on) { p.on = false; dummy.scale.setScalar(0); dummy.updateMatrix(); puffs.setMatrixAt(i, dummy.matrix); busy = true; } continue; } p.on = busy = true; const k = Math.sin(Math.min(1, t * 1.6) * Math.PI * .5) * (1 - Math.max(0, t - .6) / .4) * p.s * 3.2; dummy.position.set(p.x, p.y + p.vy * t, p.z); dummy.scale.setScalar(Math.max(.001, k)); dummy.updateMatrix(); puffs.setMatrixAt(i, dummy.matrix); } puffs.instanceMatrix.needsUpdate = true; return busy; }
@@ -331,29 +337,40 @@ async function build() {
   function animFlags(now) { for (let i = flags.length - 1; i >= 0; i--) { const f = flags[i], t = (now - f.t0) / 3400; if (t >= 1) { scene.remove(f.g); flags.splice(i, 1); continue; } const drop = t < .18 ? (1 - K.easeOutBounce(t / .18)) * 40 : t > .88 ? -((t - .88) / .12) * 30 : 0; f.g.position.y = TOP + drop; const p = f.cloth.geometry.attributes.position, b = f.cloth.userData.base; for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(b[k * 3] * .55 - now / 140) * b[k * 3] * .09); p.needsUpdate = true; } return flags.length > 0; }
 
   // ----- армии: подставки и фигурки под фишками render.js -----
-  const FIG = { inf: figure('inf'), art: figure('art'), arm: figure('arm'), air: figure('air') }, CAP = 700;
+  const FIG = { inf: figure('inf'), art: figure('art'), arm: figure('arm'), air: figure('air') }, CAP = 1400;
   const figMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .78, sheen: .6, sheenRoughness: .8, sheenColor: new THREE.Color('#fff4e2') });
-  const figs = {}; for (const t in FIG) { figs[t] = { team: new THREE.InstancedMesh(FIG[t].team, figMat, CAP), rest: new THREE.InstancedMesh(FIG[t].rest, figMat, CAP) }; for (const m of Object.values(figs[t])) { m.count = 0; m.castShadow = true; m.receiveShadow = true; scene.add(m); } }
-  const baseGeo = K.mergeGeometries([K.paintGeo(new THREE.CylinderGeometry(9, 9.8, 1.8, 28).translate(0, .9, 0), '#ffffff')]);
-  const bases = new THREE.InstancedMesh(baseGeo, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .9, sheen: .7, sheenColor: new THREE.Color('#fff4e2') }), CAP); bases.count = 0; bases.castShadow = bases.receiveShadow = true; scene.add(bases);
-  const rings = new THREE.InstancedMesh(new THREE.TorusGeometry(11.2, .75, 8, 36).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 200); rings.count = 0; scene.add(rings);
+  const WH = new THREE.Color('#ffffff'), im = (geo, mat, n, tint) => { const m = new THREE.InstancedMesh(geo, mat, n); if (tint) m.setColorAt(0, WH); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; scene.add(m); return m; }; // цвет копий выделяется сразу, чтобы шейдер собрался с ним
+  const figs = {}; for (const t in FIG) figs[t] = { team: im(FIG[t].team, figMat, CAP, 1), rest: im(FIG[t].rest, figMat, CAP) };
+  const bases = im(new THREE.CylinderGeometry(14, 15, 2.2, 36).translate(0, 1.1, 0), new THREE.MeshPhysicalMaterial({ color: '#3e3328', roughness: .85, sheen: .4, sheenColor: new THREE.Color('#fff4e2') }), 400); // подставка из тёмного дерева, как у настольных миниатюр
+  const rims = im(new THREE.TorusGeometry(14.3, 1.1, 8, 44).rotateX(Math.PI / 2).translate(0, 2.1, 0), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .75 }), 400, 1); // ободок цвета области
+  const poles = im(K.paintGeo(new THREE.CylinderGeometry(.3, .34, 20, 6).translate(0, 10, 0), '#d9d1bd'), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6 }), 400);
+  const clothGeo = new THREE.PlaneGeometry(9, 5.6, 8, 2).translate(4.5, 0, 0); { const p = clothGeo.attributes.position; for (let k = 0; k < p.count; k++) p.setZ(k, Math.sin(p.getX(k) * .8) * p.getX(k) * .08); clothGeo.computeVertexNormals(); }
+  const cloths = im(clothGeo, new THREE.MeshStandardMaterial({ color: '#ffffff', side: THREE.DoubleSide, roughness: .85 }), 400, 1);
+  const rotors = im(new THREE.BoxGeometry(2.6, .08, .32), new THREE.MeshStandardMaterial({ color: '#f5f2e8', roughness: .6, transparent: true, opacity: .85 }), CAP * 2);
+  const rings = im(new THREE.TorusGeometry(17, .9, 8, 44).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 200); rings.castShadow = false;
+  // места фигурок на подставке: 1–6 бригад
+  const SPOT = [[[0, 0]], [[-4.4, .4], [4.4, -.4]], [[0, -4.6], [-4.8, 3.4], [4.8, 3.4]], [[-4.4, -4.1], [4.4, -4.1], [-4.4, 4.1], [4.4, 4.1]], [[0, -6], [-5.8, -1.7], [5.8, -1.7], [-3.6, 5], [3.6, 5]], [[-5.6, -4.3], [0, -5.3], [5.6, -4.3], [-5.6, 3.9], [0, 5.1], [5.6, 3.9]]];
+  const ORDER = { arm: 0, art: 1, air: 2, inf: 3 };
   let groups = [], lastFire = 0;
   function armies(now) {
-    const S = A.S, st = A.st, o = new THREE.Object3D(), c = new THREE.Color(); for (const t in figs) figs[t].team.count = figs[t].rest.count = 0; bases.count = rings.count = 0; let busy = false;
-    if (!S || !S.u) { for (const m of [bases, rings]) m.instanceMatrix.needsUpdate = true; return false; }
+    const S = A.S, st = A.st, o = new THREE.Object3D(), c = new THREE.Color(), all = [bases, rims, poles, cloths, rotors, rings, ...Object.values(figs).flatMap(f => [f.team, f.rest])]; for (const m of all) m.count = 0; let busy = false;
+    if (!S || !S.u) { for (const m of all) m.instanceMatrix.needsUpdate = true; return false; }
     const fire = !st.calm && now - lastFire > 260; if (fire) lastFire = now;
     for (const g of groups) {
-      if (bases.count >= CAP - 1) break; const x = g.x + g.off * 16, y = g.y + g.off * 9, hot = g.to && S.d[g.to] && S.d[g.to].bt && S.war && Sim.war(S, g.o, S.d[g.to].o), col = V.col(g.o);
-      const face = g.to && D[g.to] ? Math.atan2(D[g.to].c[0] - x, D[g.to].c[1] - y) : 0, wob = hot && !st.calm ? Math.sin(now / 95 + g.x) * .09 : 0; if (hot) busy = true;
-      c.set(col); c.multiplyScalar(.82); o.position.set(x, TOP, y); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); bases.setMatrixAt(bases.count, o.matrix); bases.setColorAt(bases.count++, c);
-      if (g.us.some(u => st.units.has(u.id)) && rings.count < 199) { o.position.set(x, TOP + .4, y); o.updateMatrix(); rings.setMatrixAt(rings.count++, o.matrix); }
-      const cnt = {}; for (const u of g.us) cnt[u.t] = (cnt[u.t] || 0) + 1; const kinds = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 3), spots = kinds.length === 1 ? [[0, 0]] : kinds.length === 2 ? [[-3.6, .5], [3.6, -.5]] : [[0, -3.4], [-3.8, 2.6], [3.8, 2.6]];
-      c.set(col);
-      kinds.forEach((t, i) => { const f = figs[t]; if (!f) return; const [sx, sz] = spots[i], ca = Math.cos(face), sa = Math.sin(face), hov = t === 'air' ? 8 + (st.calm ? 0 : Math.sin(now / 300 + i) * 1.2) : 0; if (t === 'air' && !st.calm) busy = true;
-        o.position.set(x + sx * ca + sz * sa, TOP + 1.8 + hov + (hot ? Math.abs(wob) * 6 : 0), y - sx * sa + sz * ca); o.rotation.set(0, face, wob); o.scale.setScalar(t === 'inf' ? 1.05 : 1.15); o.updateMatrix(); f.team.setMatrixAt(f.team.count, o.matrix); f.team.setColorAt(f.team.count++, c); f.rest.setMatrixAt(f.rest.count++, o.matrix); });
-      if (hot && fire) { const tc = D[g.to].c, bx = tc[0] * .55 + x * .45, by = tc[1] * .55 + y * .45; puff(bx + (Math.random() - .5) * 22, TOP + 3 + Math.random() * 6, by + (Math.random() - .5) * 16, .7 + Math.random() * .6); if (cnt.art && Math.random() < .5) puff(x + Math.sin(face) * 6, TOP + 6, y + Math.cos(face) * 6, .35, '#ffc46b'); }
+      if (bases.count >= 399) break; const x = g.x + g.off * 20, y = g.y + g.off * 12, col = V.col(g.o), hot = g.to && S.d[g.to] && S.d[g.to].bt && S.war && Sim.war(S, g.o, S.d[g.to].o), march = !!g.to && !hot;
+      const face = g.to && D[g.to] ? Math.atan2(D[g.to].c[0] - x, D[g.to].c[1] - y) : 0, ca = Math.cos(face), sa = Math.sin(face), wob = hot && !st.calm ? Math.sin(now / 95 + g.x) * .09 : 0; if (hot || (march && !st.calm)) busy = true;
+      const put = (m, px, py, pz, ry, sc, color) => { o.position.set(px, py, pz); o.rotation.set(0, ry, 0); o.scale.setScalar(sc); o.updateMatrix(); m.setMatrixAt(m.count, o.matrix); if (color) m.setColorAt(m.count, color); m.count++; };
+      c.set(col); put(bases, x, TOP, y, 0, 1); put(rims, x, TOP, y, 0, 1, c);
+      c.set(col); put(poles, x - 11, TOP + 2.2, y - 10, 0, 1); o.position.set(x - 11, TOP + 19, y - 10); o.rotation.set(0, st.calm ? 0 : Math.sin(now / 700 + g.x) * .25, 0); o.scale.setScalar(1); o.updateMatrix(); cloths.setMatrixAt(cloths.count, o.matrix); cloths.setColorAt(cloths.count++, c);
+      if (g.us.some(u => st.units.has(u.id)) && rings.count < 199) put(rings, x, TOP + .5, y, 0, 1 + (st.calm ? 0 : Math.sin(now / 260) * .03));
+      const us = g.us.slice().sort((a, b) => ORDER[a.t] - ORDER[b.t]), n = Math.min(6, us.length), sp = SPOT[n - 1];
+      for (let i = 0; i < n; i++) { const t = us[Math.floor(i * us.length / n)].t, f = figs[t]; if (!f || f.team.count >= CAP - 1) continue; const [sx, sz] = sp[i], px = x + sx * ca + sz * sa, pz = y - sx * sa + sz * ca;
+        const bob = march && !st.calm ? Math.abs(Math.sin(now / 140 + i * 1.7)) * .7 : 0, hov = t === 'air' ? 11 + (st.calm ? 0 : Math.sin(now / 300 + i) * 1.2) : 0; if (t === 'air' && !st.calm) busy = true;
+        o.position.set(px, TOP + 2.2 + hov + bob + (hot ? Math.abs(wob) * 6 : 0), pz); o.rotation.set(march ? .06 : 0, face, wob); o.scale.setScalar(n > 3 ? 1.35 : 1.55); o.updateMatrix(); f.team.setMatrixAt(f.team.count, o.matrix); f.team.setColorAt(f.team.count++, c); f.rest.setMatrixAt(f.rest.count++, o.matrix);
+        if (t === 'air') for (const [rx, rz] of [[-1.75, -1.75], [1.75, -1.75], [-1.75, 1.75], [1.75, 1.75]]) { const k = n > 3 ? 1.35 : 1.55; o.position.set(px + (rx * ca + rz * sa) * k, TOP + 2.2 + hov + .62 * k, pz + (-rx * sa + rz * ca) * k); o.rotation.set(0, st.calm ? i : now / 40 + rx, 0); o.scale.setScalar(k); o.updateMatrix(); rotors.setMatrixAt(rotors.count++, o.matrix); } }
+      if (hot && fire) { const tc = D[g.to].c, bx = tc[0] * .55 + x * .45, by = tc[1] * .55 + y * .45; puff(bx + (Math.random() - .5) * 22, TOP + 3 + Math.random() * 6, by + (Math.random() - .5) * 16, .7 + Math.random() * .6); if (us.some(u => u.t === 'art') && Math.random() < .5) puff(x + sa * 8, TOP + 6, y + ca * 8, .35, '#ffc46b'); }
     }
-    for (const m of [bases, rings, ...Object.values(figs).flatMap(f => [f.team, f.rest])]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    for (const m of all) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     return busy;
   }
 
@@ -375,6 +392,7 @@ async function build() {
     fore() { return Math.cos(tilt(A.cam.k)); },
     resize(w, h, dpr) { W = Math.max(1, w); H = Math.max(1, h); renderer.setPixelRatio(Math.min(dpr || 1, w * h > 2.2e6 ? 1.5 : 2)); renderer.setSize(W, H, false); camKey = ''; },
     stacks(list) { groups = list; },
+    debug() { return { groups: groups.map(g => g.d + ':' + g.us.length + (g.to ? '>' + g.to : '')), figs: Object.fromEntries(Object.entries(figs).map(([t, f]) => [t, f.team.count])) }; },
     busy(now) { return now - lastT < 0 || needs; },
     render(now, dt) {
       const S = A.S; if (!S) return; sync(); U.uTime.value = now / 1000; K.kit.calm = A.st.calm;
