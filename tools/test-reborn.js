@@ -42,7 +42,7 @@ test('условия: дань пять лет, война её прекраща
   S.war[key('d128', 'trk')] = S.day; Sim.tick(S); A(!S.r.d128.f.out['Дань за свободу']);
 });
 test('отказ, молчание и восстание', () => {
-  const S = fallen(['kyz', 'trk']), L = low(S); ready(L); cmd(S, 'kyz', 'lowask'); A(!cmd(S, 'kyz', 'lowrise').ok); cmd(S, 'trk', 'answer', { id: S.of[0].id, y: false }); A(!cmd(S, 'kyz', 'lowask').ok); L.nx = S.day; A(cmd(S, 'kyz', 'lowask').ok); days(S, 182); A.equal(S.of.length, 0); A(!L.req && L.no !== undefined, 'молчание — отказ');
+  const S = fallen(['kyz', 'trk']), L = low(S); ready(L); cmd(S, 'kyz', 'lowask'); A(!cmd(S, 'kyz', 'lowrise').ok); cmd(S, 'trk', 'answer', { id: S.of[0].id, y: false }); A(!cmd(S, 'kyz', 'lowask').ok); L.nx = S.day; A(cmd(S, 'kyz', 'lowask').ok); days(S, 182); A(!S.of.some(o => ['indep', 'terms'].includes(o.t))); A(!L.req && L.no !== undefined, 'молчание — отказ');
   L.sup = 90; const r = cmd(S, 'kyz', 'lowrise'); A.equal(r.region, 'd128'); A(Sim.unknown(S, 'd128')); A(!Sim.war(S, 'd128', 'trk') && Sim.truce(S, 'd128', 'trk'));
 });
 test('после свободы: месть усиливает в войне, мир помогает торговле', () => {

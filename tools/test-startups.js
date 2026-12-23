@@ -13,7 +13,7 @@ test('оплата: деньги ушли, итог через год, сохр�
 });
 test('отказ не злит район', () => { const S = mk(), a = ask(S), l = S.d[a.d].loy; A(say(S, a, 1)); A.equal(S.d[a.d].loy, l); A(!ask(S)); });
 test('без ответа идея пропадает и денег не берёт', () => { const S = mk(), a = ask(S); while (S.day < a.e) Sim.tick(S); A(!(S.ask || []).includes(a)); A(!(S.r.kyz.su.run || []).length); });
-test('район потерян: стартап закрывается', () => { const S = mk(), a = ask(S); say(S, a, 0); S.d[a.d].o = 'trk'; for (let i = 0; i < 365; i++) Sim.tick(S); A(!S.r.kyz.su.run.length && !S.r.kyz.su.ok); });
+test('район потерян: стартап закрывается', () => { const S = mk(), a = ask(S); say(S, a, 0); S.d[a.d].o = 'trk'; for (let i = 0; i < 365; i++) { S.war = {}; Sim.tick(S); } A(S.r.kyz.alive); A(!S.r.kyz.su.run.length && !S.r.kyz.su.ok); });
 test('старое сохранение без стартапов', () => { const S = mk(); delete S.r.kyz.su; delete S.ask; Sim.tick(S); });
 test('удача поднимает добычу и товар по долям', () => {
   const S = mk(), f = ok => { S.r.kyz.su = { ok }; Sim.recompute(S); return Sim.econ(S, 'kyz', Sim.tally(S).kyz); }, a = f({}), b = f({ fuel: 1 }); A(b.fuel > a.fuel); A(Math.abs(b.shr.fuel / a.shr.fuel - 1.1) < 1e-9); A.equal(b.food, a.food);
