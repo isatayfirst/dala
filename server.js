@@ -11,7 +11,7 @@ const LOBBY_GONE = +process.env.LOBBY_GONE || 25000; // не отвечает в
 const GAME_AWAY = +process.env.GAME_AWAY || 20000;   // не отвечает в партии: область берёт ИИ
 const ROOM_GONE = 15 * 60000;                   // в партии никого: комнату удаляем
 const MAX_ROOMS = 50;
-const FILES = { '/audio.js': 'audio.js', '/music/tracks.json': 'music/tracks.json', '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/laptop.css': 'laptop.css', '/phone.css': 'phone.css', '/data.js': 'data.js', '/events.js': 'events.js', '/district-focus.js': 'district-focus.js', '/revolt-text.js': 'revolt-text.js', '/startups.js': 'startups.js', '/districts.js': 'districts.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/kz.js': 'kz.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/ui.js': 'ui.js', '/icons.js': 'icons.js', '/map.json': 'map.json' };
+const FILES = { '/audio.js': 'audio.js', '/music/tracks.json': 'music/tracks.json', '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/laptop.css': 'laptop.css', '/phone.css': 'phone.css', '/data.js': 'data.js', '/events.js': 'events.js', '/district-focus.js': 'district-focus.js', '/revolt-text.js': 'revolt-text.js', '/startups.js': 'startups.js', '/districts.js': 'districts.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/kz.js': 'kz.js', '/bloc-name.js': 'bloc-name.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/ui.js': 'ui.js', '/icons.js': 'icons.js', '/map.json': 'map.json' };
 const TYPE = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
 
 const rooms = new Map(), where = new Map(); // where: игрок → номер комнаты
