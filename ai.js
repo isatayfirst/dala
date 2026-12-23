@@ -7,7 +7,7 @@ const AI = (() => {
   function tick(S) {
     const ids = X.alive(S), D = DATA.difficulty[S.diff];
     ids.forEach((id, i) => {
-      const R = S.r[id], h = X.isHum(S, id); if (!R.alive) return;
+      const R = S.r[id], h = X.isHum(S, id); if (!R.alive || R.out) return; // капитулировала: ждёт решения победителя
       const w = X.enemies(S, id).length;
       if ((!h || R.adv) && (S.day + i * 3) % D.think === 0) economy(S, id, h);
       if (!h) {
