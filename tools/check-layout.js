@@ -3,7 +3,7 @@
 // Меняешь разделы, карточки или окна: запусти перед выкладкой. Код выхода 1, если нашлось обрезанное.
 const { chromium } = require('playwright');
 const only = process.argv[2], shots = process.argv[3];
-const SIZES = [[1280, 720], [1366, 650], [1536, 730], [1920, 945], [1920, 1080]], TABS = ['region', 'dist', 'build', 'army', 'focus', 'sci', 'dip', 'market', 'spy', 'win', 'log'];
+const SIZES = [[1280, 720], [1366, 650], [1536, 730], [1920, 945], [1920, 1080]], TABS = ['region', 'dist', 'build', 'army', 'focus', 'sci', 'dip', 'market', 'offers', 'spy', 'win', 'log'];
 
 // что видно плохо внутри root
 function look(root) {
@@ -30,7 +30,10 @@ function look(root) {
   const all = async (p, tag) => {
     for (const [width, height] of SIZES) {
       await p.setViewportSize({ width, height }); await p.waitForTimeout(80);
-      for (const t of TABS) { await tab(p, t); if (t === 'focus') for (const v of ['e', 'own']) { await p.evaluate(v => { const b = [...document.querySelectorAll('.ftabs button')]; (v === 'own' ? b[b.length - 1] : b[0]).click(); }, v); await check(p, `focus-${v} @${tag}`, '#panel,#top'); } else await check(p, `${t} @${tag}`, '#panel,#top'); }
+      for (const t of TABS) { await tab(p, t); if (t === 'focus') for (const v of ['e', 'own']) { await p.evaluate(v => { const b = [...document.querySelectorAll('.ftabs button')]; (v === 'own' ? b[b.length - 1] : b[0]).click(); }, v); await check(p, `focus-${v} @${tag}`, '#panel,#top'); } else await check(p, `${t} @${tag}`, '#panel,#top');
+        const hit = q => p.evaluate(q => { const b = document.querySelector(q); if (b) b.click(); return !!b; }, q);
+        if (t === 'market') { for (const v of ['my', 'hum', 'ai', 'all']) if (await hit(`#panel [data-a=cof][data-v=${v}]`)) for (let n = 0; n < 11; n++) { await check(p, `market-${v} @${tag}`, '#panel'); if (!await p.evaluate(() => { const b = document.querySelector('#panel [data-a=copage][data-v="1"]'); if (b.disabled) return false; b.click(); return true; })) break; } await hit('#panel [data-a=coregs]'); await check(p, `market-области @${tag}`, '#panel'); await hit('#panel [data-a=coregs]'); await hit('#panel [data-a=cof][data-v=free]'); }
+        if (t === 'offers') { if (await hit('#panel [data-a=ofedit]')) { await check(p, `offers-цена @${tag}`, '#panel'); await hit('#panel [data-a=ofedit][data-i=""]'); } if (await hit('#panel [data-a=ofpage][data-v="1"]')) await check(p, `offers-2 @${tag}`, '#panel'); } }
       // область из каждого вида отношений: война, союз, договор, просто сосед
       const who = await p.evaluate(() => { const S = game.S, me = S.hum[0], o = {}; for (const r of Sim.alive(S)) if (r !== me) o[Sim.war(S, me, r) ? 'war' : Sim.ally(S, me, r) ? 'ally' : Sim.pact(S, me, r) ? 'pact' : 'free'] = r; return Object.entries(o); });
       for (const [k, r] of who) { await tab(p, 'dip'); await p.evaluate(r => document.querySelector(`#panel [data-a=who][data-v=${r}]`)?.click(), r); await check(p, `one-${k} @${tag}`, '#panel'); }
@@ -49,6 +52,9 @@ function look(root) {
     const f = al.slice(-9), bl = (id, n, m) => { S.bloc[id] = { id, n, lead: m[0], m }; for (const r of m) S.r[r].bloc = id; }; bl('zz', 'Великая степь и друзья', [me, f[0], f[1]]); bl('y1', 'Западный оборонный союз', f.slice(2, 5)); bl('y2', 'Восточный союз', f.slice(5, 8)); S.r[al[3]].rival = S.r[al[4]].rival = S.r[foe].rival = me;
     S.war[Sim.key(me, foe)] = S.day; R.intel[foe] = S.day + 99; Sim.recompute(S); for (const [i, t] of ['intel', 'propaganda'].entries()) Sim.cmd(S, me, { t: 'op', k: t, b: al[3 + i] });
     R.m = { money: .28, food: .4, fuel: .08, metal: .26, energy: .21, water: .02, sci: .57, infl: .25, mp: .2, att: .38, def: .62, build: .15, happy: 11, eco: 12, trade: .1, spy: .28, share: .12, army: .2, speed: .23, loy: .14, cheap: .12, slot: 1, charm: 10, treaty: 2 }; R.tm = [['energy', .05], ['money', -.15], ['happy', -5], ['build', .2]].map(([k, v], i) => ({ k, v, e: S.day + 188 + i * 180 }));
+    // живой сосед с долями, расширенные предприятия и полный список предложений
+    const pal = al[2]; S.hum.push(pal); for (const c of S.co) { c.l = 2.25; if (c.id % 3 === 0) { c.sh[pal] = (c.sh[pal] || 0) + 20; c.free -= 20; } } const his = S.co.filter(c => c.sh[pal] >= 10).sort((a, b) => b.n.length - a.n.length), ours = S.co.filter(c => c.sh[me] >= 10);
+    his.slice(0, 2).forEach(c => Sim.offer(S, 'sell', pal, me, { c: c.id, p: 1234.5 })); ours.slice(0, 3).forEach(c => Sim.offer(S, 'share', pal, me, { c: c.id, p: 1234.5 })); for (const [t, a] of [['ally', al[5]], ['help', f[0]], ['join', f[1]], ['trade', al[6]], ['pact', al[7]]]) Sim.offer(S, t, a, me, t === 'help' || t === 'join' ? { foe } : {}); his.slice(2, 6).forEach(c => Sim.offer(S, 'share', me, pal, { c: c.id, p: 987.6 }));
     for (let i = 0; i < 14; i++) S.log.push({ t: 'Восточно-Казахстанская: готово «Приграничные ярмарки и дороги»', r: i % 2 ? [me] : [], k: 'f', d: S.day }); }); await all(p, `${region} крайний случай`); await p.close(); };
   // 3) все события игры в окне, на самом низком экране
   const events = async () => { const p = await open('trk'); for (const [w, h] of [[1280, 720], [1366, 650]]) { await p.setViewportSize({ width: w, height: h }); const N = await p.evaluate(() => [DATA.events.length, DATA.random.length]); for (const hist of [1, 0]) for (let i = 0; i < N[hist ? 0 : 1]; i++) { const ok = await p.evaluate(([i, h]) => { const S = game.S, me = S.hum[0]; document.querySelector('#modal:not([hidden]) [data-a=event]') && (document.querySelector('#modal').hidden = true); S.of = []; S.ev = [{ id: 1e5 + i, r: me, i, h, d: S.day, x: h ? undefined : Sim.own(S, me)[0], n: h ? undefined : Sim.neighbours(S, me)[0], soft: !h && DATA.random[i].guard ? .5 : 1 }]; document.querySelector('#modes .on').click(); document.querySelector('#top #time .on')?.blur(); window.dispatchEvent(new Event('resize')); return !document.querySelector('#modal').hidden; }, [i, hist]); if (!ok) { found.set('событие не открылось ' + i, hist); continue; } await check(p, `событие ${hist ? 'h' : 'r'}${i}`, '#modal'); } } await p.close(); };
