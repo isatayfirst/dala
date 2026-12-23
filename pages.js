@@ -24,6 +24,7 @@ const Pages = (() => {
 
   // Размеры плиток постоянные: «Продолжить» стоит на своём месте и тогда, когда сохранений ещё нет.
   function home() {
+    if (typeof Sound !== 'undefined') Sound.setMood('menu');
     after = null; forget = null;
     const me = Profiles.current(), sv = ui.autosave();
     const items = [['resume', 'play', 'Продолжить', sv ? esc(sv) : 'Сохранений нет', !sv], ['single', 'region', 'Одиночная игра', 'Ты против ИИ'], ['multi', 'users', 'Мультиплеер', 'Игра с друзьями'], ['profile', 'user', 'Профиль', me ? esc(me.name) : 'Не выбран'], ['settings', 'gear', 'Настройки', 'Звук и подсказки'], ['help', 'help', 'Как играть', 'Победа и клавиши']];

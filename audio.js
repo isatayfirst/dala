@@ -78,12 +78,15 @@ const Sound = (() => {
   }
 
   // ---------- музыка ----------
-  let tracks = [], el = null, cur = null, mood = 'peace', recent = [], ducked = 0, fading = 0, failed = 0;
+  let tracks = [], el = null, cur = null, mood = 'menu', recent = [], ducked = 0, fading = 0, failed = 0;
+  const broken = new Set(); // файл не загрузился (например, главной темы нет на сайте): больше его не берём
+  // menu — главное меню: только главная тема; в партии peace/war — классика своего настроения и треки с mood: any
+  const fits = (t, m) => !broken.has(t.file) && (m === 'menu' ? !!t.menu : t.mood === m || t.mood === 'any');
   const listeners = [];
   const target = () => !cfg.muted ? cfg.music * (performance.now() < ducked ? .25 : 1) : 0;
   function duck(sec) { ducked = Math.max(ducked, performance.now() + sec * 1000); }
   function pickNext() {
-    let pool = tracks.filter(t => t.mood === mood); if (!pool.length) pool = tracks; if (!pool.length) return null;
+    let pool = tracks.filter(t => fits(t, mood)); if (!pool.length) pool = tracks.filter(t => !broken.has(t.file) && t.mood === 'peace'); if (!pool.length) pool = tracks.filter(t => !broken.has(t.file)); if (!pool.length) return null;
     let fresh = pool.filter(t => !recent.includes(t.file)); if (!fresh.length) { recent = cur ? [cur.file] : []; fresh = pool.filter(t => t !== cur); }
     return fresh[Math.random() * fresh.length | 0] || pool[0];
   }
@@ -101,13 +104,13 @@ const Sound = (() => {
     el.volume = clamp(Math.abs(want - v) <= step ? want : v + Math.sign(want - v) * step);
     if (fading && el.volume === 0) next();
   }
-  function setMood(m) { if (m === mood) return; mood = m; if (cur && cur.mood !== m && tracks.some(t => t.mood === m)) fading = 1; }
+  function setMood(m) { if (m === mood) return; mood = m; if (cur && !fits(cur, m) && tracks.some(t => fits(t, m))) fading = 1; }
 
   function unlock() {
     if (started) return; started = true;
     el = new Audio(); el.preload = 'auto';
     el.addEventListener('ended', next); el.addEventListener('playing', () => failed = 0);
-    el.addEventListener('error', () => { if (++failed < 5) setTimeout(next, 500); });
+    el.addEventListener('error', () => { if (cur) broken.add(cur.file); if (++failed < 5) setTimeout(next, 500); });
     setInterval(tickVolume, 100);
     fetch('music/tracks.json').then(r => r.ok ? r.json() : []).then(l => { tracks = l; next(); }).catch(() => { });
   }

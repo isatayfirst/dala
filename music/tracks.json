@@ -1,5 +1,12 @@
 [
  {
+  "file": "succession-main-title.mp3",
+  "composer": "Николас Брителл",
+  "title": "«Наследники», главная тема",
+  "mood": "any",
+  "menu": true
+ },
+ {
   "file": "borodin-steppes.ogg",
   "composer": "Бородин",
   "title": "В Средней Азии",
