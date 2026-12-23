@@ -63,15 +63,56 @@ const View = (() => {
   const col = o => DATA.regions[o] ? DATA.regions[o].col : '#999';
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
   function hatchOf(c) { if (hatch[c]) return hatch[c]; const q = document.createElement('canvas'); q.width = q.height = 10; const x = q.getContext('2d'); x.strokeStyle = c; x.lineWidth = 3.4; for (const o of [-10, 0, 10]) { x.beginPath(); x.moveTo(o - 2, 12); x.lineTo(o + 12, -2); x.stroke(); } return hatch[c] = cx.createPattern(q, 'repeat'); }
+  // ---------- союзы в слое «Отношения» ----------
+  const BLOC = ['#3f62b0', '#d98a1f', '#7a4f9e', '#b8487f', '#8a6a2f', '#5fa8d0', '#c9b02c', '#56707f', '#e08a8a', '#8f9a3a'];
+  const blocNo = b => S.bloc[b].c ?? +b.slice(1), blocCol = b => S && S.bloc && S.bloc[b] ? BLOC[(blocNo(b) || 0) % BLOC.length] : '#999', blocName = n => /^союз/i.test(n) ? n : `«${n}»`;
+  const dip = () => st.mode === 'dip' && me && S.bloc && S.r[me], side = o => S.r[o] && S.r[o].bloc ? 'b' + S.r[o].bloc : o;
+  function blocs() { // внешние границы союзов, тонкие границы внутри и куски земли, на каждом из которых стоит название
+    own.out = new Path2D(); own.in = new Path2D(); own.rest = new Path2D(); own.name = []; own.at = null; if (!S.bloc) return;
+    P.arcs.forEach((p, i) => { const D = P.arcD[i] || [], a = S.d[D[0]].o, b = D[1] !== undefined ? S.d[D[1]].o : null; if (a === b || b && S.war && Sim.war(S, a, b)) return; const x = side(a), y = b && side(b); if (x === y) own.in.addPath(p); else if (x !== a || y && y !== b) own.out.addPath(p); else own.rest.addPath(p); });
+    for (const id in S.bloc) {
+      const B = S.bloc[id], left = new Set(Object.keys(S.d).filter(d => B.m.includes(S.d[d].o))), parts = [];
+      while (left.size) { const q = [left.values().next().value], l = []; left.delete(q[0]); while (q.length) { const d = q.pop(); l.push(d); for (const n of Sim.M.nb[d]) if (left.delete(n)) q.push(n); } parts.push({ l, a: l.reduce((s, d) => s + P.d[d].ar, 0) }); }
+      const all = parts.reduce((s, p) => s + p.a, 0); for (const p of parts) { if (p.a < all * .2) continue; const g = { t: blocName(B.n), l: p.l, x: 0, y: 0, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 }; for (const d of p.l) { const q = P.d[d]; g.x += q.c[0] * q.ar / p.a; g.y += q.c[1] * q.ar / p.a; g.x0 = Math.min(g.x0, q.b[0]); g.y0 = Math.min(g.y0, q.b[1]); g.x1 = Math.max(g.x1, q.b[2]); g.y1 = Math.max(g.y1, q.b[3]); } own.name.push(g); }
+    }
+  }
+  const DS = .78, labS = L => Math.max(9.5, Math.min(34, L.s * cam.k * 1.15)) * (dip() ? DS : 1), bfont = s => `800 ${s}px Unbounded, "Golos Text", sans-serif`;
+  let grid = null; const GS = 24; // чей район под точкой карты: крупная сетка, считается один раз
+  function land(x, y) { if (!grid) { grid = new Map(); const w = [cam.x, cam.y, cam.k]; cam.x = W / 2; cam.y = H / 2; cam.k = 1; for (let i = 0; i < 130; i++) for (let j = 0; j < 80; j++) { const d = hit(i * GS, j * GS); if (d) grid.set(i + j * 200, d); } [cam.x, cam.y, cam.k] = w; } return grid.get(Math.round(x / GS) + Math.round(y / GS) * 200); }
+  function placeNames() { // название союза встаёт туда, где не закрывает подписи областей и городов
+    const k = cam.k, R = []; own.at = k; cx.save();
+    for (const L of own.lab) { const s = labS(L); cx.font = `600 ${s}px Unbounded, "Golos Text", sans-serif`; const w = Math.max(...L.t.map(t => cx.measureText(t).width)) + 6, h = (L.t.length + (L.o === me ? 0 : 1)) * s * 1.12 + 4, y = L.y * k + (L.o === me ? 0 : s * .56); R.push([L.x * k - w / 2, y - h / 2, L.x * k + w / 2, y + h / 2, 6]); }
+    for (const c of P.city) if (k > (c.t === 1 ? .34 : c.t === 2 ? .62 : 1)) R.push([c.p[0] * k - 6, c.p[1] * k - 8, c.p[0] * k + 14 + c.n.length * 7.4, c.p[1] * k + 8, 3]);
+    for (const g of own.name) {
+      const mine = new Set(g.l); let best = null; cx.font = bfont(100); const w1 = cx.measureText(g.t).width / 100, max = Math.max(11, Math.min(30, (g.x1 - g.x0) * k * .8 / w1, 46 * k + 8));
+      for (const f of [1, .8, .62]) { const s = Math.max(11, max * f), w = w1 * s + 8, h = s * 1.25;
+        for (const d of g.l) for (const o of [-1.6, -.8, 0, .8, 1.6]) { const x = P.d[d].c[0] * k, y = P.d[d].c[1] * k + o * s, q = [x - w / 2, y - h / 2, x + w / 2, y + h / 2]; let e = Math.hypot(x - g.x * k, y - g.y * k) / 60 + (1 - f) * 5; for (const u of [-.48, -.24, 0, .24, .48]) if (!mine.has(land((x + u * w) / k, y / k))) e += 2.5; // не вылезать на чужую землю
+          for (const r of R) { const a = Math.min(q[2], r[2]) - Math.max(q[0], r[0]), b = Math.min(q[3], r[3]) - Math.max(q[1], r[1]); if (a > 0 && b > 0) e += r[4] * (1 + 3 * a * b / (w * h)); } if (!best || e < best.e) best = { e, x: x / k, y: y / k, s, q }; } }
+      g.at = best; R.push([...best.q, 9]);
+    }
+    cx.restore();
+  }
+  // метки союзников: булавка с подписью; видны только своим (Sim.marksFor)
+  const MARK = { help: ['Помогите здесь', '#b3202e', new Path2D('M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM12 8v5M12 16v.100')], go: ['Наступаем сюда', '#d98a1f', new Path2D('M4 12h15M13 6l6 6-6 6')] };
+  function marks(now, halo) {
+    const n = {}; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    for (const m of Sim.marksFor(S, me)) {
+      const [t, c, ic] = MARK[m.t], i = n[m.d] = (n[m.d] || 0) + 1, [x0, y] = toS(...P.d[m.d].c), x = x0 + (i - 1) * 34, Y = y - 52; if (x < -90 || y < -20 || x > W + 90 || y > H + 90) continue;
+      if (!st.calm && i === 1) { fight = true; const a = now / 1600 % 1; cx.beginPath(); cx.arc(x0, y, 5 + a * 26, 0, 7); cx.strokeStyle = c; cx.globalAlpha = 1 - a; cx.lineWidth = 3; cx.stroke(); cx.globalAlpha = 1; }
+      cx.beginPath(); cx.moveTo(x0, y); cx.lineTo(x - 7, Y + 11); cx.lineTo(x + 7, Y + 11); cx.closePath(); cx.fillStyle = c; cx.fill(); cx.beginPath(); cx.arc(x, Y, 14, 0, 7); cx.fill(); cx.strokeStyle = IVORY; cx.lineWidth = 2; cx.stroke();
+      cx.save(); cx.translate(x - 9, Y - 9); cx.scale(.75, .75); cx.lineWidth = 2.6; cx.lineCap = cx.lineJoin = 'round'; cx.stroke(ic); cx.restore();
+      if (i === 1) { halo(t, x, Y - 37, '700 13px "Golos Text", sans-serif', '#fff', 4); halo(S.r[m.r].akim || S.r[m.r].s, x, Y - 23, '500 12px "Golos Text", sans-serif', IVORY, 3); }
+    }
+  }
   let ver = 0, owners = '', was = null; const flash = {};
   function rebuild() { // границы и подписи после смены владельцев
-    const key = Object.values(S.d).map(d => d.o).join() + Object.keys(S.war || {}).join(); if (key === owners) { vis(); dirty = true; return; } owners = key; ver++;
+    const key = Object.values(S.d).map(d => d.o).join() + Object.keys(S.war || {}).join() + '|' + Object.values(S.bloc || {}).map(b => b.id + b.n + b.m).join(); if (key === owners) { vis(); dirty = true; return; } owners = key; ver++;
     if (S.u && was) { const l = Object.keys(S.d).filter(d => was[d] !== S.d[d].o); if (l.length < 60 && !st.calm) for (const d of l) flash[d] = performance.now(); } was = S.u ? Object.fromEntries(Object.entries(S.d).map(([d, v]) => [d, v.o])) : null;
     own.big = new Path2D(); own.war = new Path2D(); own.thin = new Path2D(); own.lab = []; const ag = {};
     P.arcs.forEach((p, i) => { const D = P.arcD[i] || []; const a = S.d[D[0]].o, b = D[1] !== undefined ? S.d[D[1]].o : null; if (b === a) own.thin.addPath(p); else if (b && S.war && Sim.war(S, a, b)) own.war.addPath(p); else own.big.addPath(p); });
     for (const d in S.d) { const o = S.d[d].o, q = P.d[d], g = ag[o] = ag[o] || { x: 0, y: 0, a: 0, l: [], x0: 1e9, x1: -1e9 }; g.x += q.c[0] * q.ar; g.y += q.c[1] * q.ar; g.a += q.ar; g.l.push(d); g.x0 = Math.min(g.x0, q.b[0]); g.x1 = Math.max(g.x1, q.b[2]); }
     for (const o in ag) { const g = ag[o]; let x = g.x / g.a, y = g.y / g.a; let best = null, bd = 1e9; for (const d of g.l) { const c = P.d[d].c, q = Math.hypot(c[0] - x, c[1] - y); if (q < bd) { bd = q; best = c; } } if (bd > 150) { x = best[0]; y = best[1]; } const t = (KZ.regions[o] || (DATA.regions[o].kz || '').replace(/ облысы$/, '') || (S.r[o] ? S.r[o].s : DATA.regions[o].s)).replace(/^(Шығыс|Батыс|Солтүстік) /, '$1\n').split('\n'); const w = Math.max(...t.map(s => s.length)); own.lab.push({ o, x, y, t, s: Math.max(15, Math.min(42, Math.sqrt(g.a) * .07, (g.x1 - g.x0) / w * 1.02)) }); }
-    vis(); dirty = true;
+    blocs(); vis(); dirty = true;
   }
   function vis() { own.vis = {}; if (!S.u || !me) return; const R = S.r[me]; for (const o in S.r) { if (o === me || Sim.ally(S, me, o) || Sim.war(S, me, o) || (R.intel[o] || 0) > S.day || !R.alive) own.vis[o] = 1; } own.near = new Set(); for (const d in S.d) if (S.d[d].o === me) for (const n of Sim.M.nb[d]) own.near.add(n); }
   const sees = u => own.vis[u.o] || own.near.has(u.d);
@@ -80,7 +121,7 @@ const View = (() => {
     if (st.mode === 'loy' && d.loy !== undefined) return mix('#b3202e', '#2f7d6b', Math.max(0, Math.min(1, d.loy / 90)));
     if (st.mode === 'res') { const q = Sim.D0[id]; const m = [['oil', '#3a3440'], ['metal', '#a9683f'], ['coal', '#5a5f68'], ['uran', '#7f9a35'], ['food', '#d8b54e']].map(([k, c]) => [k === 'food' ? q.food * .62 : q[k], c]).sort((a, b) => b[0] - a[0])[0]; return m[0] ? mix('#e9e7de', m[1], .25 + m[0] * .25) : '#e2dfd5'; }
     if (st.mode === 'pop') return mix('#eceae1', '#9c2f45', Math.min(1, Math.pow(d.pop / 1500, .42)));
-    if (st.mode === 'dip' && me) { const o = d.o; if (o === me) return '#2b8ea0'; if (Sim.war(S, me, o)) return '#8e1622'; if (Sim.ally(S, me, o)) return '#2f7d4f'; const r = Sim.rel(S, me, o); return r >= 0 ? mix('#d9d6ca', '#6fae84', Math.min(1, r / 60)) : mix('#d9d6ca', '#c9584a', Math.min(1, -r / 60)); }
+    if (st.mode === 'dip' && me) { const o = d.o, b = S.r[o] && S.r[o].bloc; if (b) return o === me ? mix(blocCol(b), '#ffffff', .28) : blocCol(b); if (o === me) return '#2b8ea0'; if (Sim.war(S, me, o)) return '#8e1622'; if (Sim.ally(S, me, o)) return '#2f7d4f'; const r = Sim.rel(S, me, o); return r >= 0 ? mix('#d9d6ca', '#6fae84', Math.min(1, r / 60)) : mix('#d9d6ca', '#c9584a', Math.min(1, -r / 60)); }
     return col(d.o);
   }
   // Сама карта (суша, краски, фактура, границы) рисуется в отдельный холст с запасом по краям и дальше просто
@@ -134,6 +175,7 @@ const View = (() => {
     const on = view(), C = {}; for (const id in P.d) { if (!on(P.d[id].b)) continue; const c = fillOf(id); (C[c] = C[c] || []).push(id); }
     for (const c in C) { cx.fillStyle = cx.strokeStyle = c; cx.lineWidth = px(.8); for (const id of C[c]) { cx.fill(P.d[id].p, 'evenodd'); cx.stroke(P.d[id].p); } }
     if (st.mode === 'pol') for (const id in S.d) { const d = S.d[id]; if (d.c === d.o || !on(P.d[id].b)) continue; cx.save(); const h = hatchOf(col(d.c)); if (h.setTransform) h.setTransform(new DOMMatrix().scale(1 / k * 1.1)); cx.globalAlpha = .62; cx.fillStyle = h; cx.fill(P.d[id].p, 'evenodd'); cx.restore(); }
+    if (dip()) for (const id in S.d) { const o = S.d[id].o; if (!S.r[o].bloc || !Sim.war(S, me, o) || !on(P.d[id].b)) continue; cx.save(); const h = hatchOf(WAR); if (h.setTransform) h.setTransform(new DOMMatrix().scale(1 / k * 1.1)); cx.fillStyle = h; cx.fill(P.d[id].p, 'evenodd'); cx.restore(); } // враг из союза: цвет союза и красная штриховка
     if (felt.setTransform) felt.setTransform(new DOMMatrix().scale(1 / Math.max(.5, Math.min(1.4, k)) * .9)); cx.fillStyle = felt; cx.globalAlpha = .85; cx.fill(P.all); cx.globalAlpha = 1;
     if (k > .55) terrain(px, on);
     cx.strokeStyle = '#7fb3c2'; cx.lineWidth = Math.max(px(1.3), 2.2); for (const p of P.river) cx.stroke(p); cx.fillStyle = '#a3c6ce'; cx.strokeStyle = 'rgba(30,70,80,.35)'; cx.lineWidth = px(1); for (const p of P.lake) { cx.fill(p); cx.stroke(p); }
@@ -148,7 +190,7 @@ const View = (() => {
       for (const id of SP.pool) { const mine = SP.mine.has(id); cx.fillStyle = mine ? col(me) : SP.other ? col(SP.other) : IVORY; cx.globalAlpha = mine ? 1 : SP.other ? .55 : .82; cx.fill(P.d[id].p, 'evenodd'); cx.globalAlpha = 1; }
     }
     // шнур: тёмная подкладка, белый стежок
-    const b = Math.max(1, Math.min(2.1, k * 2.2)); cx.strokeStyle = INK; cx.lineWidth = px(4.2 * b); cx.stroke(own.big); cx.strokeStyle = IVORY; cx.lineWidth = px(1.7 * b); cx.setLineDash([px(6 * b), px(4 * b)]); cx.stroke(own.big);
+    const b = Math.max(1, Math.min(2.1, k * 2.2)); cx.strokeStyle = INK; cx.lineWidth = px(4.2 * b); const D = dip(), big = D ? own.rest : own.big; if (D) { cx.stroke(own.out); cx.lineWidth = px(1.5 * b); cx.stroke(own.in); cx.lineWidth = px(4.2 * b); } cx.stroke(big); cx.strokeStyle = IVORY; cx.lineWidth = px(1.7 * b); if (D) cx.stroke(own.out); cx.setLineDash([px(6 * b), px(4 * b)]); cx.stroke(big); // вокруг союза шнур сплошной, внутри него граница тонкая
     cx.setLineDash([]); cx.strokeStyle = IVORY; cx.lineWidth = px(6.6 * b); cx.stroke(own.war); cx.strokeStyle = WAR; cx.lineWidth = px(4.4 * b); cx.stroke(own.war);
   }
   function over(now, dt, gap) { // то, что меняется каждый кадр: подсветка, подписи, города, армии
@@ -167,11 +209,13 @@ const View = (() => {
     scr(); const still = cam.k === L.k, halo = (t, x, y, f, c, w) => { if (still) return stamp(t, x, y, f, c, w); cx.font = f; cx.lineWidth = w || 3; cx.strokeStyle = 'rgba(20,28,30,.72)'; cx.strokeText(t, x, y); cx.fillStyle = c || IVORY; cx.fillText(t, x, y); };
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     const lf = k < .9 ? 1 : Math.max(0, 1 - (k - .9) * 6);
-    if (lf > 0) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9); for (const L of own.lab) { if (k < .2 && L.o !== st.pick && L.o !== me) continue; const s = Math.max(9.5, Math.min(34, L.s * k * 1.15)), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); } cx.globalAlpha = 1; }
+    if (lf > 0) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9); for (const L of own.lab) { if (k < .2 && L.o !== st.pick && L.o !== me) continue; const s = labS(L), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); if (dip() && L.o !== me && S.r[L.o]) { const v = Math.round(Sim.rel(S, me, L.o)); halo((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), x, y + (L.t.length + 1) / 2 * s * 1.12, `700 ${Math.max(10, s * .9)}px "Golos Text", sans-serif`, v > 0 ? '#b9efc4' : v < 0 ? '#ffb3a8' : IVORY, 3); } }
+      if (dip()) { if (own.at !== k && (still || own.at === null)) placeNames(); for (const g of own.name) { const [x, y] = toS(g.at.x, g.at.y); halo(g.t, x, y, bfont(g.at.s), '#ffe9b0', g.at.s * .24); } } cx.globalAlpha = 1; }
     if (k > 1.02) { cx.globalAlpha = Math.min(1, (k - 1.02) * 6); for (const id in P.d) { const q = P.d[id]; if (!on(q.b) || (q.b[2] - q.b[0]) * k < 80) continue; const [x, y] = toS(...q.c); halo(id === 'astana' ? kzCity(Sim.D0.astana.n) : KZ.districts[id], x, y + 15, `500 ${k > 2 ? 13 : 11.5}px "Golos Text", sans-serif`, '#fff', 3); } cx.globalAlpha = 1; }
     cx.textAlign = 'left'; const caps = new Set(S.r ? Object.values(S.r).filter(r => r.alive).map(r => r.cap) : []); for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; const cap = c.t < 3 && caps.has(c.d), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
     if (k > 1.7 && S.d) builds(on);
     if (S.u) armies(now, on, gap);
+    if (S.u && dip()) marks(now, halo);
     if (SP) { // названия свободных районов, отметка и расходящееся кольцо на только что взятом
       cx.textAlign = 'center'; cx.textBaseline = 'middle';
       for (const id of SP.pool) {
@@ -198,21 +242,22 @@ const View = (() => {
       const w = at.get(u.id), dx = w ? tx - w[0] : 0, dy = w ? ty - w[1] : 0, far = Math.hypot(dx, dy); if (!w || st.calm || far > 500) at.set(u.id, [tx, ty]); else if (far * cam.k > .25) { w[0] = tx = w[0] + dx * ease; w[1] = ty = w[1] + dy * ease; live = true; }
       const key = u.o + u.d + (u.path[0] || ''), g = G[key] = G[key] || { o: u.o, d: u.d, to: u.path[0], us: [], x: tx, y: ty, p: u.p }; g.us.push(u); if (u.p > g.p) { g.x = tx; g.y = ty; g.p = u.p; } }
     const per = {}, L = Object.values(G); for (const g of L) { const n = per[g.d + g.to] = (per[g.d + g.to] || 0) + 1; g.off = n - 1; }
+    const D = dip(), pal = o => D && o !== me && Sim.ally(S, me, o); // в слое «Отношения» видно, куда идут союзники и чья фишка
     // приказы
-    for (const g of L) { const mine = g.o === me, sel = mine && g.us.some(u => st.units.has(u.id)); if (!g.to) continue; const hot = Sim.war(S, g.o, S.d[g.to].o); if (!(sel || hot)) continue; const a = toS(g.x, g.y), p = sel ? g.us[0].path.map(d => toS(...P.d[d].c)) : [toS(...P.d[g.to].c)]; cx.beginPath(); cx.moveTo(...a); for (const q of p) cx.lineTo(...q); cx.lineWidth = hot ? 5 : 3.6; cx.strokeStyle = 'rgba(20,28,30,.6)'; cx.stroke(); cx.lineWidth = hot ? 3 : 2; cx.strokeStyle = hot ? (mine ? '#ffd9c9' : '#e0606b') : '#fff'; cx.setLineDash(hot ? [] : [7, 5]); cx.stroke(); cx.setLineDash([]); const e = p[p.length - 1], f = p.length > 1 ? p[p.length - 2] : a, an = Math.atan2(e[1] - f[1], e[0] - f[0]); cx.fillStyle = cx.strokeStyle; cx.beginPath(); cx.moveTo(...e); cx.lineTo(e[0] - 11 * Math.cos(an - .45), e[1] - 11 * Math.sin(an - .45)); cx.lineTo(e[0] - 11 * Math.cos(an + .45), e[1] - 11 * Math.sin(an + .45)); cx.fill(); }
+    for (const g of L) { const mine = g.o === me, sel = mine && g.us.some(u => st.units.has(u.id)); if (!g.to) continue; const hot = Sim.war(S, g.o, S.d[g.to].o); if (!(sel || hot || pal(g.o))) continue; const a = toS(g.x, g.y), p = sel || pal(g.o) ? g.us[0].path.map(d => toS(...P.d[d].c)) : [toS(...P.d[g.to].c)]; cx.beginPath(); cx.moveTo(...a); for (const q of p) cx.lineTo(...q); cx.lineWidth = hot ? 5 : 3.6; cx.strokeStyle = 'rgba(20,28,30,.6)'; cx.stroke(); cx.lineWidth = hot ? 3 : 2; cx.strokeStyle = hot ? (mine ? '#ffd9c9' : pal(g.o) ? '#b9efc4' : '#e0606b') : pal(g.o) ? '#b9efc4' : '#fff'; cx.setLineDash(hot ? [] : [7, 5]); cx.stroke(); cx.setLineDash([]); const e = p[p.length - 1], f = p.length > 1 ? p[p.length - 2] : a, an = Math.atan2(e[1] - f[1], e[0] - f[0]); cx.fillStyle = cx.strokeStyle; cx.beginPath(); cx.moveTo(...e); cx.lineTo(e[0] - 11 * Math.cos(an - .45), e[1] - 11 * Math.sin(an - .45)); cx.lineTo(e[0] - 11 * Math.cos(an + .45), e[1] - 11 * Math.sin(an + .45)); cx.fill(); }
     const z = cam.k < .32 ? .72 : cam.k < .5 ? .86 : 1;
     for (const g of L) {
       let [x, y] = toS(g.x, g.y); if (x < -40 || y < -40 || x > W + 40 || y > H + 40) continue; y -= 15 * z; x += g.off * 14 * z; y += g.off * 8 * z; const w = 34 * z, h = 23 * z, sel = g.us.some(u => st.units.has(u.id)), c = col(g.o); stacks.push({ x, y, w, h, g });
       cx.fillStyle = 'rgba(20,28,30,.4)'; cx.beginPath(); cx.roundRect(x - w / 2 + 1.5, y - h / 2 + 2.5, w, h, 5); cx.fill(); if (g.us.length > 1) { cx.fillStyle = mix(c, '#101010', .35); cx.beginPath(); cx.roundRect(x - w / 2 + 2.5, y - h / 2 - 2.5, w, h, 5); cx.fill(); cx.strokeStyle = IVORY; cx.lineWidth = .8; cx.stroke(); }
-      cx.fillStyle = c; cx.beginPath(); cx.roundRect(x - w / 2, y - h / 2, w, h, 5); cx.fill(); cx.strokeStyle = sel ? '#fff' : INK; cx.lineWidth = sel ? 3 : 1.6; cx.stroke(); if (sel) { cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath(); cx.roundRect(x - w / 2 - 2.4, y - h / 2 - 2.4, w + 4.8, h + 4.8, 7); cx.stroke(); }
+      cx.fillStyle = c; cx.beginPath(); cx.roundRect(x - w / 2, y - h / 2, w, h, 5); cx.fill(); cx.strokeStyle = sel ? '#fff' : INK; cx.lineWidth = sel ? 3 : 1.6; cx.stroke(); if (pal(g.o) || D && Sim.war(S, me, g.o)) { cx.strokeStyle = pal(g.o) ? '#b9efc4' : '#ff6b6b'; cx.lineWidth = 2; cx.stroke(); } if (sel) { cx.strokeStyle = INK; cx.lineWidth = 1; cx.beginPath(); cx.roundRect(x - w / 2 - 2.4, y - h / 2 - 2.4, w + 4.8, h + 4.8, 7); cx.stroke(); }
       const cnt = {}; g.us.forEach(u => cnt[u.t] = (cnt[u.t] || 0) + 1); const t = ['arm', 'air', 'art', 'inf'].sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0))[0]; cx.save(); cx.translate(x - w / 2 + 3 * z, y - h / 2 + 2 * z); cx.scale(.7 * z, .7 * z); cx.fillStyle = '#fff'; cx.fill(ICON[t], 'evenodd'); cx.restore();
       cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = `700 ${12 * z}px "Golos Text", sans-serif`; cx.fillText(g.us.length, x + w / 2 - 8 * z, y - 1.5 * z);
       const s = g.us.reduce((a, u) => a + u.s, 0) / g.us.length / 100, o = g.us.reduce((a, u) => a + u.org, 0) / g.us.length / 100; cx.fillStyle = 'rgba(15,20,22,.65)'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 6 * z, w - 6, 4 * z); cx.fillStyle = '#f2c14e'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 6 * z, (w - 6) * Math.max(0, s), 2 * z); cx.fillStyle = '#9fe0c0'; cx.fillRect(x - w / 2 + 3, y + h / 2 - 4 * z, (w - 6) * Math.max(0, o), 2 * z);
     }
     // бои
-    for (const id in S.d) if (S.d[id].bt && on(P.d[id].b)) { const at = S.u.filter(u => u.path[0] === id && Sim.war(S, u.o, S.d[id].o)); if (!at.length || !at.some(sees) && !own.vis[S.d[id].o]) continue; fight = true; const a = P.d[id].c, b = P.d[at[0].d].c, [x, y] = toS(a[0] * .55 + b[0] * .45, a[1] * .55 + b[1] * .45), r = 10.5 + (st.calm ? 0 : Math.sin(now / 170) * 1.2), mine = at[0].o === me, good = (S.d[id].ratio > 1) === mine; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = mine || S.d[id].o === me ? (good ? '#2f7d4f' : WAR) : '#5b5348'; cx.fill(); cx.strokeStyle = IVORY; cx.lineWidth = 2; cx.stroke(); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x - 4.5, y - 4.5); cx.lineTo(x + 4.5, y + 4.5); cx.moveTo(x + 4.5, y - 4.5); cx.lineTo(x - 4.5, y + 4.5); cx.stroke(); }
+    for (const id in S.d) if (S.d[id].bt && on(P.d[id].b)) { const at = S.u.filter(u => u.path[0] === id && Sim.war(S, u.o, S.d[id].o)); if (!at.length || !at.some(sees) && !own.vis[S.d[id].o]) continue; fight = true; const a = P.d[id].c, b = P.d[at[0].d].c, [x, y] = toS(a[0] * .55 + b[0] * .45, a[1] * .55 + b[1] * .45), r = 10.5 + (st.calm ? 0 : Math.sin(now / 170) * 1.2), us = o => o === me || pal(o), mine = D ? at.some(u => us(u.o)) : at[0].o === me, good = (S.d[id].ratio > 1) === mine; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = mine || us(S.d[id].o) ? (good ? '#2f7d4f' : WAR) : '#5b5348'; cx.fill(); cx.strokeStyle = IVORY; cx.lineWidth = 2; cx.stroke(); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(x - 4.5, y - 4.5); cx.lineTo(x + 4.5, y + 4.5); cx.moveTo(x + 4.5, y - 4.5); cx.lineTo(x - 4.5, y + 4.5); cx.stroke(); }
   }
   const stackAt = (x, y) => { for (let i = stacks.length - 1; i >= 0; i--) { const s = stacks[i]; if (Math.abs(x - s.x) < s.w / 2 + 5 && Math.abs(y - s.y) < s.h / 2 + 5) return s.g; } return null; };
   const inBox = (a, b, c, d) => stacks.filter(s => s.g.o === me && s.x > Math.min(a, c) && s.x < Math.max(a, c) && s.y > Math.min(b, d) && s.y < Math.max(b, d)).flatMap(s => s.g.us.map(u => u.id));
-  return { init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
+  return { blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
 })();

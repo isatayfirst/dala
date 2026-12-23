@@ -8,11 +8,15 @@ const test = (n, f) => { f(); console.log('✓ ' + n); };
 
 test('у каждого предприятия есть вид', () => { for (const c of game().co) assert(Sim.coKind(c).on, c.n); });
 test('своя область получает товар с 10%, чужая с 60%', () => {
-  const S = game(), q = co(S, 'Промысел Тенгиз');
+  const S = game(), q = co(S, 'Промысел Тенгиз'); S.r.kyz.tech.ind = 0;
   q.sh = { aty: 10, kyz: 50 }; q.free = 40; assert(Sim.coGet(S, 'aty', q) > 0); assert.equal(Sim.coGet(S, 'kyz', q), 0);
   const f0 = eco(S, 'kyz'); q.sh = { aty: 40, kyz: 60 }; q.free = 0; const f1 = eco(S, 'kyz');
   assert(f1.shr.fuel > f0.shr.fuel + 1); assert(f1.fuel > f0.fuel); assert(f1.co > f0.co, 'деньги остаются');
   assert(Math.abs(Sim.coGet(S, 'aty', q) / Sim.coGet(S, 'kyz', q) - 40 / 60) < 1e-9, 'хозяин получает по своей доле');
+});
+test('наука снижает порог в чужой области: 60, 50, 40', () => {
+  const S = game(), q = co(S, 'Промысел Тенгиз'); assert.deepEqual([0, 1, 2, 3, 4, 5].map(l => { S.r.kyz.tech.ind = l; return Sim.resNeed(S, 'kyz', q); }), [60, 60, 50, 50, 40, 40]);
+  assert.equal(Sim.resNeed(S, 'aty', q), 10); q.sh = { aty: 60, kyz: 40 }; q.free = 0; assert(Sim.coGet(S, 'kyz', q) > 0); S.r.kyz.tech.ind = 3; assert.equal(Sim.coGet(S, 'kyz', q), 0);
 });
 test('в войну чужое предприятие не даёт ничего', () => { const S = game(), q = co(S, 'Промысел Тенгиз'); q.sh = { kyz: 100 }; S.war[Sim.key('kyz', 'aty')] = 0; assert.equal(eco(S, 'kyz').shr.fuel, 0 + S.co.filter(c => S.d[c.d].o === 'kyz' && Sim.coKind(c).on === 'fuel').reduce((a, c) => a + Sim.coGet(S, 'kyz', c), 0)); });
 test('расширение: растут деньги и выпуск, шаги дорожают, есть предел', () => {
