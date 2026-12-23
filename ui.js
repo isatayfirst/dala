@@ -163,7 +163,28 @@
     if (k === 'mp') return H('Призывники, тысяч', `<div class="kv"><span>Сейчас</span><b>${n1(R.mp)}</b></div><div class="kv"><span>Предел</span><b>${n1(Sim.mpCap(S, me))}</b></div><div class="kv"><span>Бригад</span><b>${Sim.unitsOf(S, me).length} из ${Sim.cap(S, me)}</b></div>`, 'Пополняют потери и идут в новые бригады. Военные базы поднимают предел бригад.');
     return '';
   }
-  function showTip(el, h) { const t = $('tip'); if (!h) { t.hidden = true; return; } t.innerHTML = h; t.hidden = false; const r = el.getBoundingClientRect(), w = t.offsetWidth, hh = t.offsetHeight; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; t.style.top = (r.bottom + hh + 12 > innerHeight ? Math.max(8, r.top - hh - 8) : r.bottom + 8) + 'px'; }
+  // подсказка над районом карты: земля, добыча в день, здания и своя стройка
+  const YLD = [['money', 'Налоги', ' млрд ₸'], ['food', 'Еда', ''], ['fuel', 'Топливо', ''], ['metal', 'Металл', ''], ['energy', 'Свет', ''], ['water', 'Вода', '']];
+  function distTip(id) {
+    const d = S.d[id], q = Sim.D0[id], o = d.o, y = Sim.dyield(S, id), nb = n => n >= 10 ? n0(n) : n1(n);
+    const land = [['Земля', q.food], ['Вода', q.water], ['Нефть и газ', q.oil], ['Уголь', q.coal], ['Металл', q.metal], ['Уран', q.uran]].filter(x => x[1]);
+    const out = YLD.filter(([k]) => y[k] >= .05 && (k !== 'money' || o === me)).map(([k, n, u]) => `<span>${ic(k)}${n} <b>${k === 'money' ? n2(y[k]) : nb(y[k])}${u}</b></span>`).join('');
+    const bs = Object.keys(DATA.buildings).filter(b => d.b[b]).map(b => `<span>${ic(b)}${DATA.buildings[b].n}${lv(d.b[b], DATA.buildings[b].max)}</span>`).join('');
+    const q2 = o === me ? R.q.map((p, i) => [p, i]).filter(([p]) => p.d === id).map(([p, i]) => `<span>${ic(p.b)}${DATA.buildings[p.b].n} <b>${i < Sim.slots(S, me) ? n0(p.p / DATA.buildings[p.b].t * 100) + '%' : 'в очереди'}</b></span>`).join('') : '';
+    return `<div class="dtip"><b class="h">${esc(q.n)}</b><div class="who">${sw(o)}${o === me ? 'Наш район' : esc(S.r[o].s)}${d.bt ? ' · <em>идёт бой</em>' : ''}</div>`
+      + `<div class="row">${popT(d.pop)} · лояльность ${n0(d.loy)} · ${DATA.terrain[q.ter].n.toLowerCase()}</div>`
+      + `<h4>Недра и земля</h4><div class="g">${land.map(x => `<span>${x[0]}${lv(x[1], 3)}</span>`).join('') || '<span class="mut">Ресурсов нет</span>'}</div>`
+      + (out ? `<h4>Добыча в день</h4><div class="g">${out}</div>` : '')
+      + `<h4>Здания <small>${Sim.used(S, id)} из ${Sim.slotsOf(S, id)}</small></h4><div class="g">${bs || '<span class="mut">Пока пусто</span>'}</div>`
+      + (q2 ? `<h4>Строится</h4><div class="g">${q2}</div>` : '') + '</div>';
+  }
+  let tipAt = null; // район под мышью, над которым сейчас подсказка
+  function mapTip(id, x, y) {
+    const t = $('tip'); if (!id || screen !== 'game' || !S || !$('modal').hidden || View.st.split) { if (tipAt) { tipAt = null; t.hidden = true; } return; }
+    const h = distTip(id); if (tipAt !== id || t._h !== h || !t.querySelector('.dtip')) { t.innerHTML = h; t._h = h; t._k = null; } tipAt = id; t.hidden = false;
+    const w = t.offsetWidth, hh = t.offsetHeight; t.style.left = (x + 18 + w > innerWidth - 8 ? Math.max(8, x - w - 14) : x + 18) + 'px'; t.style.top = Math.max(8, Math.min(innerHeight - hh - 8, y + 14)) + 'px';
+  }
+  function showTip(el, h) { tipAt = null; const t = $('tip'); if (!h) { t.hidden = true; return; } t.innerHTML = h; t.hidden = false; const r = el.getBoundingClientRect(), w = t.offsetWidth, hh = t.offsetHeight; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left)) + 'px'; t.style.top = (r.bottom + hh + 12 > innerHeight ? Math.max(8, r.top - hh - 8) : r.bottom + 8) + 'px'; }
 
   // ---------- панели ----------
   let fb = null;
@@ -454,10 +475,10 @@
   const cv = $('cv'), pts = new Map(); let mv = 0, pin = 0, box = null, vel = [0, 0, 0];
   const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const p = pos(e); pts.set(e.pointerId, p); mv = 0; vel = [0, 0, e.timeStamp]; View.halt(); if (pts.size === 2) { const [a, b] = [...pts.values()]; pin = Math.hypot(a[0] - b[0], a[1] - b[1]); mv = 99; } else if (e.shiftKey && screen === 'game') box = [...p, ...p]; cv.classList.add('grab'); $('tip').hidden = true; });
-  cv.addEventListener('pointermove', e => { const p = pos(e), o = pts.get(e.pointerId); if (!o) { if (e.pointerType === 'mouse') { const h = View.hit(...p); if (h !== View.st.hover) { View.st.hover = h; View.touch(); } } return; } if (pts.size === 2) { pts.set(e.pointerId, p); const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) View.zoom(d / pin, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1); View.pan((p[0] - o[0]) / 2, (p[1] - o[1]) / 2); pin = d; return; } mv += Math.abs(p[0] - o[0]) + Math.abs(p[1] - o[1]); if (box) { box[2] = p[0]; box[3] = p[1]; View.st.box = box; View.touch(); } else if (mv > 6) { View.pan(p[0] - o[0], p[1] - o[1]); const t = Math.max(1, e.timeStamp - vel[2]), f = Math.min(1, t / 40); vel = [vel[0] + ((p[0] - o[0]) / t - vel[0]) * f, vel[1] + ((p[1] - o[1]) / t - vel[1]) * f, e.timeStamp]; } pts.set(e.pointerId, p); });
+  cv.addEventListener('pointermove', e => { const p = pos(e), o = pts.get(e.pointerId); if (!o) { if (e.pointerType === 'mouse') { const h = View.hit(...p); if (h !== View.st.hover) { View.st.hover = h; View.touch(); } mapTip(h, e.clientX, e.clientY); } return; } if (pts.size === 2) { pts.set(e.pointerId, p); const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) View.zoom(d / pin, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1); View.pan((p[0] - o[0]) / 2, (p[1] - o[1]) / 2); pin = d; return; } mv += Math.abs(p[0] - o[0]) + Math.abs(p[1] - o[1]); if (box) { box[2] = p[0]; box[3] = p[1]; View.st.box = box; View.touch(); } else if (mv > 6) { View.pan(p[0] - o[0], p[1] - o[1]); const t = Math.max(1, e.timeStamp - vel[2]), f = Math.min(1, t / 40); vel = [vel[0] + ((p[0] - o[0]) / t - vel[0]) * f, vel[1] + ((p[1] - o[1]) / t - vel[1]) * f, e.timeStamp]; } pts.set(e.pointerId, p); });
   const up = e => { const p = pos(e), had = pts.has(e.pointerId); pts.delete(e.pointerId); cv.classList.remove('grab'); if (box) { const ids = View.inBox(...box); if (mv > 8) { View.st.units = new Set(ids); setPlace(null); } box = null; View.st.box = null; View.touch(); paint(1); return; } if (had && mv > 6 && !pts.size && !pin && e.timeStamp - vel[2] < 60) View.slide(vel[0] * 130, vel[1] * 130); if (!pts.size) pin = 0; // карта докатывается после броска
     if (had && mv <= 6 && e.type === 'pointerup') tap(p[0], p[1], e.button === 2, e.shiftKey); };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('wheel', e => { e.preventDefault(); View.zoom(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)), ...pos(e)); }, { passive: false }); cv.addEventListener('dblclick', e => View.zoom(1.7, ...pos(e)));
+  cv.addEventListener('pointerleave', () => mapTip(null)); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('wheel', e => { e.preventDefault(); View.zoom(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)), ...pos(e)); }, { passive: false }); cv.addEventListener('dblclick', e => View.zoom(1.7, ...pos(e)));
   function tap(x, y, right, shift) {
     const h = View.hit(x, y); if (View.st.split) { if (h) togglePick(h); return; } if (screen === 'net') { if (h && pre) Net.mapPick(pre.d[h].o); return; } if (screen === 'start') { if (h && pre) { cfg.r = pre.d[h].o; start(); SND.mv(); } return; }
     const U = View.st.units; if (place) { if (h && View.st.place[h]) { go({ t: 'build', d: h, b: place }); calcPlace(); } else if (h) say(Sim.canBuild(S, me, h, place) || 'Сюда нельзя', 1); return; }
@@ -468,7 +489,7 @@
   }
 
   // ---------- ход времени ----------
-  let lt = 0, lp = 0, lq = 0; function paint(force) { if (screen !== 'game') return; R = S.r[me]; View.names(DATA.capitalName(Sim.iso(S))); top(); tabsDraw(); feed(); army(); if (place) calcPlace(); if (force || !down) { panel(); card(); guide(); dock(); } popups(); cv.className = View.st.units.size || place ? 'go' : ''; }
+  let lt = 0, lp = 0, lq = 0; function paint(force) { if (screen !== 'game') return; R = S.r[me]; View.names(DATA.capitalName(Sim.iso(S))); top(); tabsDraw(); feed(); army(); if (tipAt && !$('tip').hidden) { const t = $('tip'), h = distTip(tipAt); if (h !== t._h) { t.innerHTML = h; t._h = h; } } if (place) calcPlace(); if (force || !down) { panel(); card(); guide(); dock(); } popups(); cv.className = View.st.units.size || place ? 'go' : ''; }
   function frame(now) {
     const d = Math.min(.1, (now - lt) / 1000 || 0); lt = now;
     if (screen === 'game' && S && speed && !Net.online && $('modal').hidden) { acc += d * RATE[speed]; let n = 0; const t0 = performance.now(); while (acc >= 1 && n < 8) { Sim.tick(S); acc -= 1; n++; if (R.alive && S.ev.some(e => e.r === me) || S.of.some(o => o.b === me && o.t === 'fall') || mySplit() || (S.ask || []).some(a => a.r === me) || (S.win && !shownWin) || (!S.r[me].alive && (!shownLost || Sim.heirs(S, me).some(r => !shownHeir.has(r))))) { acc = 0; break; } if (performance.now() - t0 > 14) { acc = Math.min(acc, 1); break; } }

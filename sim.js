@@ -134,7 +134,20 @@ const Sim = (() => {
     }
     return T;
   }
-  const coVal = (S, c) => c.i * c.l * 1095 * (c.g ? .7 + .3 * S.mk[c.g].p : 1);
+  // добыча одного района в день: те же формулы, что в tally, и множители области из econ (для подсказки на карте)
+  function dyield(S, id) {
+    const d = S.d[id], q = D0[id], b = d.b, k = d.k || NOK, R = S.r[d.o], f = R.f || {}, ef = (.3 + .7 * d.loy / 100) * (d.bt ? .5 : 1);
+    const enR = f.enR === undefined ? 1 : f.enR, waR = f.waR === undefined ? 1 : f.waR, eE = .55 + .45 * enR;
+    return {
+      money: d.base * (d.pop / d.pop0) * ef * (1 + .1 * (b.road || 0)) * (1 + (k.base || 0)) * (d.aut ? .5 : 1) * (1 + gm(R, 'money')) * (.72 + .5 * R.happy / 100) * eE,
+      food: .5 * (b.farm || 0) * q.food * ef * (1 + (k.food || 0)) * (1 + gm(R, 'food')) * (.4 + .6 * waR),
+      fuel: (b.oil || 0) * q.oil * .8 * ef * (1 + (k.fuel || 0)) * (1 + gm(R, 'fuel')) * eE,
+      metal: (b.mine || 0) * (q.metal * .8 + q.uran * .6) * ef * (1 + (k.metal || 0)) * (1 + gm(R, 'metal')) * eE,
+      energy: ((b.tec || 0) * (5 + q.coal * 1.6) * ef * (1 + (k.energy || 0)) + (b.green || 0) * 4 + (b.aes ? 30 : 0)) * (1 + gm(R, 'energy')),
+      water: (q.water * .8 * (.5 + .5 * ef) + (b.aqua || 0) * 3 * ef + (k.water || 0)) * (1 + gm(R, 'water'))
+    };
+  }
+  const coVal = (S, c) =>c.i * c.l * 1095 * (c.g ? .7 + .3 * S.mk[c.g].p : 1);
   const coInc = (S, c) => S.y0 * 1 + S.day / 365 < c.y ? 0 : c.i * c.l * (c.g ? .6 + .4 * S.mk[c.g].p : 1) * (.4 + .6 * S.d[c.d].loy / 100) * (S.d[c.d].bt ? .3 : 1);
   // продажа всегда на 10% дешевле покупки, со скидкой области тоже
   const buyPrice = (S, id, c) => coVal(S, c) * .1 * Math.max(.5, 1 - gm(S.r[id], 'share'));
@@ -965,6 +978,6 @@ const Sim = (() => {
     if (S.day % 10 === 0) victory(S);
     if (typeof AI !== 'undefined') AI.tick(S);
   }
-  return { unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, ftime, gm, tally, econ, coVal, coInc, coOpen, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key };
+  return { unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, ftime, gm, tally, econ, dyield, coVal, coInc, coOpen, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key };
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
