@@ -16,6 +16,7 @@ const TYPE = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript
 
 const rooms = new Map(), where = new Map(); // where: игрок → номер комнаты
 const playable = y => { const sc = DATA.scenarios.find(s => s.y === y); return sc ? Object.keys(DATA.regions).filter(r => !sc.merge[r]) : []; };
+const seats = cfg => cfg.way ? Object.keys(Sim.wayAreas(cfg.y)) : playable(cfg.y); // режим «из района»: один живой игрок на область
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
 class Fail extends Error { }
 const fail = m => { throw new Fail(m); };
@@ -24,14 +25,14 @@ function touch(room) { room.v++; room.json = null; const w = room.wait; room.wai
 function mine(pid) { const room = rooms.get(where.get(pid)); if (!room) fail('Ты не в комнате'); return [room, room.players.get(pid)]; }
 function addPlayer(room, pid, name) {
   let n = name, i = 2; const taken = new Set([...room.players.values()].map(p => p.name)); while (taken.has(n)) n = `${name} ${i++}`;
-  room.players.set(pid, { pid, name: n, region: null, ready: false, seen: Date.now(), open: 0, away: false }); where.set(pid, room.id); touch(room);
+  room.players.set(pid, { pid, name: n, region: null, d: null, ready: false, seen: Date.now(), open: 0, away: false }); where.set(pid, room.id); touch(room);
 }
 function note(room, text) { room.note = { id: ++room.noteId, text }; touch(room); }
 
 function drop(room, pid) { // игрок уходит совсем
   const p = room.players.get(pid); if (!p) return;
   room.players.delete(pid); where.delete(pid);
-  if (room.S && p.region) { Sim.setHuman(room.S, p.region, false); const R = room.S.r[p.region]; if (R.by0) R.akim = Sim.dakim(room.S, R.cap); else delete R.akim; }
+  if (room.S && p.region) { Sim.setHuman(room.S, p.region, false); const R = room.S.r[p.region]; if (R.by0 || R.from) R.akim = Sim.dakim(room.S, R.cap); else delete R.akim; }
   if (!room.players.size) { rooms.delete(room.id); touch(room); return; }
   if (room.host === pid) room.host = room.players.keys().next().value;
   note(room, room.S ? `${p.name} вышел из игры, областью управляет ИИ` : `${p.name} вышел из комнаты`);
@@ -41,10 +42,12 @@ function drop(room, pid) { // игрок уходит совсем
 function follow(room) { for (const p of room.players.values()) { const to = Sim.seat(room.S, p.region); if (to !== p.region) { p.region = to; note(room, `${p.name} теперь возглавляет другую область: ${room.S.r[to].s}`); } } }
 
 function start(room) {
-  const free = playable(room.cfg.y), ps = [...room.players.values()];
+  const free = seats(room.cfg), ps = [...room.players.values()], way = room.cfg.way, A = way && Sim.wayAreas(room.cfg.y);
   for (const p of ps) if (p.region) free.splice(free.indexOf(p.region), 1);
   for (const p of ps) if (!p.region) p.region = free.splice(crypto.randomInt(free.length), 1)[0];
-  room.S = Sim.create({ y: room.cfg.y, me: null, hum: ps.map(p => p.region), diff: room.cfg.diff, seed: crypto.randomInt(1, 2 ** 31) });
+  if (way) for (const p of ps) if (!p.d) p.d = A[p.region][crypto.randomInt(A[p.region].length)];
+  room.S = Sim.create({ y: room.cfg.y, me: null, ...(way ? { way: ps.map(p => p.d) } : { hum: ps.map(p => p.region) }), diff: room.cfg.diff, seed: crypto.randomInt(1, 2 ** 31) });
+  if (way) for (const p of ps) p.region = 'd' + p.d; // дальше игрок сидит в своём районе
   for (const p of ps) room.S.r[p.region].akim = p.name; // игрок сам аким своей области
   room.speed = 0; room.prev = 1; room.acc = 0; room.won = false;
   note(room, 'Игра началась. Время стоит: нажмите паузу (пробел), когда все готовы');
@@ -55,30 +58,34 @@ const API = {
     if (where.has(pid)) fail('Ты уже в комнате');
     if (rooms.size >= MAX_ROOMS) fail('Слишком много комнат на сервере');
     const title = clean(b.name, 32); if (!title) fail('Напиши название комнаты');
-    const room = { id: crypto.randomBytes(5).toString('hex'), name: title, pass: String(b.pass ?? '').slice(0, 100), host: pid, players: new Map(), cfg: { y: 2026, diff: 1 }, S: null, v: 1, wait: [], json: null, note: null, noteId: 0, speed: 0, prev: 1, acc: 0, sent: 0 };
+    const room = { id: crypto.randomBytes(5).toString('hex'), name: title, pass: String(b.pass ?? '').slice(0, 100), host: pid, players: new Map(), cfg: { y: 2026, diff: 1, way: 0 }, S: null, v: 1, wait: [], json: null, note: null, noteId: 0, speed: 0, prev: 1, acc: 0, sent: 0 };
     rooms.set(room.id, room); addPlayer(room, pid, name);
   },
   'room/join'(pid, name, b) {
     if (where.has(pid)) fail('Ты уже в комнате');
     const room = rooms.get(String(b.id)); if (!room) fail('Комнаты уже нет');
     if (room.S) fail('Игра уже началась');
-    if (room.players.size >= playable(room.cfg.y).length) fail('Мест нет');
+    if (room.players.size >= seats(room.cfg).length) fail('Мест нет');
     if (room.pass !== String(b.pass ?? '').slice(0, 100)) fail('Неверный пароль');
     addPlayer(room, pid, name);
   },
   'room/leave'(pid) { const [room] = mine(pid); drop(room, pid); },
   'lobby/pick'(pid, name, b) {
     const [room, p] = mine(pid); if (room.S) fail('Игра уже идёт');
+    if (room.cfg.way) { // выбирают район, область занимается вместе с ним
+      const d = b.d ?? null, r = d === null ? null : typeof d === 'string' && Object.hasOwn(Sim.D0, d) ? Sim.wayBase(room.cfg.y, d) : ''; if (d !== null && !(Sim.wayAreas(room.cfg.y)[r] || []).includes(d)) fail('С этого района начать нельзя: это центр или слишком маленькая область');
+      if (r && [...room.players.values()].some(q => q !== p && q.region === r)) fail('В этой области уже есть игрок'); p.region = r; p.d = d; p.ready = false; touch(room); return;
+    }
     if (b.region !== null) { if (!playable(room.cfg.y).includes(b.region)) fail('Такой области в этом году нет'); if ([...room.players.values()].some(q => q !== p && q.region === b.region)) fail('Эту область уже выбрали'); }
     p.region = b.region; p.ready = false; touch(room);
   },
   'lobby/ready'(pid, name, b) { const [room, p] = mine(pid); if (room.S) return; p.ready = !!b.ready; touch(room); },
   'lobby/settings'(pid, name, b) {
     const [room] = mine(pid); if (room.S) fail('Игра уже идёт'); if (room.host !== pid) fail('Настройки меняет хозяин комнаты');
-    const y = b.y ?? room.cfg.y, diff = b.diff ?? room.cfg.diff;
-    if (!DATA.scenarios.some(s => s.y === y) || !DATA.difficulty.some(d => d.id === diff)) fail('Неверные настройки');
-    const list = playable(y); if (room.players.size > list.length) fail(`В ${y} году только ${list.length} областей, а игроков ${room.players.size}`);
-    room.cfg = { y, diff }; for (const q of room.players.values()) { if (q.region && !list.includes(q.region)) q.region = null; q.ready = false; } touch(room);
+    const y = b.y ?? room.cfg.y, diff = b.diff ?? room.cfg.diff, way = b.way ?? room.cfg.way;
+    if (!DATA.scenarios.some(s => s.y === y) || !DATA.difficulty.some(d => d.id === diff) || way !== 0 && way !== 1) fail('Неверные настройки');
+    const list = seats({ y, way }), same = way === room.cfg.way, A = way && Sim.wayAreas(y); if (room.players.size > list.length) fail(`В ${y} году только ${list.length} областей, а игроков ${room.players.size}`);
+    room.cfg = { y, diff, way }; const got = new Set(); for (const q of room.players.values()) { if (way && same && q.d) q.region = Sim.wayBase(y, q.d); /* в прошлые годы области были крупнее */ if (!same || q.region && (!list.includes(q.region) || way && (got.has(q.region) || !A[q.region].includes(q.d)))) q.region = q.d = null; if (q.region) got.add(q.region); q.ready = false; } touch(room);
   },
   'lobby/start'(pid) {
     const [room] = mine(pid); if (room.S) return; if (room.host !== pid) fail('Начинает игру хозяин комнаты');
@@ -105,15 +112,15 @@ function view(room, pid) { // что видит один игрок
   if (!room) return '{"phase":"none"}';
   const p = room.players.get(pid), head = {
     v: room.v, phase: room.S ? 'game' : 'lobby', id: room.id, name: room.name, host: room.host === pid, cfg: room.cfg, you: p.region, ready: p.ready, speed: room.speed, note: room.note,
-    players: [...room.players.values()].map(q => ({ name: q.name, region: q.region, ready: q.ready, away: q.away, host: q.pid === room.host, you: q === p }))
+    players: [...room.players.values()].map(q => ({ name: q.name, region: q.region, d: q.d, ready: q.ready, away: q.away, host: q.pid === room.host, you: q === p }))
   };
   const h = JSON.stringify(head); if (!room.S) return h;
   room.json = room.json || JSON.stringify({ ...room.S, marks: undefined, sec: undefined }); // общая часть одна на всех, метки союза и тайная помощь у каждого свои
   return `${h.slice(0, -1)},"S":${room.json.slice(0, -1)},"marks":${JSON.stringify(Sim.marksFor(room.S, p.region))},"sec":${JSON.stringify(Sim.secFor(room.S, p.region))}}}`;
 }
 
-const list = () => [...rooms.values()].filter(r => !r.S && r.players.size < playable(r.cfg.y).length)
-  .map(r => ({ id: r.id, name: r.name, host: (r.players.get(r.host) || {}).name, players: r.players.size, max: playable(r.cfg.y).length, y: r.cfg.y, locked: !!r.pass }));
+const list = () => [...rooms.values()].filter(r => !r.S && r.players.size < seats(r.cfg).length)
+  .map(r => ({ id: r.id, name: r.name, host: (r.players.get(r.host) || {}).name, players: r.players.size, max: seats(r.cfg).length, y: r.cfg.y, way: r.cfg.way, locked: !!r.pass }));
 
 function send(req, res, code, body, type) {
   const head = { 'Content-Type': (type || 'application/json') + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };

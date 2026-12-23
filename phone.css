@@ -65,3 +65,4 @@ html{font-size:16px}
   #modal.docked{place-items:stretch end;top:var(--toph)}#modal.docked .mo{width:50vw;height:100%;border-radius:0}
 }
 #panel .lbl .bl{grid-template-columns:1fr;margin-top:.5rem}.lst{display:grid;gap:.9rem}.lho .note{margin-top:.4rem}
+.wnb,.wcp{display:grid}.wr .acts .b,.woo1 .acts .b{min-height:2.6rem}.wcp .rls{margin-top:.6rem}#pick .facts+.chips{margin:0}
