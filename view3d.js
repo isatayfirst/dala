@@ -400,7 +400,7 @@ async function build() {
       for (const id in A.flash) if (now - A.flash[id] > 3000) delete A.flash[id];
       if (A.ver !== bordersVer) { bordersVer = A.ver; borders(); }
       colors(now); buildings(); construction(now, A.cam.k);
-      const night = A.isNight(); renderer.toneMappingExposure = night ? .42 : 1.08; scene.background.set(night ? '#14262b' : '#2b2119'); scene.fog.color.copy(scene.background);
+      renderer.toneMappingExposure = .42 + .66 * A.light(); scene.background.copy(NIGHT).lerp(DAY, A.dawn()); scene.fog.color.copy(scene.background);
       const h = A.st.hover && D[A.st.hover] ? D[A.st.hover].i : -1; if (h !== U.uHover.value) { if (h >= 0) { U.uHover.value = h; lift = 0; } else lift = Math.max(0, lift); } const goal = h >= 0 ? 2.2 : 0; lift += (goal - lift) * (A.st.calm ? 1 : Math.min(1, dt / 90)); if (h < 0 && lift < .02) U.uHover.value = -1; U.uLift.value = lift;
       let busy = Math.abs(goal - lift) > .02; busy = armies(now) || busy; busy = animSites(now, dt) || busy; busy = animPuffs(now) || busy; busy = animFlags(now) || busy;
       for (const id in A.flash) if (now - A.flash[id] < 1400) busy = true;
@@ -408,7 +408,7 @@ async function build() {
       if (stats) stats(now);
     }
   };
-  let needs = true, stats = null;
+  const NIGHT = new THREE.Color('#14262b'), DAY = new THREE.Color('#2b2119'); let needs = true, stats = null;
   if (/[?&]fps\b/.test(location.search)) { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font:600 12px Golos Text,sans-serif;background:#17343b;color:#f3f5ef;padding:4px 8px;border-radius:6px'; document.body.appendChild(el); let n = 0, t0 = performance.now(); stats = now => { n++; if (now - t0 > 1000) { el.textContent = `${Math.round(n * 1000 / (now - t0))} к/с · ${renderer.info.render.calls} вызовов`; n = 0; t0 = now; } }; }
   function show(on) { gl.style.display = vign.style.display = on ? 'block' : 'none'; cv2.style.position = on ? 'relative' : ''; cv2.style.zIndex = on ? '1' : ''; }
   return { api, show };

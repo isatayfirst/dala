@@ -23,7 +23,8 @@ const Pages = (() => {
   const sound = () => typeof Sound === 'undefined' ? null : Sound;
 
   // Размеры плиток постоянные: «Продолжить» стоит на своём месте и тогда, когда сохранений ещё нет.
-  function home() {
+  const home = () => ui.fromStart(drawHome);
+  function drawHome() {
     if (typeof Sound !== 'undefined') Sound.setMood('menu');
     after = null; forget = null;
     const me = Profiles.current(), sv = ui.autosave();
@@ -74,7 +75,7 @@ const Pages = (() => {
   // горячие клавиши меню и настройки партии
   document.addEventListener('keydown', e => {
     if (!$('modal').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-    const net = !$('net').hidden, kind = net ? $('net').className : !$('start').hidden ? 'start' : '';
+    const net = !$('net').hidden && !$('net').classList.contains('leave'), kind = net ? $('net').className.replace(' come', '') : !$('start').hidden ? 'start' : '';
     const click = b => { if (b) { e.preventDefault(); b.click(); } };
     if (kind === 'home') {
       const all = [...$('net').querySelectorAll('.tile')], items = all.filter(b => !b.disabled), at = items.indexOf(document.activeElement), n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
