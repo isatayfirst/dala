@@ -58,9 +58,9 @@ const Pages = (() => {
     const row = (t, d, ctl, c = '') => `<div class="sr ${c}"><div><b>${t}</b><small>${d}</small></div>${ctl}</div>`;
     const seg = (t, at, cur, l) => `<div class="seg" role="group" aria-label="${t}">${l.map(([v, n]) => `<button ${at} data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}">${n}</button>`).join('')}</div>`;
     const flip = (t, d, at, on) => row(t, d, seg(t, at, on ? 1 : 0, [[1, 'Вкл'], [0, 'Выкл']])), opt = (k, t, d) => flip(t, d, `data-m="opt" data-k="${k}"`, o[k]);
-    const vol = (k, t, d) => { const v = Math.round(S[k] * 100); return row(t, d, `<div class="sl"><input type="range" min="0" max="100" value="${v}" data-s="${k}" aria-label="${t}" ${S.muted ? 'disabled' : ''}><output>${v}%</output></div>`, S.muted ? 'wide dim' : 'wide'); };
+    const vol = (k, t, d) => { const v = Math.round(S[k] * 100); return row(t, d, `<div class="sl"><input type="range" min="0" max="100" value="${v}" data-s="${k}" aria-label="${t}" ${S.muted ? 'disabled' : ''}><output>${v}%</output></div>`, S.muted ? 'wide mute' : 'wide'); };
     const part = (t, b) => `<section><h3>${t}</h3>${b}</section>`;
-    return page('Настройки', `<div class="set">${part('Звук', flip('Звук', 'Музыка и эффекты сразу.', 'data-m="sound"', !S.muted)
+    return page('Настройки', `<div class="opts">${part('Звук', flip('Звук', 'Музыка и эффекты сразу.', 'data-m="sound"', !S.muted)
       + vol('music', 'Громкость музыки', 'Классика в партии и тема в меню.') + vol('sfx', 'Громкость эффектов', 'Домбра, барабаны, нажатия кнопок.')
       + row('Мелодия', song ? esc(song) : 'Сейчас ничего не играет.', `<button class="b" data-m="next" ${song ? '' : 'disabled'}>Другая мелодия</button>`, 'wide'))}${part('Экран и карта', (full.can() ? flip('Полный экран', 'Игра без вкладок и рамок браузера.', 'data-m="full"', full.on()) : '')
       + opt('g3d', 'Объёмная карта', 'Здания и фигурки в 3D. На слабом компьютере лучше выключить.') + opt('anim', 'Анимация', 'Плавные перелёты карты, смена страниц, мигание боёв.'))}${part('Игра', opt('guide', 'Первые шаги', 'Подсказка в углу карты: что сделать дальше.')

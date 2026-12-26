@@ -14,7 +14,7 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 .split2{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .ppl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;align-content:start;overflow-y:auto}.pp{padding:1.2rem 1rem 1rem}.pp i{width:5rem;height:5rem;font-size:2.2rem}
 /* настройки */
-.setup .body{align-content:safe center;overflow:hidden auto;padding:.4rem 2rem 1rem}.set{width:58rem;margin:0 auto}.set section+section{margin-top:.9rem}.set h3{padding-bottom:.45rem}.sr{grid-template-columns:minmax(0,1fr) 19rem;gap:2rem;min-height:3.05rem;padding:.2rem 0}.sr b{font-size:1.05rem}.sr small{font-size:.875rem}.sr .seg{padding:.2rem}.sr .seg button{min-height:1.9rem}.sr>.b{min-height:2.2rem}
+.setup .body{align-content:safe center;overflow:hidden auto;padding:.4rem 2rem 1rem}.opts{width:58rem;margin:0 auto}.opts section+section{margin-top:.9rem}.opts h3{padding-bottom:.45rem}.sr{grid-template-columns:minmax(0,1fr) 19rem;gap:2rem;min-height:3.05rem;padding:.2rem 0}.sr b{font-size:1.05rem}.sr small{font-size:.875rem}.sr .seg{padding:.2rem}.sr .seg button{min-height:1.9rem}.sr>.b{min-height:2.2rem}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 2.4rem;flex:1;align-content:space-evenly}.grid3 .kv{border:0;align-items:center}
 .rl .ls{flex:1;overflow-y:auto}#rooms:not(:has(.none)){align-content:start}.room>button{grid-template-columns:minmax(0,1fr) auto auto auto;min-height:3.9rem}.off{place-self:center;width:44rem}.off p{font-size:1.1rem}
 /* верхняя полоса */

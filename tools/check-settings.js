@@ -4,7 +4,7 @@ const { chromium } = require('playwright'), { spawn } = require('child_process')
 const PORT = 3979, URL0 = `http://localhost:${PORT}/`, shots = process.argv[2], bad = [], ok = (v, t) => { if (!v) bad.push(t); };
 function look() { // вылезшее из своей рамки или за край экрана
   const out = [], body = document.querySelector('.setup .body'), wide = innerWidth > 860 && innerHeight > 500; if (wide && body.scrollHeight > body.clientHeight + 1) out.push('страница прокручивается');
-  for (const e of document.querySelectorAll('.setup .ph *,.set h3,.sr,.sr *')) { const b = e.getBoundingClientRect(), n = e.textContent.trim().slice(0, 30); if (!b.width) continue; if (b.right > innerWidth + 1 || b.left < -1) out.push(`за краем: ${n}`); if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== 'inline') out.push(`не влезло: ${n}`); }
+  for (const e of document.querySelectorAll('.setup .ph *,.opts h3,.sr,.sr *')) { const b = e.getBoundingClientRect(), n = e.textContent.trim().slice(0, 30); if (!b.width) continue; if (b.right > innerWidth + 1 || b.left < -1) out.push(`за краем: ${n}`); if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== 'inline') out.push(`не влезло: ${n}`); }
   return out;
 }
 (async () => {
@@ -16,8 +16,8 @@ function look() { // вылезшее из своей рамки или за к�
     ok(await p.locator('.setup .sr').count() === 10, 'параметров не 10'); for (const t of await p.evaluate(look)) bad.push(`1366: ${t}`); await snap(p, 'l1366');
     await p.locator('[data-s=music]').fill('30'); ok(await p.locator('[data-s=music]+output').textContent() === '30%' && (await snd()).music === .3, 'громкость музыки не изменилась');
     await p.locator('[data-s=music]').press('ArrowRight'); ok((await snd()).music === .31, 'стрелка не двигает ползунок');
-    const t0 = await p.evaluate(() => Sound.nowPlaying()); await p.click('[data-m=next]'); await p.waitForTimeout(200); const t1 = await p.evaluate(() => Sound.nowPlaying()); ok(t0 && t1 && t0 !== t1 && (await p.textContent('.set')).includes(t1), `мелодия не сменилась: ${t0} / ${t1}`);
-    await p.click('[data-m=sound][data-v="0"]'); ok((await snd()).muted && await p.locator('[data-s=music]').isDisabled(), 'звук не выключился'); await p.click('[data-m=sound][data-v="1"]'); ok(!(await snd()).muted, 'звук не включился');
+    const t0 = await p.evaluate(() => Sound.nowPlaying()); await p.click('[data-m=next]'); await p.waitForTimeout(200); const t1 = await p.evaluate(() => Sound.nowPlaying()); ok(t0 && t1 && t0 !== t1 && (await p.textContent('.opts')).includes(t1), `мелодия не сменилась: ${t0} / ${t1}`);
+    await p.click('[data-m=sound][data-v="0"]'); ok((await snd()).muted && await p.locator('[data-s=music]').isDisabled(), 'звук не выключился'); await snap(p, 'bez-zvuka'); await p.click('[data-m=sound][data-v="1"]'); ok(!(await snd()).muted, 'звук не включился');
     await p.click('[data-m=full][data-v="1"]'); await p.waitForTimeout(500); ok(await p.evaluate(() => !!document.fullscreenElement) && /on/.test(await on('[data-m=full][data-v="1"]')), 'полный экран не включился'); await p.click('[data-m=full][data-v="0"]'); await p.waitForTimeout(500); ok(await p.evaluate(() => !document.fullscreenElement) && /on/.test(await on('[data-m=full][data-v="0"]')), 'полный экран не выключился');
     await p.click('[data-k=spd][data-v="4"]'); await p.click('[data-k=stop][data-v="1"]'); await p.click('[data-k=guide][data-v="0"]'); const o = await opt(); ok(o.spd === 4 && o.stop === 1 && o.guide === 0, 'параметры не записались');
     await p.keyboard.press('Escape'); await p.waitForTimeout(250); await snap(p, 'uhod'); await p.waitForFunction(() => document.getElementById('net').className === 'home' && !document.querySelector('.ghost'), null, { timeout: 8000 }).catch(() => bad.push('Esc не вернул на главную'));
