@@ -600,4 +600,6 @@ DATA.akimRows = (rid, iso, who) => {
   if (rid === 'trk') rows.push(['Шымкент', DATA.akimAt('Sh', iso)]);
   return rows.filter(r => r[1]);
 };
+// готовые фразы в комнате: сервер принимает только номер из этого списка
+DATA.phrases = ['Привет!', 'Все готовы?', 'Подождите меня', 'Погнали!', 'Удачи!', 'Берегись!'];
 if (typeof module !== 'undefined') module.exports = DATA;

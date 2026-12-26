@@ -39,6 +39,15 @@ const Sound = (() => {
   // длительность в секундах — на это время музыка приглушается (0: не трогать)
   const FX = {
     click: [0, () => hiss(0, .03, .18, 2600, 'bandpass')],
+    hop: [0, () => pluck(392, 0, .07)], // жребий: свет перешёл на другую область
+    join: [0, () => { pluck(294, 0, .2); pluck(440, .11, .22); pluck(587, .22, .16); }], // в комнату вошёл игрок
+    gone: [0, () => { pluck(392, 0, .14); pluck(262, .13, .14); }],
+    ready: [0, () => { pluck(440, 0, .16); bell(880, .06, .6, .05); }],
+    say: [0, () => pluck(523, 0, .1)],
+    strike: [1.2, () => { [[98, 0], [147, .012], [196, .03], [294, .05]].forEach(([f, t]) => pluck(f, t, .34)); drum(0, .3, 90); }], // удар по струнам домбры: наезд на область
+    page: [0, () => { hiss(0, .22, .16, 900, 'bandpass', 3200, .05); hiss(.42, .07, .2, 420); }], // корочка раскрылась
+    type: [0, () => { hiss(0, .025, .22, 3400, 'bandpass'); tone(240, .004, .03, .07, 'square', 160); }], // буква напечаталась
+    stamp: [0, () => { drum(0, .75, 85); hiss(0, .09, .5, 900); tone(170, 0, .09, .2, 'triangle', 60); hiss(.2, .12, .08, 1800, 'bandpass'); }], // печать со стуком
     tab: [0, () => { hiss(0, .12, .12, 500, 'bandpass', 2200); }],
     ok: [0, () => pluck(294)],
     no: [0, () => { tone(130, 0, .16, .18, 'square', 95); }],
@@ -86,8 +95,8 @@ const Sound = (() => {
   const listeners = [];
   const target = () => !cfg.muted ? cfg.music * (performance.now() < ducked ? .25 : 1) : 0;
   function duck(sec) { ducked = Math.max(ducked, performance.now() + sec * 1000); }
-  function pickNext() {
-    let pool = tracks.filter(t => fits(t, mood)); if (!pool.length) pool = tracks.filter(t => !broken.has(t.file) && t.mood === 'peace'); if (!pool.length) pool = tracks.filter(t => !broken.has(t.file)); if (!pool.length) return null;
+  function pickNext(any) { // any — человек сам нажал «Другая мелодия»: в меню тема одна, поэтому берём и классику
+    let pool = tracks.filter(t => fits(t, mood)); if (any && pool.every(t => t === cur)) pool = tracks.filter(t => t !== cur && !broken.has(t.file) && t.mood === 'peace'); if (!pool.length) pool = tracks.filter(t => !broken.has(t.file) && t.mood === 'peace'); if (!pool.length) pool = tracks.filter(t => !broken.has(t.file)); if (!pool.length) return null;
     let fresh = pool.filter(t => !recent.includes(t.file)); if (!fresh.length) { recent = cur ? [cur.file] : []; fresh = pool.filter(t => t !== cur); }
     return fresh[Math.random() * fresh.length | 0] || pool[0];
   }
@@ -95,7 +104,7 @@ const Sound = (() => {
     if (!t) return; cur = t; recent.push(t.file); fading = 0;
     el.src = 'music/' + t.file; el.volume = 0; el.play().catch(() => { }); listeners.forEach(f => f(t));
   }
-  const next = () => { if (el && !cfg.muted && cfg.music) start(pickNext()); };
+  const next = any => { if (el && !cfg.muted && cfg.music) start(pickNext(any === true)); };
   function tickVolume() {
     if (!el) return;
     if (cfg.muted || !cfg.music) { if (!el.paused) el.pause(); return; }
@@ -122,7 +131,7 @@ const Sound = (() => {
   addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return; play(b.dataset.a === 'tab' ? 'tab' : 'click'); }, true);
 
   return {
-    play, next, setMood,
+    play, setMood, next: () => next(true),
     settings: () => ({ ...cfg }),
     set(p) { if ('music' in p) cfg.music = clamp(p.music); if ('sfx' in p) cfg.sfx = clamp(p.sfx); if ('muted' in p) cfg.muted = !!p.muted; keep(); if (out) out.gain.value = cfg.sfx; },
     nowPlaying: () => cur && !cfg.muted && cfg.music ? `${cur.composer}: ${cur.title}` : '',

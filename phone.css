@@ -3,21 +3,18 @@ html{font-size:16px}
 :root{--toph:7.4rem;--nav:6.9rem;--safe:env(safe-area-inset-bottom,0px)}
 .keys,kbd,.ph .back span,.ph .aside i{display:none!important}
 /* главная: название, карта, плитки парами внизу */
-.home{background:linear-gradient(180deg,var(--pan) 0,var(--pan) 7rem,rgba(23,52,59,0) 10rem,rgba(23,52,59,0) calc(100% - 23rem),var(--pan) calc(100% - 19rem))}
+.home::before{background:linear-gradient(180deg,var(--pan) 0,var(--pan) 7rem,rgba(23,52,59,0) 10rem,rgba(23,52,59,0) calc(100% - 23rem),var(--pan) calc(100% - 19rem))}
 .hero{position:absolute;left:1.1rem;top:1rem}.home h1{font-size:3.6rem}.home .sub{font-size:1rem;margin-top:.3rem}.home :is(.lead,.orn){display:none}
 .menu{position:absolute;left:1rem;right:1rem;bottom:calc(1rem + var(--safe));display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.tile{height:5.9rem;padding:.75rem .85rem}.tile .i{width:1.6rem;height:1.6rem;margin-bottom:auto}.tile b{font-size:.84rem}.tile small{font-size:.8125rem}
 /* страницы */
 .ph{height:3.5rem;padding:0 .6rem;gap:.4rem}.ph .back{width:2.75rem;height:2.75rem;justify-content:center;font-size:1.4rem}.nt{font-size:1.15rem}.ph .aside{font-size:.875rem;padding-right:.4rem}
-.body{flex:1;overflow-y:auto;display:grid;gap:.75rem;align-content:start;padding:.75rem}.pnew,.rnew{order:-1}
-.ppl{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.setc{padding:1.1rem}.setc>.i{width:2rem;height:2rem}.seg button{min-height:2.75rem}
+.body{flex:1;overflow-y:auto;display:grid;gap:.75rem;align-content:start;padding:.75rem}.rnew{order:-1}
+.setup .body{display:block}.opts{padding:0 .3rem 1rem}.opts section+section{margin-top:1.4rem}.opts h3{padding-bottom:.5rem}.sr{grid-template-columns:minmax(0,1fr) 8.6rem;gap:.5rem 1rem;padding:.7rem 0}.sr.wide{grid-template-columns:1fr}.sr small{font-size:.8125rem;margin-top:.1rem}.sl{min-height:2.75rem}.seg button{min-height:2.75rem}
 .ways{display:grid;gap:.6rem}.ways>h3{margin:0!important}.grid3{display:none}.hk{display:none}.src p+p{margin-top:.6rem}.src p{color:var(--mut)}
-.room>button{grid-template-columns:repeat(3,auto) 1fr;font-size:.9rem}.room>button>span:first-child{grid-column:1/-1;font-size:1rem}.room em{text-align:right}.room form{grid-template-columns:1fr}
+.room>button{grid-template-columns:auto auto 1fr;font-size:.9rem}.room>button>span:first-child{grid-column:1/-1;font-size:1rem}.room em{text-align:right}.room form{grid-template-columns:1fr}
 /* новая игра и комната: карта сверху, выбор под ней */
-#start,#net.lobby{display:grid;grid-template-rows:3.5rem 30vh minmax(0,1fr);pointer-events:none}#start>*,#net.lobby>*{pointer-events:auto}
-.sides{grid-row:3;overflow-y:auto;background:var(--deep)}.side{padding:1rem}.side h3{margin-bottom:.6rem}.side *+h3{margin-top:1.2rem}.side .note{margin-top:.5rem}.side.right{padding-bottom:0}
-#pick{display:grid;gap:.8rem}#pick .band{margin:0 -1rem;padding:.8rem 1rem}#pick .horn{display:none}#pick label{display:grid;gap:.35rem}.bars{gap:.6rem 1rem}.bars div{grid-template-columns:5.6rem 1fr}
-.sides{padding-bottom:5.4rem}div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + var(--safe));background:var(--deep)}
-.pl-row{grid-template-columns:auto 1fr auto;gap:0 .7rem;padding:.5rem 0}.pl-row.free{display:none}.pl-row .rg{grid-column:2;font-size:.875rem}.pl-row .st{grid-column:3;grid-row:1/3}
+#start,.lobby:is(#net,.ghost){display:grid;grid-template-rows:3.5rem 30vh minmax(0,1fr);pointer-events:none}#start>*,.lobby:is(#net,.ghost)>*{pointer-events:auto}
+div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + var(--safe));background:var(--deep)}
 /* верхняя полоса: время, ниже все показатели в два ряда */
 #top{height:var(--toph);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:3rem 1fr}#me{padding:0 .8rem;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #time{display:flex;align-items:center;padding-right:.2rem}#time button{width:2.6rem;height:2.6rem}#time .sp{display:none}#date{font-size:.75rem;width:6.6rem}
@@ -53,9 +50,9 @@ html{font-size:16px}
 @media(orientation:landscape){
   .op{grid-template-columns:1fr 1fr}#modal:not(.docked) .op button{padding:.5rem .8rem}#modal:not(.docked) .mo .horn{display:none}
   html{font-size:15px}:root{--toph:3.1rem;--nav:0rem}
-  .home{background:linear-gradient(270deg,rgba(23,52,59,0) 38%,var(--pan) 52%)}.menu{right:auto;width:46vw;grid-template-columns:1fr 1fr 1fr}.home h1{font-size:3.2rem}.menu .tile{height:28vh}.menu .tile b{font-size:.72rem}
-  .ph{height:3rem}.body{grid-template-columns:1fr 1fr}.pnew,.rnew{order:0}.body .ways{grid-column:1/-1;grid-template-columns:1fr 1fr}.body .ways>h3{grid-column:1/-1}.three{grid-template-columns:repeat(3,1fr)}
-  #start,#net.lobby{grid-template-rows:3rem minmax(0,1fr)}.sides{grid-row:2;margin-left:44vw}div.go{left:44vw}
+  .home::before{background:linear-gradient(270deg,rgba(23,52,59,0) 38%,var(--pan) 52%)}.menu{right:auto;width:46vw;grid-template-columns:1fr 1fr 1fr}.home h1{font-size:3.2rem}.menu .tile{height:28vh}.menu .tile b{font-size:.72rem}
+  .ph{height:3rem}.body{grid-template-columns:1fr 1fr}.rnew{order:0}.body .ways{grid-column:1/-1;grid-template-columns:1fr 1fr}.body .ways>h3{grid-column:1/-1}
+  #start,.lobby:is(#net,.ghost){grid-template-rows:3rem minmax(0,1fr)}div.go{left:44vw}
   #top{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:1fr}#me{max-width:7rem;font-size:.7rem;padding:0 .5rem}#res{grid-area:1/2;grid-template-columns:repeat(11,minmax(0,1fr));padding:0 0 .3rem}.rs{flex-direction:column;justify-content:center;gap:0}.rs .i{width:.85rem;height:.85rem}.rs b{font-size:.72rem}.rs small{display:none}#time{grid-area:1/3}#time button{width:2.2rem}#date{font-size:.66rem;width:5.8rem}
   #tabs{top:var(--toph);right:auto;width:6.4rem;height:auto;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,1fr);padding:.2rem}#tabs button{font-size:.62rem}#tabs .i{width:1.2rem;height:1.2rem}#tabs em{right:.3rem}
   #panel{left:6.4rem;right:auto;width:54vw;top:var(--toph);bottom:0;border-radius:0}#panel dl{display:none}body:has(#panel:not([hidden])) #modes{display:none}#panel>header{flex-wrap:nowrap;padding:.2rem .4rem .2rem 1rem}#panel h2{white-space:nowrap}
@@ -65,4 +62,31 @@ html{font-size:16px}
   #modal.docked{place-items:stretch end;top:var(--toph)}#modal.docked .mo{width:50vw;height:100%;border-radius:0}
 }
 #panel .lbl .bl{grid-template-columns:1fr;margin-top:.5rem}.lst{display:grid;gap:.9rem}.lho .note{margin-top:.4rem}
-.wnb,.wcp{display:grid}.wr .acts .b,.woo1 .acts .b{min-height:2.6rem}.wcp .rls{margin-top:.6rem}#pick .facts+.chips{margin:0}
+.wnb,.wcp{display:grid}.wr .acts .b,.woo1 .acts .b{min-height:2.6rem}.wcp .rls{margin-top:.6rem}
+/* одиночная игра: карта сверху, ниже выбор, плакат и годы одной колонкой */
+:is(#start,.lobby:is(#net,.ghost)) .solo{grid-row:3;overflow-y:auto;background:var(--deep);padding:1rem 1rem 6rem;display:flex;flex-direction:column;gap:1.2rem;pointer-events:auto}:is(#start,.lobby:is(#net,.ghost)) .solo>*{flex:none}:is(#start,.lobby:is(#net,.ghost)) .left{padding:0;background:none;display:grid;gap:1.2rem}#who,.riv{display:grid;gap:.7rem}.riv .seg button{font-size:.8rem;padding:.2rem}:is(#start,.lobby:is(#net,.ghost)) h3 kbd{display:none}
+:is(#pick,.poster){padding:1rem}:is(#pick,.poster) .horn{display:none}:is(#pick,.poster) .hex{max-width:19rem;margin:.8rem auto .4rem}:is(#pick,.poster) .td{margin-bottom:.5rem}:is(#pick,.poster) .go{z-index:2}
+.line{order:-1}:is(#years,.years){height:5.4rem;margin:0 2.4rem}:is(#years,.years)::before,:is(#years,.years)::after{top:3rem}:is(#years,.years) button{top:0;grid-template-rows:2.1rem .9rem auto;row-gap:.45rem}:is(#years,.years) strong{font-size:1.25rem;scale:.76;height:2.1rem}:is(#pick,.poster) h2{font-size:calc(var(--fs)*.92)}:is(#years,.years) b{font-size:.75rem}:is(#years,.years) button:not(.on) b{display:none}:is(#yeard,.yeard){font-size:.9rem}
+#draw b{font-size:1.4rem}#draw.won b{font-size:1.8rem}
+@media(max-height:500px) and (orientation:landscape){:is(#start,.lobby:is(#net,.ghost)) .solo{grid-row:2;margin-left:44vw}}
+
+/* список комнат и комната */
+.rooms:is(#net,.ghost){background:var(--deep)}.rooms .bx,.cx,.lobby .phr button{background:var(--pan)}.col{flex:1;overflow-y:auto;display:grid;gap:.75rem;align-content:start;padding:.75rem}
+.lobby .left{display:grid;gap:.9rem}.cx{padding:1rem}.set{display:grid;gap:1rem}.crewx{order:-1}.crewx h3{margin-bottom:.6rem}.prs{display:grid;gap:.4rem;grid-auto-rows:2.75rem}.crewx .note{margin-top:.6rem}
+.lobby .solo{padding-bottom:7.6rem!important}.lobby .go p{margin-top:.35rem;font-size:.84rem}.phr{order:-2;display:flex;gap:.4rem;overflow-x:auto}.phr button{flex:none;padding:0 .9rem;min-height:2.75rem;font-size:.875rem}
+/* «Как играть»: карта сверху, текст снизу */
+.howto .ph .nt{display:none}.howto .ph .aside{padding-right:.3rem}.howto .ph .seg button{min-height:2.4rem;font-size:.85rem;padding:.2rem .7rem}
+.pin{align-items:flex-end;padding:0 2.4rem 1.6rem 1.1rem}.say{width:100%}.mid .pin{align-items:center;padding:0 1.1rem}.say h2{font-size:1.9rem}.mid h2{font-size:2.3rem}.say>p{margin-top:.7rem;font-size:1rem}.say dl{margin-top:.7rem}.say dl div{padding:.35rem 0}.mt{margin-top:1rem}.mt b{font-size:1.8rem}.yrs{margin-top:.9rem}.say .cnt b{font-size:2.2rem}.tch5{margin-top:.8rem;font-size:.85rem;gap:.3rem}.tch5 div{grid-template-columns:1fr repeat(5,1.3rem)}
+.full .pin{align-items:center}.low .acts{margin:1rem 0;flex-wrap:wrap}.dots{right:.1rem}.dots span{display:none}
+.sheet{flex:1;overflow-y:auto;display:grid;gap:.75rem;align-content:start;padding:.75rem}.wins{gap:.6rem}.wn{padding:.9rem 1rem}.wn strong{font-size:2rem}.sheet .bx{padding:1rem}.rul dl{gap:.6rem}
+@media(max-height:500px) and (orientation:landscape){.pin{align-items:center;padding:3rem 0 .4rem 1rem}.left .say,.right .say{width:46vw}.mid .say>p{width:52vw;margin-inline:auto}.say h2{font-size:1.5rem}.say>p{font-size:.86rem;margin-top:.3rem}.mt,.yrs,.say .cnt,.tch5,.say dl{margin-top:.45rem;font-size:.85rem}.say .cnt b,.mt b{font-size:1.4rem}.say dl div{padding:.15rem 0}.wins{grid-template-columns:1fr 1fr}}
+/* «Профиль»: страницы корочки одна под другой, карты нет */
+.idp:is(#net){background:var(--deep)}.desk{flex:1;overflow-y:auto;padding:.9rem .9rem calc(1rem + var(--safe));display:grid;gap:1rem;align-content:start}.bkw{width:100%;max-width:26rem;margin:0 auto}.bk{display:flex;flex-direction:column}.leaf{order:-1}.leaf .cov,.mleg{display:none}
+.pg{padding:1rem}.lf{border-radius:.7rem .7rem 0 0;border-bottom:1px dashed rgba(29,43,47,.35)}.rt{border-radius:0 0 .7rem .7rem;display:grid;gap:.8rem}.lf{display:grid;grid-template-columns:6.4rem minmax(0,1fr);gap:.9rem 1.1rem}.lf header{grid-column:1/-1}.fc{height:8rem;margin:.2rem}.fc b{font-size:3.2rem}.nm{height:3.1rem;font-size:1.25rem}.stamp{left:3.6rem;bottom:.6rem;width:5.4rem;height:5.4rem}.lf .idn dl div:last-child{justify-content:flex-end}
+.bar .mut:empty{display:none}.bar .mut{flex:1 0 100%}.bar .b{flex:1;min-height:2.75rem}.fan{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:1rem}.cv{height:7rem}.cv .cov{gap:.3rem;padding:.5rem}.cv .cov .fi{width:1.8rem;height:1.8rem}.cv:not(.blank) .cov small{display:none}.cv .cov em{padding:.1rem .5rem}
+.issue{padding:1rem;gap:1.2rem;background:var(--pan)}.f2{display:grid;gap:1.1rem;order:-1}.issue .f1{order:-2}.cols{flex-wrap:wrap}.cols button{flex:0 0 calc(20% - .4rem);height:2.75rem}.sgs{grid-template-columns:repeat(5,minmax(0,1fr))}.sgs>*{height:2.9rem}.sgs .pic{grid-column:span 2}
+
+/* смена страниц на телефоне: детали никуда не летают, старая страница гаснет, новая приподнимается на её месте */
+:is(#net,#start,.ghost):is(.come,.leave) :is(.hero>*,.tile,.ph,.left,.right,.line,.phr,.rl,.rnew,.keys,.wins,.kbx,.rul,.src,.dots,.road,.fx,.say,section,.bkw,.under,.mleg,.body),:is(#net,#start,.ghost):is(.come,.leave)::before{animation:none!important}
+:is(#net,#start).come{animation:ph-in .34s cubic-bezier(.16,.84,.3,1) .09s backwards}:is(#start,.ghost).leave{animation:ph-out .2s ease-in both}
+@keyframes ph-in{from{opacity:var(--op,0);translate:0 1.1rem}}@keyframes ph-out{from{opacity:var(--op,1)}to{opacity:0}}

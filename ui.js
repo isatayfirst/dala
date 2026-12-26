@@ -20,7 +20,7 @@
   const plural = (n, a, b, c) => { const x = n % 100, y = n % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
   const popT = p => p >= 1000 ? n2(p / 1000) + ' млн' : n0(p) + ' тыс.';
 
-  let S = null, me = null, R = null, screen = 'start', tab = null, sel = null, speed = 0, prev = 2, place = null, who = null, coF = { who: 'free', on: '', sort: 'cheap', regs: new Set() }, coRegs = false, coPage = 0, ofPage = 0, ofEdit = null, ofSeen = new Set(), cfg = { y: 2026, diff: 1, r: 'kyz', way: 0, d: '130' }, shownWon = false, opt = { snd: 1, guide: 1, anim: 1, g3d: 1 }, pre = null, acc = 0, down = false, logSeen = 0, lastMonth = -1, MAP = null, shownRise = new Set(), shownHeir = new Set(), dt3 = 'blds', dPage = 0, shownWin = false, shownLost = false, shownPick = -1, dead = false, secSeen = new Set();
+  let S = null, me = null, R = null, screen = 'start', tab = null, sel = null, speed = 0, prev = 2, place = null, who = null, coF = { who: 'free', on: '', sort: 'cheap', regs: new Set() }, coRegs = false, coPage = 0, ofPage = 0, ofEdit = null, ofSeen = new Set(), cfg = { y: 2026, diff: 1, r: 'kyz', way: 0, d: '130', rand: true }, shownWon = false, opt = { snd: 1, guide: 1, anim: 1, g3d: 1, spd: 2, stop: 0 }, pre = null, acc = 0, down = false, logSeen = 0, lastMonth = -1, MAP = null, shownRise = new Set(), shownHeir = new Set(), dt3 = 'blds', dPage = 0, shownWin = false, shownLost = false, shownPick = -1, dead = false, secSeen = new Set();
   const PHONE = matchMedia('(max-width:860px),(max-height:500px)'), phone = () => PHONE.matches, rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize); // те же условия стоят у laptop.css и phone.css
   const RATE = [0, 1.4, 4, 9, 20, 45];
   const store = { get(k) { try { return localStorage.getItem('dala.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('dala.' + k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem('dala.' + k); } catch { } } };
@@ -49,44 +49,127 @@
     const r = Sim.cmd(S, me, c); if (r.region) { const m = r.m; enter(r.region); View.rebuild(); paint(1); say(m); SND.win(); return r; } if (!r.ok) { if (r.m) { say(r.m, 1); SND.no(); } } else { if (r.m && !quiet) say(r.m); if (!quiet) okFx(c); } Sim.recompute(S, me); if (S.dirty) { S.dirty = 0; View.rebuild(); } View.vis(); View.touch(); paint(1); return r; }
 
   // ---------- старт ----------
-  function showMap(y, pick, d) { const p = Sim.create({ y, me: null, diff: 1, seed: 11 }); View.set({ r: p.r, d: p.d, war: {}, u: null }, null); View.names(DATA.capitalName(`${y}-01-01`)); View.st.pick = pick; View.st.sel = d || null; pre = p; View.touch(); }
-  function preview() { pre = Sim.create({ y: cfg.y, me: null, diff: cfg.diff, seed: 11 }); Sim.tick(pre); if (!pre.r[cfg.r]) cfg.r = DATA.scenarios.find(s => s.y === cfg.y).merge[cfg.r] || 'kyz'; const v = { r: pre.r, d: pre.d, war: {}, u: null }; View.set(v, null); View.names(DATA.capitalName(`${cfg.y}-01-01`)); View.st.pick = cfg.r; start(); }
+  function showMap(y, pick, d) { const p = Sim.create({ y, me: null, diff: 1, seed: 11 }); View.set({ r: p.r, d: p.d, war: {}, u: null }, null); View.names(DATA.capitalName(`${y}-01-01`)); View.st.pick = pick; View.st.sel = d || null; pre = p; preY = y; View.touch(); }
+  function stageMap(y, diff) { // карта года y: районы, у которых сменилась область, перекрашиваются на глазах
+    const was = pre && screen !== 'game' && !calm() ? pre.d : null; pre = Sim.create({ y, me: null, diff, seed: 11 }); Sim.tick(pre); preY = y;
+    View.spot(null); View.st.pick = View.st.sel = null; View.set({ r: pre.r, d: pre.d, war: {}, u: null }, null); View.names(DATA.capitalName(`${y}-01-01`)); if (was) for (const d in pre.d) if (was[d].o !== pre.d[d].o) View.g3.flash[d] = performance.now();
+  }
+  function preview() { const m = DATA.scenarios.find(s => s.y === cfg.y).merge[cfg.r]; if (m) cfg.r = m; stageMap(cfg.y, cfg.diff); if (!pre.r[cfg.r]) cfg.r = 'kyz'; start(); }
+  // ---------- одиночная игра: карта на весь экран, слева выбор, справа плакат области, под картой лента годов ----------
+  const scen = (y = cfg.y) => DATA.scenarios.find(s => s.y === y), PLAY = '<div class="go"><button class="b p" data-a="play">Играть <kbd>Enter</kbd></button></div>'; let aimed = '', preY = 0;
   function start() {
-    $('years').innerHTML = DATA.scenarios.map(s => `<button data-a="year" data-v="${s.y}" class="ch yr${s.y === cfg.y ? ' on' : ''}" aria-pressed="${s.y === cfg.y}"><strong>${s.y}</strong><b>${s.t}</b><small>${s.d}</small></button>`).join('');
-    $('diffs').innerHTML = DATA.difficulty.map(d => `<button data-a="diff" data-v="${d.id}" class="ch${d.id === cfg.diff ? ' on' : ''}" aria-pressed="${d.id === cfg.diff}"><b>${d.n}</b><small>${d.d}</small></button>`).join('');
-    if (cfg.way) return startWay(); View.st.sel = null;
-    const sel = modeSeg() + `<label><span class="mut">Выбери здесь или нажми на карту</span><select id="sel-region" data-c="region" aria-label="Область"><option value="rand" ${cfg.rand ? 'selected' : ''}>Случайная</option>${Object.keys(pre.r).sort((a, b) => pre.r[a].s.localeCompare(pre.r[b].s, 'ru')).map(k => `<option value="${k}" ${k === cfg.r && !cfg.rand ? 'selected' : ''}>${esc(pre.r[k].s)}</option>`).join('')}</select></label>`;
-    if (cfg.rand) { document.documentElement.style.setProperty('--me', '#5d7f86'); $('pick').innerHTML = `<div class="band">${HORN}<h3>Случайная область</h3><p>Пусть решит степь</p></div>${sel}<p class="td">Область выпадет, когда нажмёшь «Играть». Какая, узнаешь уже в игре.</p><div class="go"><button class="b p" data-a="play">Играть</button></div>`; View.st.pick = null; View.touch(); return; }
-    const id = cfg.r, G = DATA.regions[id], r = pre.r[id], f = r.f, all = Object.values(pre.r), rank = fn => { const v = all.map(x => fn(x)), mx = Math.max(...v), mn = Math.min(0, ...v); return Math.round(8 + 92 * Math.pow(Math.max(0, fn(r) - mn) / (mx - mn || 1), .6)); };
-    const iso0 = `${cfg.y}-01-01`, ak = DATA.akimRows(id, iso0), merged = DATA.scenarios.find(s => s.y === cfg.y).merge, inc = Object.keys(merged).filter(k => merged[k] === id).map(k => DATA.regions[k].s);
-    document.documentElement.style.setProperty('--me', G.col);
-    $('pick').innerHTML = `<div class="band">${HORN}<h3>${esc(r.n)}</h3><p>${esc(G.trait)}</p></div>
-      ${sel}
-      <p class="td">${esc(G.td)}${G.w ? ` Играет ${esc(G.w)}.` : ''}${inc.length ? ` Сюда же входит: ${esc(inc.join(', '))}.` : ''}</p>
-      <div class="facts">${kv('Население', popT(f.pop))}${kv('Районов', f.n)}${cfg.y === 2026 ? kv('ВРП за 2024 год', `${n2(G.grp)} трлн ₸`) : ''}${ak.map(a => kv(`Аким${ak.length > 1 ? ': ' + (a[0] === 'Область' ? 'область' : a[0]) : ''}`, esc(a[1]))).join('')}</div>
-      <div class="bars">${[['Деньги', x => x.f.net], ['Люди', x => x.f.pop], ['Еда', x => x.f.food], ['Нефть и газ', x => x.f.fuel], ['Металл', x => x.f.metal], ['Наука', x => x.f.sci]].map(([n, fn]) => `<div>${n}<i style="--v:${rank(fn)}%"></i></div>`).join('')}</div>
-      <div class="go"><button class="b p" data-a="play">Играть</button></div>`;
-    View.st.pick = id; View.touch();
+    const Y = DATA.scenarios, y0 = Y[0].y, span = Y[Y.length - 1].y - y0, at = y => ((y - y0) / span * 100).toFixed(1) + '%', D = DATA.difficulty.find(d => d.id === cfg.diff);
+    if (!$('years').children.length) $('years').innerHTML = Y.map(s => `<button data-a="year" data-v="${s.y}" style="--x:${at(s.y)}"><strong>${s.y}</strong><i></i><b>${s.t}</b></button>`).join(''); // кнопки остаются на месте: золото доползает до нового года
+    for (const b of $('years').children) { const on = +b.dataset.v === cfg.y; b.classList.toggle('on', on); b.classList.toggle('past', +b.dataset.v < cfg.y); b.setAttribute('aria-pressed', on); } $('years').style.setProperty('--x', at(cfg.y)); $('yeard').textContent = scen().d;
+    $('diffs').innerHTML = DATA.difficulty.map(d => `<button data-a="diff" data-v="${d.id}" class="${d.id === cfg.diff ? 'on' : ''}" aria-pressed="${d.id === cfg.diff}">${d.n}</button>`).join(''); $('diffd').textContent = D.d;
+    View.st.pick = null; if (cfg.way) startWay(); else startRegion(); aim();
+  }
+  // плакат: цвет области, крупное имя, шестиугольник, коротко о месте, цифры. Один и тот же в одиночной игре и в комнате:
+  // info* собирают содержимое, posterHtml рисует, foot — кнопка внизу
+  const lots = (n, way = cfg.way) => way ? `${n} ${plural(n, 'район', 'района', 'районов')}` : `${n} ${plural(n, 'область', 'области', 'областей')}`;
+  const posterHtml = (p, foot) => `${HORN}<h2 style="--fs:${Math.min(2.2, 24 / Math.max(...p.name.split(/(?<=-)|\s+/).map(w => w.length))).toFixed(2)}rem">${esc(p.name).replace(/-/g, '-<wbr>')}</h2><p class="sub">${esc(p.sub)}</p>${Solo.hex(p.hex)}<div class="abt">${p.body}</div>${foot}`;
+  const posterVal = p => p.hex ? p.hex.map(h => h[1]) : [0, 0, 0, 0, 0, 0];
+  function poster(p) { document.documentElement.style.setProperty('--me', p.col); $('pick').innerHTML = posterHtml(p, PLAY); Solo.grow(posterVal(p), calm()); }
+  const infoRand = (c, n, text) => ({ col: '#3a6670', name: c.way ? 'Случайный район' : 'Случайная область', sub: 'Пусть решит степь', hex: null, body: `<p class="td">${text}</p><div class="facts">${kv('В жребии', lots(n, c.way))}${kv('Год начала', `${c.y}, ${scen(c.y).t.toLowerCase()}`)}${kv('Соперники', DATA.difficulty.find(d => d.id === c.diff).n.toLowerCase())}</div>` });
+  const SOLO_TD = 'Нажми «Играть», и свет побежит по карте: где остановится, там и начнёшь. Хочешь выбрать сам, нажми на карту.';
+  function infoRegion(id, y) {
+    const G = DATA.regions[id], r = pre.r[id], f = r.f, all = Object.values(pre.r), rank = fn => { const v = all.map(x => fn(x)), mx = Math.max(...v), mn = Math.min(0, ...v); return .08 + .92 * Math.pow(Math.max(0, fn(r) - mn) / (mx - mn || 1), .6); };
+    const ak = DATA.akimRows(id, `${y}-01-01`), merged = scen(y).merge, inc = Object.keys(merged).filter(k => merged[k] === id).map(k => DATA.regions[k].s);
+    return { col: G.col, name: r.n, sub: G.trait, hex: [['Деньги', x => x.f.net], ['Люди', x => x.f.pop], ['Нефть и газ', x => x.f.fuel], ['Наука', x => x.f.sci], ['Металл', x => x.f.metal], ['Еда', x => x.f.food]].map(([n, fn]) => [n, rank(fn)]),
+      body: `<p class="td">${esc(G.td)}${G.w ? ` Играет ${esc(G.w)}.` : ''}${inc.length ? ` Сюда же входит: ${esc(inc.join(', '))}.` : ''}</p>
+      <div class="facts">${kv('Население', popT(f.pop))}${kv('Районов', f.n)}${y === 2026 ? kv('ВРП за 2024 год', `${n2(G.grp)} трлн ₸`) : ''}${ak.map(a => kv(`Аким${ak.length > 1 ? ': ' + (a[0] === 'Область' ? 'область' : a[0]) : ''}`, esc(a[1]))).join('')}</div>` };
+  }
+  function infoWay(d, y) {
+    const h = Sim.wayBase(y, d), q = Sim.D0[d], hd = Sim.wayHard(d), land = Sim.wayAreas(y)[h].length + 1;
+    return { col: DATA.regions['d' + d].col, name: q.n, sub: pre.r[h].n, hex: [['Земля', q.food], ['Вода', q.water], ['Нефть и газ', q.oil], ['Уголь', q.coal], ['Металл', q.metal], ['Уран', q.uran]].map(([n, v]) => [n, .06 + .94 * Math.min(1, (v || 0) / 3)]),
+      body: `<p class="td">Собирай районы силой или миром, возьми центр, и вся область твоя. Только потом можно идти на другие.</p>
+      <div class="facts"><div class="kv" title="${HARDT[hd]}"><span class="mut">Сложность</span><b class="${HARD[hd][1]}">${HARD[hd][0]}</b></div>${kv('Население', popT(pre.d[d].pop))}${kv('Чем живёт', DATA.dtypes[q.type].n.toLowerCase())}${kv('Центр откроется', `с ${Sim.wayNeed({ land: { length: land } })} районов из ${land}`)}</div>` };
+  }
+  const wayOptions = (y, cur, busy = new Set()) => { const A = Sim.wayAreas(y); return Object.keys(A).sort((a, b) => pre.r[a].s.localeCompare(pre.r[b].s, 'ru')).map(r => `<optgroup label="${esc(pre.r[r].s)}${busy.has(r) ? ' (занята)' : ''}">${A[r].slice().sort((a, b) => Sim.D0[a].n.localeCompare(Sim.D0[b].n, 'ru')).map(k => `<option value="${k}" ${k === cur ? 'selected' : ''} ${busy.has(r) ? 'disabled' : ''}>${esc(Sim.D0[k].n)}: ${HARD[Sim.wayHard(k)][0].split(' ')[0].toLowerCase()}</option>`).join('')}</optgroup>`).join(''); };
+  const regionOptions = (cur, busy = new Set()) => Object.keys(pre.r).sort((a, b) => pre.r[a].s.localeCompare(pre.r[b].s, 'ru')).map(k => `<option value="${k}" ${k === cur ? 'selected' : ''} ${busy.has(k) ? 'disabled' : ''}>${esc(pre.r[k].s)}${busy.has(k) ? ' (занята)' : ''}</option>`).join('');
+  function startRegion() {
+    $('who').innerHTML = modeSeg() + `<label><span class="mut">Выбери здесь или нажми на карту</span><select id="sel-region" data-c="region" aria-label="Область"><option value="rand" ${cfg.rand ? 'selected' : ''}>Случайная</option>${regionOptions(cfg.rand ? null : cfg.r)}</select></label>`;
+    poster(cfg.rand ? infoRand(cfg, Object.keys(pre.r).length, SOLO_TD) : infoRegion(cfg.r, cfg.y));
+  }
+  // камера и свет идут за выбором: своя область ближе и ярче, случайная — вся страна
+  function aim(now) {
+    const key = cfg.rand ? 'rand' : cfg.way ? '#' + cfg.d : cfg.r, all = key + cfg.y; View.spot(cfg.rand ? null : key); if (all === aimed && !now) return; aimed = all; layout();
+    const o = cfg.way ? Sim.wayBase(cfg.y, cfg.d) : cfg.r, to = cfg.rand ? View.whole() : View.frame(Object.keys(pre.d).filter(d => pre.d[d].o === o), Math.max(.3, View.whole().k * 1.9)); View.glide(to, 850, 'soft');
   }
   const modeSeg = () => `<div class="seg wseg">${[['0', 'За область'], ['1', 'Из района']].map(([v, n]) => `<button data-a="cway" data-v="${v}" class="${+v === cfg.way ? 'on' : ''}" aria-pressed="${+v === cfg.way}">${n}</button>`).join('')}</div>`;
   // ---------- режим «из района»: выбор района ----------
   const HARD = [['Лёгкий старт', 'good'], ['Средний старт', ''], ['Трудный старт', 'bad']], HARDT = ['Людей и богатств хватает.', 'Кое-чего не хватает, но жить можно.', 'Людей и богатств мало, первые годы будут тяжёлыми.'];
   function startWay() {
     const A = Sim.wayAreas(cfg.y); if (!A[Sim.wayBase(cfg.y, cfg.d)]?.includes(cfg.d)) cfg.d = A.kyz.includes('130') ? '130' : A.kyz[0];
-    const d = cfg.d, h = Sim.wayBase(cfg.y, d), q = Sim.D0[d], x = pre.d[d], H = pre.r[h], hd = Sim.wayHard(d), byN = (a, b) => Sim.D0[a].n.localeCompare(Sim.D0[b].n, 'ru');
-    const sel = modeSeg() + `<label><span class="mut">Выбери здесь или нажми на карту</span><div class="rnd"><select data-c="wayd" aria-label="Район"><option value="rand" ${cfg.rand ? 'selected' : ''}>Сюрприз: узнаю в игре</option>${Object.keys(A).sort((a, b) => pre.r[a].s.localeCompare(pre.r[b].s, 'ru')).map(r => `<optgroup label="${esc(pre.r[r].s)}">${A[r].slice().sort(byN).map(k => `<option value="${k}" ${k === d && !cfg.rand ? 'selected' : ''}>${esc(Sim.D0[k].n)}: ${HARD[Sim.wayHard(k)][0].split(' ')[0].toLowerCase()}</option>`).join('')}</optgroup>`).join('')}</select><button class="b" data-a="rndway" title="Выпадет любой район. Не понравился, жми ещё раз">Случайный</button></div></label>`;
-    const how = '<p class="td">Собирай районы силой или миром, возьми центр, и вся область твоя. Только потом можно идти на другие.</p>', go = '<div class="go"><button class="b p" data-a="play">Играть</button></div>';
-    if (cfg.rand) { document.documentElement.style.setProperty('--me', '#5d7f86'); $('pick').innerHTML = `<div class="band">${HORN}<h3>Случайный район</h3><p>Пусть решит степь</p></div>${sel}${how}${go}`; View.st.pick = View.st.sel = null; View.touch(); return; }
-    document.documentElement.style.setProperty('--me', DATA.regions['d' + d].col);
-    const rs = [['Земля', q.food], ['Вода', q.water], ['Нефть и газ', q.oil], ['Уголь', q.coal], ['Металл', q.metal], ['Уран', q.uran]].filter(r => r[1]), land = A[h].length + 1;
-    $('pick').innerHTML = `<div class="band">${HORN}<h3>${esc(q.n)}</h3><p>${esc(H.n)}</p></div>${sel}${how}
-      <div class="facts"><div class="kv" title="${HARDT[hd]}"><span class="mut">Сложность</span><b class="${HARD[hd][1]}">${HARD[hd][0]}</b></div>${kv('Население', popT(x.pop))}${kv('Чем живёт', DATA.dtypes[q.type].n.toLowerCase())}${kv('Центр откроется', `с ${Sim.wayNeed({ land: { length: land } })} районов из ${land}`)}</div>
-      <div class="chips">${rs.map(r => `<span>${r[0]} ${lv(r[1], 3)}</span>`).join('')}</div>${go}`;
-    View.st.pick = h; View.st.sel = d; View.touch();
+    $('who').innerHTML = modeSeg() + `<label><span class="mut">Выбери здесь или нажми на карту</span><select data-c="wayd" aria-label="Район"><option value="rand" ${cfg.rand ? 'selected' : ''}>Решит жребий</option>${wayOptions(cfg.y, cfg.rand ? null : cfg.d)}</select></label>`;
+    poster(cfg.rand ? infoRand(cfg, Object.values(A).flat().length, SOLO_TD) : infoWay(cfg.d, cfg.y));
   }
-  function newGame() { if (cfg.way) { if (cfg.rand) { const l = Object.values(Sim.wayAreas(cfg.y)).flat(); cfg.d = l[Math.random() * l.length | 0]; } S = Sim.create({ y: cfg.y, way: [cfg.d], diff: cfg.diff, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 }); enter(); tab = 'way'; speed = 0; paint(1); toHome(); SND.ev(); return; } if (cfg.rand) { const l = Object.keys(pre.r); cfg.r = l[Math.random() * l.length | 0]; } S = Sim.create({ y: cfg.y, me: cfg.r, diff: cfg.diff, seed: (Date.now() ^ Math.random() * 1e9) >>> 0 }); enter(); tab = 'region'; speed = 0; paint(1); toHome(); SND.ev(); }
-  function enter(my) { me = my || S.hum[0]; R = S.r[me]; $('net').hidden = true; screen = 'game'; place = null; sel = null; who = null; logSeen = S.log.length; ofSeen = new Set(S.of.filter(o => o.b === me).map(o => o.id)); ofEdit = null; ofPage = coPage = 0; coF.regs.clear(); coRegs = false; lastMonth = -1; shownHeir = new Set(); markSeen = new Set(Sim.marksFor(S, me).map(m => m.id)); nws = []; shownRise = new Set(Object.keys(S.r).filter(r => S.r[r].rose !== undefined).map(r => r + S.r[r].rose)); shownWon = R.won !== undefined; shownWin = !!S.win; shownLost = !R.alive; dead = !R.alive; shownPick = -1; secSeen = new Set(Sim.secFor(S, me).map(x => x.id)); document.body.className = Net.online ? 'game online' : 'game'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes']) $(i).hidden = false; document.documentElement.style.setProperty('--me', DATA.regions[me].col); View.st.pick = null; View.st.units.clear(); View.st.sel = null; View.st.mode = 'pol'; View.set(S, me); shift = 0; layout(); toHome(); $('feed').innerHTML = ''; tabsDraw(); modes(); }
-  function toStart() { Sound.setMood('menu'); screen = 'start'; speed = 0; S = null; tab = null; $('net').hidden = true; $('tip').hidden = true; document.body.className = 'start'; $('start').hidden = false; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; preview(); relayout(); }
+  const seed = () => (Date.now() ^ Math.random() * 1e9) >>> 0;
+  function launch(s, t, ms, my) { S = s; enter(my); if (!Net.online) prev = opt.spd; if (!calm()) { document.body.classList.add('arrive'); setTimeout(() => document.body.classList.remove('arrive'), 1900); } tab = t; speed = 0; paint(1); toHome(ms); SND.ev(); }
+  function zoomIn(way, land, ms) { const u = rem(); View.pad(phone() ? phonePad() : { l: (way ? 58.6 : 52.6) * u, r: u, t: 5 * u, b: 4 * u }); View.glide(View.frame(land, .88), ms, 'soft'); } // сразу туда, где область окажется рядом с открытым разделом
+  // общий жребий комнаты: d — первое состояние начатой партии, load ждёт самое свежее
+  function roomDraw(d, load) {
+    const way = d.cfg.way, u = rem(), my = d.lots.find(l => l.you), busy = new Set(d.lots.filter(l => !l.rand).map(l => l.r)), A = way && Sim.wayAreas(d.cfg.y), pool = way ? Object.keys(A).filter(r => !busy.has(r)).flatMap(r => A[r]) : Object.keys(pre.r).filter(r => !busy.has(r)), key = l => way ? l.d : l.r;
+    leaveNet(); $('tip').hidden = true; View.st.hover = null; View.pad({ l: 2 * u, r: 2 * u, t: 2 * u, b: (phone() ? 9 : 11) * u }); View.glide(View.whole(), 900, 'soft');
+    return Solo.lots({ list: d.lots.map(l => ({ key: key(l), n: l.n, you: l.you, rand: l.rand, col: l.col, tag: { o: l.r, d: way ? l.d : null, n: l.n, col: l.col, you: l.you } })), pool, seed: d.id, light: k => way ? '#' + k : k, name: k => way ? Sim.D0[k].n : pre.r[k].n, load, zoom: ms => zoomIn(way, way ? [my.d] : Object.keys(pre.d).filter(x => pre.d[x].o === my.r), ms) });
+  }
+  function newGame() { // меню уходят, карта встаёт в центр, жребий выбирает место, камера влетает, и приходят детали игры
+    if (Solo.on) return; const way = cfg.way, pool = way ? Object.values(Sim.wayAreas(cfg.y)).flat() : Object.keys(pre.r); if (cfg.rand) { const k = pool[Math.random() * pool.length | 0]; if (way) cfg.d = k; else cfg.r = k; }
+    const win = way ? cfg.d : cfg.r, t = way ? 'way' : 'region', world = () => Sim.create(way ? { y: cfg.y, way: [win], diff: cfg.diff, seed: seed() } : { y: cfg.y, me: win, diff: cfg.diff, seed: seed() }); if (calm()) return launch(world(), t);
+    cut(); clearTimeout(outT); $('tip').hidden = true; View.st.hover = null; $('start').classList.add('leave'); const u = rem(), sm = phone(), land = way ? [win] : Object.keys(pre.d).filter(d => pre.d[d].o === win);
+    View.pad({ l: 2 * u, r: 2 * u, t: 2 * u, b: (sm ? 9 : 11) * u }); View.glide(View.whole(), 900, 'soft');
+    Solo.draw({ spin: cfg.rand, pool, win, of: lots(pool.length), light: k => way ? '#' + k : k, name: k => way ? [Sim.D0[k].n, pre.r[pre.d[k].o].n] : [pre.r[k].n, DATA.regions[k].trait], load: world,
+      zoom: ms => zoomIn(way, land, ms) })
+      .then(s => launch(s, t, 700), e => { console.error(e); toStart(); say('Партия не началась. Попробуй ещё раз.', 1); });
+  }
+  // партия прямо с главной: мир готовится заранее, вернувшаяся функция открывает его, когда камера долетела
+  function quick(r) { Object.assign(cfg, { r, way: 0, rand: false }); const s = Sim.create({ y: cfg.y, me: r, diff: cfg.diff, seed: seed() }); return () => launch(s, 'region', 1300); }
+  function enter(my) { swapEnd(); Howto.stop(); Live.stop(); View.st.stage = false; me = my || S.hum[0]; R = S.r[me]; $('net').hidden = true; screen = 'game'; place = null; sel = null; who = null; logSeen = S.log.length; ofSeen = new Set(S.of.filter(o => o.b === me).map(o => o.id)); ofEdit = null; ofPage = coPage = 0; coF.regs.clear(); coRegs = false; lastMonth = -1; shownHeir = new Set(); markSeen = new Set(Sim.marksFor(S, me).map(m => m.id)); nws = []; shownRise = new Set(Object.keys(S.r).filter(r => S.r[r].rose !== undefined).map(r => r + S.r[r].rose)); shownWon = R.won !== undefined; shownWin = !!S.win; shownLost = !R.alive; dead = !R.alive; shownPick = -1; secSeen = new Set(Sim.secFor(S, me).map(x => x.id)); document.body.className = Net.online ? 'game online' : 'game'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes']) $(i).hidden = false; document.documentElement.style.setProperty('--me', DATA.regions[me].col); View.st.pick = null; View.st.units.clear(); View.st.sel = null; View.st.mode = 'pol'; View.set(S, me); shift = 0; layout(); toHome(); $('feed').innerHTML = ''; tabsDraw(); modes(); }
+  // Страницы меню сменяют друг друга без склейки: карта остаётся и едет на новое место, детали одной страницы
+  // разъезжаются к своим краям, детали другой приезжают (классы leave и come в style.css). Все страницы, кроме одиночной игры,
+  // живут в одном слое #net, поэтому уходящая остаётся на время ухода слепком (.ghost).
+  // Смену можно перебить в любой миг: каждая деталь запоминает, где её застали (--at, --op), и едет дальше оттуда, а не прыгает.
+  const SWAP = 900, SETTLE = 1080, GONE = 640; let swapT = 0, outT = 0, turning = false, booting = true, pinned = []; const ghosts = new Set();
+  const PARTS = '.hero>*,.tile,.ph,.left,.right,.line,.phr,.rl,.rnew,.keys,.wins,.kbx,.rul,.dots,.opts section,.bkw,.under,.mleg,.body', RUNS = /^(from|fly|bd|page|out|ph-)/;
+  const hold1 = (e, at, op) => { e.style.setProperty('--at', at === 'none' ? '0 0' : at); e.style.setProperty('--op', op); e.style.animationDelay = '0s'; pinned.push(e); };
+  const back1 = (root, op) => { root.style.setProperty('--bd', op); pinned.push(root); };
+  function unpin(root) { pinned = pinned.filter(e => { if (e !== root && !root.contains(e) && e.isConnected) return true; for (const k of ['--at', '--op', '--bd', 'animation-delay']) e.style.removeProperty(k); return false; }); }
+  function hook(root) { // где сейчас каждая едущая деталь
+    const l = root.getAnimations({ subtree: true }).filter(a => RUNS.test(a.animationName || '') && a.effect.target).map(a => { const ps = a.effect.pseudoElement, c = getComputedStyle(a.effect.target, ps); return [a.effect.target, ps, c.translate, c.opacity]; });
+    unpin(root); for (const [e, ps, at, op] of l) if (ps) back1(e, op); else hold1(e, at, op); return l.filter(q => !q[1]);
+  }
+  function adopt(g, root) { // возвращаемся на страницу, которая ещё не успела уйти: её детали поворачивают обратно
+    const A = g.querySelectorAll(PARTS), B = root.querySelectorAll(PARTS); if (A.length === B.length) { const l = [...A].map(e => { const c = getComputedStyle(e); return [c.translate, c.opacity]; }), bd = getComputedStyle(g, '::before').opacity, op = getComputedStyle(g).opacity; B.forEach((e, i) => hold1(e, ...l[i])); back1(root, bd); if (phone()) root.style.setProperty('--op', op); } drop(g);
+  }
+  const drop = g => { ghosts.delete(g); g.remove(); };
+  function swapEnd() { // всё на места сразу
+    clearTimeout(swapT); clearTimeout(outT); ghosts.forEach(drop); for (const e of [$('net'), $('start')]) { unpin(e); if (e.classList.contains('leave')) e.hidden = true; e.classList.remove('leave', 'come', 'bare'); }
+  }
+  function cut(back) { // перебить смену; back — возвращаемся в одиночную, которая как раз уходит
+    clearTimeout(swapT); for (const e of [$('net'), $('start')]) if (!e.hidden && (e.classList.contains('come') || back && e.classList.contains('leave'))) { hook(e); if (e.classList.contains('leave')) clearTimeout(outT); e.classList.remove('come', 'leave'); }
+  }
+  function come(e) { e.classList.add('come'); clearTimeout(swapT); swapT = setTimeout(() => { e.classList.remove('come'); unpin(e); }, SETTLE); }
+  function leaveStart() { const e = $('start'); e.hidden = false; e.classList.add('leave'); clearTimeout(outT); outT = setTimeout(() => { e.hidden = true; e.classList.remove('leave'); unpin(e); }, GONE); }
+  function leaveGhost(g, top) { $('net').after(g); ghosts.add(g); const d = g.querySelector('.road'); if (d) d.scrollTop = top || 0; g.classList.add('leave'); setTimeout(() => drop(g), GONE); }
+  const LIVELY = /^(home|rooms|lobby|howto|setup|idp|page)$/, face = () => $('net').className.split(' ')[0], shownNet = () => screen === 'net' && !$('net').hidden && LIVELY.test(face());
+  function cast() { // слепок того, что сейчас на экране
+    const n = $('net'), g = n.cloneNode(true); g.removeAttribute('id'); for (const e of g.querySelectorAll('[id]')) e.removeAttribute('id'); const a = n.querySelectorAll('select,input'), b = g.querySelectorAll('select,input'); a.forEach((e, i) => { if (e.type !== 'file') b[i].value = e.value; }); g.classList.remove('come'); g.classList.add('ghost'); g.classList.toggle('bare', document.body.classList.contains('spot')); g.inert = true;
+    for (const e of g.querySelectorAll('[style*="--at"]')) { e.style.translate = e.style.getPropertyValue('--at'); e.style.opacity = e.style.getPropertyValue('--op'); }
+    const c = n.querySelector('.fx'); if (c && c.width && c.height) g.querySelector('.fx').getContext('2d').drawImage(c, 0, 0); return g;
+  }
+  function turn(build) { // сменить страницу: старая разъезжается, новая приезжает, карта сама едет на своё место
+    if (calm()) { swapEnd(); return build(); } const was = screen, net = $('net'), from = { ...View.cam }, fast = View.flying, road = net.querySelector('.road'), top = road ? road.scrollTop : 0; cut();
+    const old = shownNet() ? cast() : null, kind = old && net.dataset.page; turning = true; try { build(); } finally { turning = false; } if (!LIVELY.test(face()) || old && kind === net.dataset.page) return;
+    unpin(net); const twin = [...ghosts].reverse().find(g => g.dataset.page === net.dataset.page); if (twin) adopt(twin, net);
+    if (was === 'start' && !booting) leaveStart(); else if (old) leaveGhost(old, top); come(net); View.touch(); if (!booting) View.travel(from, SWAP, fast);
+  }
+  function leaveNet() { if (calm()) swapEnd(); else { cut(); const g = shownNet() ? cast() : null; if (g) leaveGhost(g); } $('net').hidden = true; }
+  function toStart() {
+    const net = $('net'), move = !calm(), from = { ...View.cam }, fast = View.flying, road = net.querySelector('.road'), top = road ? road.scrollTop : 0; if (move) cut(true); else swapEnd(); const old = move && shownNet() ? cast() : null;
+    Howto.stop(); Live.stop(!!old); Sound.setMood('menu'); View.st.stage = true; View.st.deep = .5; screen = 'start'; speed = 0; S = null; tab = null; net.hidden = true; unpin(net); $('tip').hidden = true; document.body.className = 'start'; $('start').hidden = false; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = '';
+    cfg.rand = true; /* пока человек сам не выбрал, область и район случайные */ if (old) leaveGhost(old, top); if (move) come($('start'));
+    preview(); relayout(); if (move) View.travel(from, SWAP, fast);
+  }
   function layout() { if (screen === 'start' || screen === 'net') View.pad(menuPad()); else dock(1); }
   // Окно раздела стоит слева, карточка района справа. Здесь считаем, где между ними остаётся карта,
   // и плавно сдвигаем её, чтобы середина не пряталась под окном.
@@ -99,7 +182,7 @@
     root.setProperty('--fl', l + 'px'); root.setProperty('--fr', (co ? r : 0) + 'px'); View.pad(q); if (still) return;
     if (dx || dy) View.nudge(dx, dy); if (co && sel !== wasSel) View.reveal([sel]); wasSel = co ? sel : null;
   }
-  const home = () => { const l = Sim.own(S, me); return l.length ? l : R.low ? [R.low.d] : canPick() ? Sim.lowList(S, me) : Object.keys(S.d); }, toHome = () => View.focusOn(home(), .88);
+  const home = () => { const l = Sim.own(S, me); return l.length ? l : R.low ? [R.low.d] : canPick() ? Sim.lowList(S, me) : Object.keys(S.d); }, toHome = ms => View.focusOn(home(), .88, ms);
   // выбывший игрок: полгода смотрит, потом выбирает район
   const canPick = () => !R.alive && !R.low && S.day >= Sim.lowDay(S, me);
   // хозяин мог отпустить район: игрок пересаживается в новую область
@@ -108,10 +191,11 @@
   const phonePad = () => innerWidth > innerHeight ? { l: 100, r: 0, t: 48, b: 0 } : { l: 0, r: 0, t: 122, b: 112 };
   // где на странице остаётся место для карты
   function menuPad() {
-    const sm = phone(), u = rem(), h = innerHeight, side = sm && innerWidth > h, page = screen === 'net' ? $('net') : $('start');
-    if (screen === 'net' && page.className === 'home') return side ? { l: innerWidth * .5, r: 8, t: 8, b: 8 } : sm ? { l: 0, r: 0, t: 120, b: 330 } : { l: 33 * u, r: 3 * u, t: 1.5 * u, b: 15 * u };
+    const sm = phone(), u = rem(), h = innerHeight, side = sm && innerWidth > h, page = screen === 'net' ? face() : 'start';
+    if (page === 'home') return side ? { l: innerWidth * .5, r: 8, t: 8, b: 8 } : sm ? { l: 0, r: 0, t: 120, b: 330 } : { l: 33 * u, r: 3 * u, t: 1.5 * u, b: 15 * u };
     if (side) return { l: 6, r: innerWidth * .56, t: 52, b: 6 }; if (sm) return { l: 6, r: 6, t: 60, b: h - 56 - h * .3 };
-    const a = page.querySelector('.side.left'), b = page.querySelector('.side.right'); return { l: (a ? a.offsetWidth : 0) + u, r: (b ? b.offsetWidth : 0) + u, t: 5 * u, b: 3.5 * u };
+    if (page === 'idp') return { l: 53 * u, r: 2.5 * u, t: 5.4 * u, b: 6 * u };
+    if (page === 'rooms') return { l: 38 * u, r: 2.5 * u, t: 5.4 * u, b: 3.6 * u }; return { l: 26 * u, r: 26 * u, t: (page === 'lobby' ? 4.6 : 1.5) * u, b: 11.5 * u };
   }
   function relayout() { layout(); View.fit(); }
 
@@ -121,17 +205,25 @@
   const calm = () => !opt.anim || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // ---------- по сети ----------
-  function showNet() { $('tip').hidden = true; if (screen !== 'net') { screen = 'net'; S = null; speed = 0; tab = null; document.body.className = 'start'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; layout(); showMap(cfg.y, null); View.fit(); } $('net').hidden = false; }
-  function remote(next, my, sp, first) { // новое состояние мира с сервера
+  function showNet() { if (!turning) swapEnd(); Howto.stop(); Live.stop(turning); View.st.stage = false; View.st.deep = undefined; View.st.tags = null; View.hold(null); $('tip').hidden = true; if (screen !== 'net') { screen = 'net'; S = null; speed = 0; tab = null; document.body.className = 'start'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; layout(); showMap(cfg.y, null); View.fit(); } $('net').hidden = false; }
+  function table(deep) { View.st.stage = true; View.st.deep = deep; } // тёмный стол под страной: список комнат и комната
+  function remote(next, my, sp, first, soft) { // новое состояние мира с сервера; soft — сразу после общего жребия
     S = next; speed = sp; if (sp) prev = sp;
-    if (first) { modalOff(); for (const k in last) delete last[k]; enter(my); tab = R.way ? 'way' : 'region'; shownWin = false; SND.ev(); paint(1); toHome(); return; }
+    if (first) { modalOff(); for (const k in last) delete last[k]; shownWin = false; if (soft) return launch(next, next.r[my].way ? 'way' : 'region', 700, my); enter(my); tab = R.way ? 'way' : 'region'; shownWin = false; SND.ev(); paint(1); toHome(); return; }
     if (my !== me) { enter(my); SND.win(); } // возглавил бывший район
-    R = S.r[me]; View.set(S, me); if (place) calcPlace(); paint();
+    R = S.r[me]; View.set(S, me); if (place) calcPlace(); served(); paint();
   }
 
   // ---------- сохранения ----------
+  // послужной список профиля: партия засчитывается через месяц игры, дальше раз в месяц растёт её срок
+  let servedAt = '';
+  function served(win) {
+    if (!S || S.day < 30 && !win) return; if (!Net.online) { if (!S.gid) S.gid = seed().toString(36) + Date.now().toString(36); if (!S.pf) S.pf = (Profiles.current() || {}).id; }
+    const pf = Net.online ? (Profiles.mine() || {}).id : S.pf, g = Net.online ? Net.id : S.gid, at = g + Math.floor(S.day / 30); if (!pf || !win && (at === servedAt || !R.alive && !R.low)) return; servedAt = at;
+    Profiles.note(pf, g, me[0] === 'd' ? Sim.D0[me.slice(1)].r : me, S.y0, S.day, win);
+  }
   function save(k) { if (!S || Net.online) return false; const ok = store.set(k, JSON.stringify(S)); store.set(k + '.m', JSON.stringify({ n: R.s, d: dt(Sim.iso(S)) })); return ok; }
-  function load(k) { const t = store.get(k); if (!t) return say('Сохранения нет', 1); try { S = JSON.parse(t); } catch { return say('Сохранение повреждено', 1); } Sim.recompute(S); modalOff(); enter(); speed = 0; tab = null; paint(1); say('Игра загружена'); }
+  function load(k) { const t = store.get(k); if (!t) return say('Сохранения нет', 1); try { S = JSON.parse(t); } catch { return say('Сохранение повреждено', 1); } Sim.recompute(S); modalOff(); enter(); speed = 0; prev = opt.spd; tab = null; paint(1); say('Игра загружена'); }
 
   // ---------- шапка ----------
   const maxSpeed = () => Net.online ? 3 : 5;
@@ -541,7 +633,7 @@
     for (const x of Sim.secFor(S, me)) if (!secSeen.has(x.id)) { secSeen.add(x.id); if (x.p === me) { fx = ['spy', 5]; nws.push({ t: `Тайная помощь: ${S.r[x.a].s} прислала ${x.m} млрд ₸`, k: 'v', e: performance.now() + 9000 }); } }
     while (logSeen < S.log.length) { const l = S.log[logSeen++]; const mine = l.r.includes(me); const f = logFx(l); if (f && (!fx || f[1] > fx[1])) fx = f; if (!mine && l.k !== 'h' && l.k !== 'x' && !/Война!|Восстание!|присоединена|Победа|проект/.test(l.t)) continue; if (['h', 'f', 't', 'b'].includes(l.k) && !(l.k === 'f' || l.k === 't' || l.k === 'b') && !/проект/.test(l.t)) continue; if (/^(Война|Восстание)!/.test(l.t) && mine) pause(); nws.push({ t: l.t, k: l.k === 'w' || l.k === 'x' ? 'w' : l.k === 'v' ? 'v' : '', e: performance.now() + (l.k === 'w' ? 8000 : 5200) }); }
     if (fx) Sound.play(fx[0]); Sound.setMood(Sim.enemies(S, me).length ? 'war' : 'peace'); if (logSeen > S.log.length) logSeen = S.log.length; const now = performance.now(); nws = nws.filter(n => n.e > now).slice(-3); const all = S.of.filter(o => o.b === me && o.t !== 'fall'), of = all.slice(0, 1);
-    for (const o of all) if (!ofSeen.has(o.id)) { ofSeen.add(o.id); Sound.play('offer'); }
+    for (const o of all) if (!ofSeen.has(o.id)) { ofSeen.add(o.id); Sound.play('offer'); if (opt.stop) pause(); }
     if (tab === 'offers') of.length = 0; // список и так открыт
     html('feed', of.map(o => `<div style="--c:${DATA.regions[o.a].col}" title="${esc(Sim.isCoOffer(o) ? '' : OFT[o.t][1])}">${sw(o.a)} <b>${ofTitle(o)}</b>${all.length > 1 ? `<button class="more" data-a="tab" data-v="offers">ещё ${all.length - 1}</button>` : ''}${o.foe || Sim.isCoOffer(o) ? `<br>${Sim.isCoOffer(o) ? `10% «${esc(S.co[o.c].n)}» за ${n0(o.p)} млрд ₸` : `Противник: ${esc(S.r[o.foe].s)}`}` : ''}<div class="row">${ofBtns(o)}</div></div>`).join('') + nws.slice(of.length ? -1 : -2).map(n => `<div class="nw ${n.k}">${esc(n.t)}${n.d ? `<div class="row"><button class="b s" data-a="tomark" data-v="${n.d}">Показать</button></div>` : ''}</div>`).join(''));
     $('feed').style.display = (phone() && (View.st.units.size || tab || sel && !of.length)) ? 'none' : '';
@@ -587,7 +679,7 @@
     const a = R.alive && (S.ask || []).find(a => a.r === me); if (a) { pause(); mk = 'ask'; Sound.play('event'); return modalOn(askModal(a)); }
     const up = Object.keys(S.r).find(r => S.r[r].rose !== undefined && S.r[r].by0 === me && !shownRise.has(r + S.r[r].rose)); if (up) { shownRise.add(up + S.r[up].rose); if (S.r[up].alive) { pause(); return modalOn(riseModal(up)); } }
     if (R.won !== undefined && !shownWon) { shownWon = true; pause(); SND.win(); mk = ''; return modalOn(wonModal()); }
-    if (S.win && !shownWin) { shownWin = true; pause(); const w = S.win.m.includes(me), T = { dom: 'Страна объединена', econ: 'Победа деньгами', peace: 'Победа миром', tech: 'Победа наукой', score: 'Время вышло' }; Sound.play(w ? 'victory' : 'defeat'); return modalOn(`<div class="mo" ${w ? '' : `style="--me:${DATA.regions[S.win.id].col}"`}><header>${HORN}<p>${dt(Sim.iso(S), 1)}</p><h2>${w ? 'Победа!' : 'Победили другие'}</h2></header><div class="bd"><p><b>${T[S.win.w]}</b>: ${S.win.m.map(x => esc(S.r[x].s)).join(', ')}.</p><p>Прошло ${n1(S.day / 365)} лет, наше место: ${Sim.alive(S).sort((a, b) => Sim.score(S, b) - Sim.score(S, a)).indexOf(me) + 1}.</p><div class="op"><button data-a="closem">Играть дальше<small>Мир продолжит жить.</small></button><button data-a="tostart">Новая игра</button></div></div></div>`); }
+    if (S.win && !shownWin) { shownWin = true; pause(); const w = S.win.m.includes(me); if (w) served(S.win.w); const T = { dom: 'Страна объединена', econ: 'Победа деньгами', peace: 'Победа миром', tech: 'Победа наукой', score: 'Время вышло' }; Sound.play(w ? 'victory' : 'defeat'); return modalOn(`<div class="mo" ${w ? '' : `style="--me:${DATA.regions[S.win.id].col}"`}><header>${HORN}<p>${dt(Sim.iso(S), 1)}</p><h2>${w ? 'Победа!' : 'Победили другие'}</h2></header><div class="bd"><p><b>${T[S.win.w]}</b>: ${S.win.m.map(x => esc(S.r[x].s)).join(', ')}.</p><p>Прошло ${n1(S.day / 365)} лет, наше место: ${Sim.alive(S).sort((a, b) => Sim.score(S, b) - Sim.score(S, a)).indexOf(me) + 1}.</p><div class="op"><button data-a="closem">Играть дальше<small>Мир продолжит жить.</small></button><button data-a="tostart">Новая игра</button></div></div></div>`); }
     if (R.alive) return; const head = t => `<div class="mo"><header>${HORN}<p>${dt(Sim.iso(S), 1)}</p><h2>${t}</h2></header><div class="bd">`, hr = Sim.heirs(S, me), hb = hr.slice(0, 2).map(r => `<button data-a="heir" data-v="${r}">Возглавить: ${esc(S.r[r].s)}<small>Год перемирия, три бригады. ${S.r[r].from === me ? 'Наш бывший район' : `Восстал, раньше: ${esc((S.r[S.r[r].from] || S.r[S.r[r].by0]).s)}`}</small></button>`).join('');
     if (!shownLost) {
       shownLost = true; hr.forEach(r => shownHeir.add(r)); pause(); Sound.play('defeat'); const w = Math.max(0, Sim.lowDay(S, me) - S.day);
@@ -644,7 +736,7 @@
 
   // ---------- нажатия ----------
   const A = {
-    year(d) { cfg.y = +d.v; preview(); }, rndway() { const l = Object.values(Sim.wayAreas(cfg.y)).flat().filter(k => k !== cfg.d); cfg.rand = false; cfg.d = l[Math.random() * l.length | 0]; start(); }, cway(d) { cfg.way = +d.v; start(); View.fit(); }, woo(d) { go({ t: 'woo', d: d.v, k: d.k }); paint(1); }, diff(d) { cfg.diff = +d.v; start(); }, play() { newGame(); }, load(d) { load(d.v); }, save(d) { say(save(d.v) ? 'Сохранено' : 'Браузер не дал сохранить', !store.get(d.v)); menu(); },
+    year(d) { cfg.y = +d.v; preview(); }, cway(d) { if (cfg.way !== +d.v) cfg.rand = true; cfg.way = +d.v; start(); }, woo(d) { go({ t: 'woo', d: d.v, k: d.k }); paint(1); }, diff(d) { cfg.diff = +d.v; start(); }, play() { newGame(); }, load(d) { load(d.v); }, save(d) { say(save(d.v) ? 'Сохранено' : 'Браузер не дал сохранить', !store.get(d.v)); menu(); },
     tab(d) { if (d.v && !tabsNow().some(t => t[0] === d.v)) return; tab = d.v && tab !== d.v ? d.v : null; if (d.v === 'dip') who = null; if (tab !== 'build') setPlace(null); if (tab && (phone() || tab === 'focus')) sel = null, View.st.sel = null; paint(1); }, pause() { if (Net.online) return Net.time(speed ? 0 : Math.min(prev || 1, 3)); speed = speed ? (prev = speed, 0) : prev; if (!R.alive && !speed) speed = 0; paint(1); }, speed(d) { if (+d.v > maxSpeed()) return; if (Net.online) return Net.time(+d.v); speed = prev = +d.v; paint(1); }, cyc() { if (Net.online) return Net.time(Math.min(speed || prev, 3) % 3 + 1); speed = prev = (speed || prev) % 5 + 1; paint(1); }, menu, keys() { keysHelp(); }, mode(d) { View.st.mode = d.v; View.touch(); modes(); }, mark(d) { A.mode({ v: 'dip' }); go({ t: 'mark', d: d.v }); }, tomark(d) { A.mode({ v: 'dip' }); View.focusOn([d.v], .9); },
     g3d(d) { setOpt('g3d', +d.v); modes(); setTimeout(modes, 1200); }, tip(d, el) { const t = $('tip'); if (t.hidden || t._k !== d.v) { t._k = d.v; showTip(el, tipFor(d.v)); } else t.hidden = true; }, closem() { modalOff(); paint(1); }, tostart() { if (Net.online) { modalOff(); Net.leave(); return; } if (S && (R.alive || R.low)) save('auto'); modalOff(); toStart(); }, home() { if (S && R && (R.alive || R.low)) save('auto'); const online = Net.online; modalOff(); if (online) Net.leave(); else Pages.home(); }, snd() { setOpt('snd', opt.snd ? 0 : 1); menu(); }, noguide() { opt.guide = 0; store.set('opt', JSON.stringify(opt)); paint(1); }, showguide() { opt.guide = 1; modalOff(); tab = null; paint(1); },
     suwant(d) { go({ t: 'suwant', g: d.v }); }, sugrow(d) { go({ t: 'sugrow', g: d.v }); }, fb(d) { fb = d.v; paint(1); }, adv(d) { go({ t: 'adv', v: +d.v }, 1); }, pol(d) { go({ t: 'pol', k: d.k, v: +d.v }); }, gen(d) { go({ t: 'gen', v: d.v }, 1); }, place(d) { setPlace(place === d.v ? null : d.v || null); if (place && phone()) tab = null; paint(1); }, build(d) { go({ t: 'build', d: sel, b: d.v }); }, unbuild(d) { go({ t: 'unbuild', i: +d.i }); }, rec(d) { go({ t: 'recruit', u: d.v }); }, unrec(d) { go({ t: 'unrecruit', i: +d.i }); }, res(d) { go({ t: 'res', k: d.v }); }, focus(d) { go({ t: 'focus', f: d.v }); },
@@ -730,8 +822,8 @@
   function frame(now) {
     const d = Math.min(.1, (now - lt) / 1000 || 0); lt = now;
     if (screen === 'game' && S && speed && !Net.online && $('modal').hidden) { acc += d * RATE[speed]; let n = 0; const t0 = performance.now(); while (acc >= 1 && n < 8) { Sim.tick(S); acc -= 1; n++; if (R.alive && S.ev.some(e => e.r === me) || S.of.some(o => o.b === me && o.t === 'fall') || mySplit() || (S.ask || []).some(a => a.r === me) || (S.win && !shownWin) || Sim.seat(S, me) !== me || (!S.r[me].alive && (!shownLost || canPick() && shownPick !== Sim.lowDay(S, me) || !R.low && Sim.heirs(S, me).some(r => !shownHeir.has(r)))) || dead && S.r[me].alive) { acc = 0; break; } if (performance.now() - t0 > 14) { acc = Math.min(acc, 1); break; } }
-      if (n) { if (S.dirty) { S.dirty = 0; View.rebuild(); } else if (S.day % 4 === 0) View.vis(); View.touch(1); const m = Math.floor(S.day / 30); if (m !== lastMonth) { if (lastMonth >= 0 && (R.alive || R.low)) save('auto'); lastMonth = m; } if (now - lq > 120) { top(); lq = now; } } }
-    if (screen === 'game' && now - lp > 480) { paint(); lp = now; } View.draw(now); requestAnimationFrame(frame);
+      if (n) { if (S.dirty) { S.dirty = 0; View.rebuild(); } else if (S.day % 4 === 0) View.vis(); View.touch(1); const m = Math.floor(S.day / 30); if (m !== lastMonth) { if (lastMonth >= 0 && (R.alive || R.low)) save('auto'); lastMonth = m; served(); } if (now - lq > 120) { top(); lq = now; } } }
+    if (screen === 'game' && now - lp > 480) { paint(); lp = now; } Howto.frame(now); View.draw(now); requestAnimationFrame(frame);
   }
   async function boot(d) {
     try { Object.assign(opt, JSON.parse(store.get('opt') || '{}')); } catch { }
@@ -739,12 +831,16 @@
     try { MAP = await (await fetch('map.json')).json(); } catch { $('pick').innerHTML = '<p>Карта не загрузилась. Обнови страницу.</p>'; return; }
     Sim.init(MAP); View.st.calm = calm(); document.documentElement.classList.toggle('calm', calm()); View.setIcons(IC); View.init(cv, MAP); layout(); if (d && d.cfg) Object.assign(cfg, d.cfg); preview(); View.fit();
     if (d && d.S) { try { S = d.S; Sim.recompute(S); enter(); tab = d.tab || null; paint(1); } catch { toStart(); } }
-    else Pages.home();
+    else Pages.home(); booting = false;
     if (document.fonts && document.fonts.ready) { const go = () => View.fonts(); document.fonts.ready.then(go); document.fonts.load('800 20px "Golos Text"', 'АҚ').then(go, go); } requestAnimationFrame(frame);
-    addEventListener('resize', () => { $('tip').hidden = true; layout(); if (screen !== 'game') View.fit(); paint(1); });
+    addEventListener('resize', () => { View.resize(); /* холст узнаёт новый размер раньше, чем камера под него встанет */ $('tip').hidden = true; layout(); if (screen !== 'game') { swapEnd(); Live.stop(); View.fit(); if (screen === 'start') aim(1); } paint(1); });
   }
-  Net.attach({ relayout, phone, morph, say, showNet, showMap, remote, toStart });
-  Pages.attach({ relayout, ic, phone, redraw: () => menu(), showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
+  const homeMap = () => { if (preY !== cfg.y) stageMap(cfg.y, cfg.diff); };
+  Net.attach({ relayout, phone, calm, morph, say, showNet, remote, toStart, turn, table, roomDraw, stageMap, yearNow: () => preY, homeMap, lots, infoRand, infoRegion, infoWay, posterHtml, posterVal, wayOptions, regionOptions, plural });
+  Howto.attach({ turn, table, phone, popT, ic, showNet, toStart, yearMap(y) { if (preY !== y) stageMap(y, cfg.diff); } });
+  Pages.attach({ turn, say, homeMap, relayout, ic, phone, redraw: () => menu(), showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
+  Passport.attach({ turn, say, table, ic, phone, calm, plural, showNet, mapYear(y) { if (preY !== y) stageMap(y, cfg.diff); } });
+  Live.attach({ phone, popT, quick, cfg: () => cfg });
   window.game = { get S() { return S; }, set speed(v) { speed = v; }, View };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S: screen === 'game' && !Net.online ? S : null, cfg, tab })); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 })();

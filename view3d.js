@@ -117,7 +117,8 @@ async function build() {
 
   const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; let shade = true; // тени пересчитываются, только когда что-то сдвинулось: иначе наезд камеры каждый кадр рисует страну дважды
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const aniso = renderer.capabilities.getMaxAnisotropy(), phone = matchMedia('(max-width:860px),(max-height:500px)').matches;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
   scene.background = new THREE.Color('#2b2119'); scene.fog = new THREE.Fog('#2b2119', 4000, 9000);
@@ -237,12 +238,15 @@ async function build() {
   const seamMat = new THREE.MeshBasicMaterial({ color: '#1f1a14', transparent: true, opacity: .28, depthWrite: false });
   const arcPts = arcs.map(a => simplify(a, .7));
   let cordMesh = null, warMesh = null, seamMesh = null, bordersVer = -1;
+  // шнур каждой границы считается один раз; когда область меняет хозяина, готовые куски только складываются заново
+  const cut = {}, piece = (i, kind) => cut[kind + i] = cut[kind + i] || (P => ({ p: new Float32Array(P.p), n: new Float32Array(P.n), u: new Float32Array(P.u) }))(kind === 's' ? ribbon(arcPts[i], 1.3, () => TOP + .08) : kind === 'w' ? tube(arcPts[i], 3.4, TOP + 1.2, 7) : tube(arcPts[i], 2.3, TOP + .6, 6));
+  const sew = list => { const g = new THREE.BufferGeometry(); for (const [k, name, size] of [['p', 'position', 3], ['n', 'normal', 3], ['u', 'uv', 2]]) { const a = new Float32Array(list.reduce((n, q) => n + q[k].length, 0)); let o = 0; for (const q of list) { a.set(q[k], o); o += q[k].length; } g.setAttribute(name, new THREE.BufferAttribute(a, size)); } return g; };
   function borders() {
-    const S = A.S; if (!S || !S.d) return; const c = { p: [], n: [], u: [] }, w = { p: [], n: [], u: [] }, s = { p: [], n: [], u: [] };
+    const S = A.S; if (!S || !S.d) return; const c = [], w = [], s = [];
     arcPts.forEach((pts, i) => { const Dd = arcD[i] || []; if (!Dd.length || !S.d[Dd[0]]) return; const a = S.d[Dd[0]].o, b = Dd[1] !== undefined && S.d[Dd[1]] ? S.d[Dd[1]].o : null;
-      if (b === a) ribbon(pts, 1.3, () => TOP + .08, s); else if (b && S.war && Sim.war(S, a, b)) tube(pts, 3.4, TOP + 1.2, 7, w); else tube(pts, 2.3, TOP + .6, 6, c); });
+      if (pts.length < 2) return; if (b === a) s.push(piece(i, 's')); else if (b && S.war && Sim.war(S, a, b)) w.push(piece(i, 'w')); else c.push(piece(i, 'c')); });
     for (const m of [cordMesh, warMesh, seamMesh]) if (m) { scene.remove(m); m.geometry.dispose(); }
-    cordMesh = new THREE.Mesh(geoOf(c), cordMat); warMesh = new THREE.Mesh(geoOf(w), warMat); seamMesh = new THREE.Mesh(geoOf(s), seamMat);
+    cordMesh = new THREE.Mesh(sew(c), cordMat); warMesh = new THREE.Mesh(sew(w), warMat); seamMesh = new THREE.Mesh(sew(s), seamMat); shade = true;
     cordMesh.castShadow = warMesh.castShadow = true; seamMesh.renderOrder = 1; scene.add(cordMesh, warMesh, seamMesh);
     // центры областей: знаковые здания
     const caps = Object.values(S.r).filter(r => r.alive && D[r.cap]).map(r => r.cap), o = new THREE.Object3D(); caps.forEach((d, i) => { const q = D[d], cc = cities.find(c => c.d === d), p = cc ? cc.p : q.c; o.position.set(p[0] + 4, TOP, p[1] - 3); o.scale.setScalar(1.25); o.updateMatrix(); capMesh.setMatrixAt(i, o.matrix); }); capMesh.count = caps.length; capMesh.instanceMatrix.needsUpdate = true;
@@ -261,7 +265,7 @@ async function build() {
       const PL = st.plan; if (PL) { if (!PL.pool.has(id)) dim = .66; else { const w = PL.give[id]; fill = w ? V.col(w) : '#f7f6f1'; dim = w ? 0 : .12; if (id === st.hover) light = 1.6; } }
       if (id === st.hover) light = Math.max(light, 1);
       tmp.set(fill); const r = tmp.r, g = tmp.g, b = tmp.b;
-      const was = prevCol[id]; if (A.flash[id] && !seenFlash[id + A.flash[id]] && was) { seenFlash[id + A.flash[id]] = 1; dataArr.set([was[0], was[1], was[2], tt + .05], (MAXID + q.i) * 4); plant(id, d.o); }
+      const was = prevCol[id]; if (A.flash[id] && !seenFlash[id + A.flash[id]] && was) { seenFlash[id + A.flash[id]] = 1; dataArr.set([was[0], was[1], was[2], tt + .05], (MAXID + q.i) * 4); if (S.u) plant(id, d.o); }
       dataArr.set([r, g, b, dim], o); prevCol[id] = [r, g, b];
       const hatch = st.mode === 'pol' && d.c !== d.o && !SP && !st.plan; tmp.set(V.col(d.c));
       dataArr.set([q.c[0], q.c[1], q.R, hatch ? 1 : 0], (2 * MAXID + q.i) * 4); dataArr.set([tmp.r, tmp.g, tmp.b, light], (3 * MAXID + q.i) * 4);
@@ -281,7 +285,7 @@ async function build() {
   const slotFor = (d, type) => { const s = slotOf[d] = slotOf[d] || {}; if (s[type] !== undefined) return s[type]; const used = new Set(Object.values(s)), n = slots[d].length; let k = 0; while (used.has(k) && k < n) k++; return s[type] = n ? k % n : -1; };
   let bKey = '', hiddenSlots = new Set();
   function buildings(force) {
-    const S = A.S; if (!S || !S.d) return; let key = [...hiddenSlots].join(); for (const id of ids) { const b = S.d[id] && S.d[id].b; if (b) for (const t of TYPES) if (b[t]) key += id + t + b[t]; } if (key === bKey && !force) return; bKey = key;
+    const S = A.S; if (!S || !S.d) return; let key = [...hiddenSlots].join(); for (const id of ids) { const b = S.d[id] && S.d[id].b; if (b) for (const t of TYPES) if (b[t]) key += id + t + b[t]; } if (key === bKey && !force) return; bKey = key; shade = true;
     const lists = {}, o = new THREE.Object3D();
     for (const id of ids) { const d = S.d[id]; if (!d || !d.b) continue; for (const t of TYPES) { const L = t === 'aes' ? Math.min(1, d.b[t] || 0) : Math.min(3, d.b[t] || 0); if (!L) continue; const k = slotFor(id, t); if (k < 0 || hiddenSlots.has(id + t)) continue; (lists[t + L] = lists[t + L] || []).push([id, t, k]); } }
     for (const t of TYPES) for (const L of [1, 2, 3]) { const list = lists[t + L]; if (!list && !variants[t + L]) continue; const m = bake(t, L); m.count = 0; if (!list) continue;
@@ -311,8 +315,8 @@ async function build() {
       if (n > a) { const key = id + '|' + t + '|' + n, s = sites.get(key); if (s && !A.st.calm) { K.setProgress(s.g, 1); sites.delete(key); const f = fx.find(f => f.g === s.g); if (f) f.hide = id + t; else scene.remove(s.g); } }
       else if (!A.st.calm) { const g = K.makeBuilding(t, Math.min(3, a)); place(g, id, k); scene.add(g); K.demolish(g); const f = fx.find(f => f.g === g); if (f) f.hide = id + t; } } }
     prevB = Object.fromEntries(ids.map(id => [id, S.d[id] ? { ...S.d[id].b } : {}]));
-    for (const [key, s] of sites) if (!want.has(key)) { scene.remove(s.g); sites.delete(key); }
-    for (const [key, w] of want) { let s = sites.get(key); if (!s) { const g = K.makeBuilding(w.b, w.L); place(g, w.d, w.k); scene.add(g); s = { g, shown: w.t, t: w.t }; K.setProgress(g, w.t, true); sites.set(key, s); } s.t = w.t; }
+    for (const [key, s] of sites) if (!want.has(key)) { scene.remove(s.g); sites.delete(key); shade = true; }
+    for (const [key, w] of want) { let s = sites.get(key); if (!s) { const g = K.makeBuilding(w.b, w.L); place(g, w.d, w.k); scene.add(g); s = { g, shown: w.t, t: w.t }; K.setProgress(g, w.t, true); sites.set(key, s); shade = true; } s.t = w.t; }
     for (const f of fx) if (f.hide) hide.add(f.hide);
     const hs = [...hide].sort().join(); if (hs !== [...hiddenSlots].sort().join()) { hiddenSlots = hide; buildings(true); }
   }
@@ -376,18 +380,21 @@ async function build() {
   }
 
   // ----- камера: та же cam {x, y, k}, что и в render.js; наклон растёт с приближением -----
-  let W = 1, H = 1, camKey = '', lift = 0, lastT = 0;
+  let W = 1, H = 1, camKey = '', lift = 0, lastT = 0, crowd = ''; const lit = { x: 0, y: 0, s: 0 };
   const tilt = k => { const t = Math.max(0, Math.min(1, (Math.log(k) - Math.log(.3)) / (Math.log(2.6) - Math.log(.3)))); return (16 + 30 * t * t * (3 - 2 * t)) * Math.PI / 180; };
   function sync() {
     const c = A.cam, key = c.x + ',' + c.y + ',' + c.k + ',' + W + ',' + H; if (key === camKey) return; camKey = key;
     const a = tilt(c.k), dist = (H / 2) / (c.k * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))); camera.aspect = W / H; camera.near = Math.max(1, dist * .2); camera.far = dist * 6 + 6000;
     camera.position.set(c.x, TOP + dist * Math.cos(a), c.y + dist * Math.sin(a)); camera.lookAt(c.x, TOP, c.y); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-    const span = Math.max(260, Math.min(3000, W / c.k * .75)); sun.target.position.set(c.x, TOP, c.y); sun.position.copy(sun.target.position).addScaledVector(SUN, 2600); const sc = sun.shadow.camera; sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.near = 100; sc.far = 5200; sc.updateProjectionMatrix(); sun.target.updateMatrixWorld();
+    // Свет накрывает экран с запасом: пока камера едет внутри этого запаса, тени остаются на месте.
+    const need = Math.max(260, Math.min(3000, W / c.k * .75)), off = Math.max(Math.abs(c.x - lit.x), Math.abs(c.y - lit.y));
+    if (need * .74 + off > lit.s || lit.s > need * 1.8) { lit.s = Math.min(3000, need * 1.2); lit.x = c.x; lit.y = c.y; sun.target.position.set(c.x, TOP, c.y); sun.position.copy(sun.target.position).addScaledVector(SUN, 2600); const sc = sun.shadow.camera; sc.left = sc.bottom = -lit.s; sc.right = sc.top = lit.s; sc.near = 100; sc.far = 5200; sc.updateProjectionMatrix(); sun.target.updateMatrixWorld(); shade = true; }
     scene.fog.near = dist * 1.6; scene.fog.far = dist * 4.5 + 2000;
     seamMesh && (seamMesh.visible = c.k > .45);
   }
   const v3 = new THREE.Vector3(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP), hitP = new THREE.Vector3(), ndc = new THREE.Vector2();
   const api = {
+    el: gl,
     toS(x, y, h = 0) { sync(); v3.set(x, TOP + h, y).project(camera); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
     toW(sx, sy) { sync(); ndc.set(sx / W * 2 - 1, -(sy / H) * 2 + 1); ray.setFromCamera(ndc, camera); if (ray.ray.intersectPlane(plane, hitP)) return [hitP.x, hitP.z]; return [A.cam.x, A.cam.y - 4000]; },
     fore() { return Math.cos(tilt(A.cam.k)); },
@@ -400,15 +407,16 @@ async function build() {
       for (const id in A.flash) if (now - A.flash[id] > 3000) delete A.flash[id];
       if (A.ver !== bordersVer) { bordersVer = A.ver; borders(); }
       colors(now); buildings(); construction(now, A.cam.k);
-      const night = A.isNight(); renderer.toneMappingExposure = night ? .42 : 1.08; scene.background.set(night ? '#14262b' : '#2b2119'); scene.fog.color.copy(scene.background);
+      renderer.toneMappingExposure = .42 + .66 * A.light(); scene.background.copy(NIGHT).lerp(DAY, A.dawn()); scene.fog.color.copy(scene.background); boardMat.color.copy(BOARD_DAY).lerp(BOARD_NIGHT, A.stage()); water.color.copy(SEA_DAY).lerp(SEA_NIGHT, A.stage()); boardMat.sheen = .5 - .42 * A.stage();
       const h = A.st.hover && D[A.st.hover] ? D[A.st.hover].i : -1; if (h !== U.uHover.value) { if (h >= 0) { U.uHover.value = h; lift = 0; } else lift = Math.max(0, lift); } const goal = h >= 0 ? 2.2 : 0; lift += (goal - lift) * (A.st.calm ? 1 : Math.min(1, dt / 90)); if (h < 0 && lift < .02) U.uHover.value = -1; U.uLift.value = lift;
       let busy = Math.abs(goal - lift) > .02; busy = armies(now) || busy; busy = animSites(now, dt) || busy; busy = animPuffs(now) || busy; busy = animFlags(now) || busy;
       for (const id in A.flash) if (now - A.flash[id] < 1400) busy = true;
-      needs = busy; lastT = now; renderer.render(scene, camera);
+      const who = groups.map(g => [g.x, g.y, g.off, g.o, g.to, g.us.length].join()).join('|'); if (who !== crowd) { crowd = who; shade = true; }
+      needs = busy; lastT = now; renderer.shadowMap.needsUpdate = shade || busy || lift > .02; shade = busy || lift > .02; renderer.render(scene, camera);
       if (stats) stats(now);
     }
   };
-  let needs = true, stats = null;
+  const BOARD_DAY = new THREE.Color('#d8d1bf'), BOARD_NIGHT = new THREE.Color('#3d7690'), SEA_DAY = new THREE.Color('#8fbcc6'), SEA_NIGHT = new THREE.Color('#3f7c93'), NIGHT = new THREE.Color('#14262b'), DAY = new THREE.Color('#2b2119'); let needs = true, stats = null;
   if (/[?&]fps\b/.test(location.search)) { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font:600 12px Golos Text,sans-serif;background:#17343b;color:#f3f5ef;padding:4px 8px;border-radius:6px'; document.body.appendChild(el); let n = 0, t0 = performance.now(); stats = now => { n++; if (now - t0 > 1000) { el.textContent = `${Math.round(n * 1000 / (now - t0))} к/с · ${renderer.info.render.calls} вызовов`; n = 0; t0 = now; } }; }
   function show(on) { gl.style.display = vign.style.display = on ? 'block' : 'none'; cv2.style.position = on ? 'relative' : ''; cv2.style.zIndex = on ? '1' : ''; }
   return { api, show };
