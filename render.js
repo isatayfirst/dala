@@ -54,31 +54,37 @@ const View = (() => {
     return false;
   }
   function clampCam() { cam.x = Math.max(-50, Math.min(3050, cam.x)); cam.y = Math.max(0, Math.min(1800, cam.y)); }
-  function focusOn(list, kmax, ms) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const d of list) { const b = P.d[d].b; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); } const w = Math.max(200, W - pad.l - pad.r), h = Math.max(200, H - pad.t - pad.b); const k = Math.min(kmax || 1.6, Math.min(w / (x1 - x0 + 160), h / (y1 - y0 + 160))); fly((x0 + x1) / 2 - (pad.l - pad.r) / 2 / k, (y0 + y1) / 2 - (pad.t - pad.b) / 2 / k, k, ms); }
+  function frame(list, kmax) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const d of list) { const b = P.d[d].b; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); } const w = Math.max(200, W - pad.l - pad.r), h = Math.max(200, H - pad.t - pad.b); const k = Math.min(kmax || 1.6, Math.min(w / (x1 - x0 + 160), h / (y1 - y0 + 160))); return { x: (x0 + x1) / 2 - (pad.l - pad.r) / 2 / k, y: (y0 + y1) / 2 - (pad.t - pad.b) / 2 / k, k }; } // вид, в котором районы list помещаются на свободном месте
+  function focusOn(list, kmax, ms) { const f = frame(list, kmax); fly(f.x, f.y, f.k, ms); }
   let fl = null; function fly(x, y, k, ms = 560) { halt(); if (st.calm) { cam.x = x; cam.y = y; cam.k = k; dirty = true; return; } fl = { a: { ...cam }, b: { x, y, k }, t: performance.now(), ms }; dirty = true; }
   const EASE = { out: t => 1 - Math.pow(1 - t, 3), whip: t => 1 - Math.pow(1 - t, 4), soft: t => t * t * (3 - 2 * t) };
   function glide(to, ms, ease) { fly(to.x, to.y, to.k, ms); if (fl) fl.ease = EASE[ease]; }
   // ---------- живая карта главного меню (live.js): одна область освещена, остальная страна темнеет ----------
-  const lamp = new Map(); let lampK = 0, dawn = 0; // область -> { rings, k }; k от 0 до 1 — насколько она освещена
+  const lamp = new Map(); let lampK = 0, dawn = 0, hushK = 0, deep = .8, stage = 0; // область -> { rings, k }; k от 0 до 1 — насколько она освещена
   function outline(o) { // внешний контур области: сшиваем дуги, у которых по другую сторону чужая земля
-    const L = [], key = q => q[0] + ',' + q[1], out = []; P.arcs.forEach((_, i) => { const D = P.arcD[i] || [], n = D.filter(d => S.d[d].o === o).length; if (n === 1) L.push(P.pts[i]); });
+    const L = [], key = q => q[0] + ',' + q[1], out = []; P.arcs.forEach((_, i) => { const D = P.arcD[i] || [], n = D.filter(d => o[0] === '#' ? d === o.slice(1) : S.d[d].o === o).length; if (n === 1) L.push(P.pts[i]); });
     const at = {}; L.forEach((a, i) => { for (const q of [a[0], a[a.length - 1]]) (at[key(q)] = at[key(q)] || []).push(i); }); const used = new Set();
     L.forEach((a, i) => { if (used.has(i)) return; used.add(i); const r = a.slice(); for (;;) { const e = key(r[r.length - 1]), n = (at[e] || []).find(j => !used.has(j)); if (n === undefined) break; used.add(n); const b = L[n]; r.push(...(key(b[0]) === e ? b : b.slice().reverse()).slice(1)); } out.push(r); });
     return out;
   }
-  function spot(o) { st.spot = o; if (o && !lamp.has(o)) lamp.set(o, { rings: outline(o), k: 0 }); dirty = true; }
+  function spot(o) { // область или, с решёткой впереди, один район: '#130'
+    st.spot = o; if (o && !lamp.has(o)) lamp.set(o, { rings: outline(o), k: 0 }); dirty = true; }
   function setDawn(on) { st.dawn = on; dirty = true; }
   function lampStep(dt) { // true, пока свет меняется
-    let go = false; for (const [o, l] of lamp) { const up = o === st.spot, k = Math.max(0, Math.min(1, l.k + (up ? dt / 380 : -dt / 520))); if (k !== l.k) { l.k = k; go = true; } else if (!up) lamp.delete(o); }
+    let go = false; for (const [o, l] of lamp) { const up = o === st.spot, k = Math.max(0, Math.min(1, l.k + (up ? dt / (st.brisk ? 70 : 380) : -dt / (st.brisk ? 260 : 520)))); if (k !== l.k) { l.k = k; go = true; } else if (!up) lamp.delete(o); }
     const goal = st.dawn || !isNight() ? 1 : 0; if (dawn !== goal) { dawn = st.calm ? goal : goal ? Math.min(1, dawn + dt / 700) : Math.max(0, dawn - dt / 700); go = true; } // рассвет и сумерки: меню ночное, партия дневная
-    lampK = 0; for (const l of lamp.values()) lampK = Math.max(lampK, l.k); return go;
+    // жребий: страна темна и между вспышками (hush); deep — насколько темнеет всё вокруг освещённого; stage — тёмный стол под страной
+    const to = (v, g, ms) => { if (v === g) return v; go = true; return st.calm ? g : v < g ? Math.min(g, v + dt / ms) : Math.max(g, v - dt / ms); };
+    hushK = to(hushK, st.hush ? 1 : 0, 420); deep = to(deep, st.deep || .8, 900); stage = to(stage, st.stage ? 1 : 0, 700); if (st.win && performance.now() - st.win < 1000) go = true;
+    lampK = hushK; for (const l of lamp.values()) lampK = Math.max(lampK, l.k); return go;
   }
-  const shade = o => lampK ? 1 - .9 * (lampK - (lamp.has(o) ? lamp.get(o).k : 0)) : 1; // яркость подписей области o
+  const shade = o => lampK ? 1 - 1.1 * deep * Math.max(0, lampK - (lamp.has(o) ? lamp.get(o).k : 0)) : 1; // яркость подписей области o
   function lampDraw() {
-    if (!lampK) return; const e = k => k * k * (3 - 2 * k), A = .8 * e(lampK), all = new Path2D(); all.rect(0, 0, W, H); const ps = [];
+    if (!lampK) return; const e = k => k * k * (3 - 2 * k), A = deep * e(lampK), all = new Path2D(); all.rect(0, 0, W, H); const ps = [];
     for (const l of lamp.values()) { const p = new Path2D(); for (const r of l.rings) { r.forEach((q, i) => { const [x, y] = toS(q[0], q[1]); i ? p.lineTo(x, y) : p.moveTo(x, y); }); p.closePath(); } all.addPath(p); ps.push([p, l.k]); }
     cx.fillStyle = `rgba(6,16,20,${A})`; cx.fill(all, 'evenodd');
-    for (const [p, k] of ps) { const a = A - .8 * e(k); if (a > .004) { cx.fillStyle = `rgba(6,16,20,${a})`; cx.fill(p, 'evenodd'); } cx.strokeStyle = `rgba(230,177,74,${.9 * e(k)})`; cx.lineWidth = 2.5; cx.stroke(p); }
+    for (const [p, k] of ps) { const a = A - deep * e(k); if (a > .004) { cx.fillStyle = `rgba(6,16,20,${a})`; cx.fill(p, 'evenodd'); } cx.strokeStyle = `rgba(230,177,74,${.9 * e(k)})`; cx.lineWidth = 2.5; cx.stroke(p);
+      const w = st.win ? (performance.now() - st.win) / 1000 : 1; if (w < 1 && k > .3) { cx.strokeStyle = `rgba(255,217,138,${.7 * (1 - w) * (1 - w)})`; cx.lineWidth = 4 + w * 46; cx.lineJoin = 'round'; cx.stroke(p); } } // выпавшая область вспыхивает
   }
   // куда встать камере, чтобы область заняла свободное место экрана
   function closeUp(o) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const d in S.d) if (S.d[d].o === o) { const b = P.d[d].b; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); } const w = W - pad.l - pad.r, h = H - pad.t - pad.b, k = Math.min(1.5, w / (x1 - x0) * .92, h / (y1 - y0) * .92); return { x: (x0 + x1) / 2 - (pad.l - pad.r) / 2 / k, y: (y0 + y1) / 2 - (pad.t - pad.b) / 2 / k, k }; }
@@ -191,7 +197,7 @@ const View = (() => {
   }
   // Сама карта (суша, краски, фактура, границы) рисуется в отдельный холст с запасом по краям и дальше просто
   // сдвигается и масштабируется. Заново она рисуется, только когда поменялась или камера остановилась на новом масштабе.
-  const isNight = () => !!document.querySelector('#net.home:not([hidden]):not(.leave)'); // в главном меню вокруг страны темно, чтобы не было белого поля
+  const isNight = () => !!st.stage || !!document.querySelector('#net.home:not([hidden]):not(.leave)'); // в главном меню вокруг страны темно, чтобы не было белого поля
   const layer = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d', { alpha: false }), ok: false }; };
   let L = null, L0 = null, urgent = '', fills = '', lastFill = 0, fadeT = -1e9, FADE = 240, nightWas = true;
   const sigNow = () => { const SP = st.split; return [ver, st.mode, st.pick, isNight(), SP ? [...SP.pool].join() + '/' + [...SP.mine].join() + '/' + SP.other : '', st.plan ? [...st.plan.pool].join() + '/' + Object.entries(st.plan.give).join() : '', st.place ? Object.keys(st.place).join() : ''].join('|'); };
@@ -280,7 +286,7 @@ const View = (() => {
     scr(); lampDraw(); const still = G ? !moving : cam.k === L.k, halo = (t, x, y, f, c, w) => { if (still) return stamp(t, x, y, f, c, w); cx.font = f; cx.lineWidth = w || 3; cx.strokeStyle = 'rgba(20,28,30,.72)'; cx.strokeText(t, x, y); cx.fillStyle = c || IVORY; cx.fillText(t, x, y); };
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     const lf = k < .9 ? 1 : Math.max(0, 1 - (k - .9) * 6);
-    if (lf > 0) { if (dip()) names(now, lf, still); for (const L of own.lab) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9) * shade(L.o); if (k < .2 && L.o !== st.pick && L.o !== me) continue; const s = labS(L), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); if (dip() && L.o !== me && S.r[L.o]) { const v = Math.round(Sim.rel(S, me, L.o)); halo((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), x, y + (L.t.length + 1) / 2 * s * 1.12, `700 ${Math.max(10, s * .9)}px "Golos Text", sans-serif`, v > 0 ? '#b9efc4' : v < 0 ? '#ffb3a8' : IVORY, 3); } } cx.globalAlpha = 1; }
+    if (lf > 0) { if (dip()) names(now, lf, still); for (const L of own.lab) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9) * shade(L.o); if (k < .17 && L.o !== st.pick && L.o !== me) continue; const s = labS(L), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); if (dip() && L.o !== me && S.r[L.o]) { const v = Math.round(Sim.rel(S, me, L.o)); halo((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), x, y + (L.t.length + 1) / 2 * s * 1.12, `700 ${Math.max(10, s * .9)}px "Golos Text", sans-serif`, v > 0 ? '#b9efc4' : v < 0 ? '#ffb3a8' : IVORY, 3); } } cx.globalAlpha = 1; }
     if (k > 1.02) { for (const id in P.d) { const q = P.d[id]; cx.globalAlpha = Math.min(1, (k - 1.02) * 6) * shade(S.d[id].o); if (!on(q.b) || (q.b[2] - q.b[0]) * k < 80) continue; const [x, y] = toS(...q.c); halo(id === 'astana' ? kzCity(Sim.D0.astana.n) : KZ.districts[id], x, y + 15, `500 ${k > 2 ? 13 : 11.5}px "Golos Text", sans-serif`, '#fff', 3); } cx.globalAlpha = 1; }
     cx.textAlign = 'left'; const caps = new Set(S.r ? Object.values(S.r).filter(r => r.alive).map(r => r.cap) : []); for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; cx.globalAlpha = c.d && S.d[c.d] ? shade(S.d[c.d].o) : 1; const cap = c.t < 3 && caps.has(c.d), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; if (!G) { cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
     cx.globalAlpha = 1; if (k > 1.7 && S.d && !G) builds(on);
@@ -362,7 +368,7 @@ const View = (() => {
   const stackAt = (x, y) => { for (let i = stacks.length - 1; i >= 0; i--) { const s = stacks[i]; if (Math.abs(x - s.x) < s.w / 2 + 5 && Math.abs(y - s.y) < s.h / 2 + 5) return s.g; } return null; };
   const inBox = (a, b, c, d) => stacks.filter(s => s.g.o === me && s.x > Math.min(a, c) && s.x < Math.max(a, c) && s.y > Math.min(b, d) && s.y < Math.max(b, d)).flatMap(s => s.g.us.map(u => u.id));
   // связь с 3D-слоем: он читает мир и состояние карты отсюда, а камеру cam двигает этот файл
-  const g3 = { get S() { return S; }, get me() { return me; }, get ver() { return ver; }, get size() { return [W, H, dpr]; }, cam, st, flash, fillOf: id => fillOf(id), sees: u => sees(u), seen: o => !!own.vis[o], isNight, light: () => Math.max(dawn, lampK * .62), dawn: () => dawn, dip: () => !!dip() };
+  const g3 = { get S() { return S; }, get me() { return me; }, get ver() { return ver; }, get size() { return [W, H, dpr]; }, cam, st, flash, fillOf: id => fillOf(id), sees: u => sees(u), seen: o => !!own.vis[o], isNight, light: () => Math.max(dawn, lampK * .62), dawn: () => dawn, stage: () => stage, dip: () => !!dip() };
   function use3D(g) { G = g; if (G) G.resize(W, H, dpr); dirty = true; }
-  return { spot, closeUp, whole, glide, dawn: setDawn, travel(from, ms) { Object.assign(cam, from); glide(whole(), ms, 'soft'); }, cityOf: d => (P.city.find(c => c.d === d) || { p: P.d[d].c }).p, use3D, g3, blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); glyphs.clear(); fits.clear(); own.at = null; dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
+  return { frame, spot, closeUp, whole, glide, dawn: setDawn, travel(from, ms) { Object.assign(cam, from); glide(whole(), ms, 'soft'); }, cityOf: d => (P.city.find(c => c.d === d) || { p: P.d[d].c }).p, use3D, g3, blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); glyphs.clear(); fits.clear(); own.at = null; dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
 })();

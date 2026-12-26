@@ -16,17 +16,17 @@
 
 <section id="start">
   <header class="ph"><button class="back" data-a="home" data-back>← <span>Главное меню</span> <kbd>Esc</kbd></button><h2 class="nt">Одиночная игра</h2></header>
-  <div class="sides">
-    <div class="side left">
-      <h3>Год начала</h3>
-      <div id="years" class="years"></div>
-      <h3>Соперники</h3>
-      <div id="diffs" class="years"></div>
+  <div class="solo">
+    <div class="left">
+      <div id="who"><p>Загружаю карту…</p></div>
+      <div class="riv"><h3>Соперники <kbd>1–4</kbd></h3><div id="diffs" class="seg"></div><p id="diffd"></p></div>
     </div>
-    <div class="side right"><div id="pick"><p>Загружаю карту…</p></div></div>
+    <div class="right" id="pick"></div>
+    <nav class="line" aria-label="Год начала"><div id="years"></div><p id="yeard"></p></nav>
   </div>
-  <footer class="keys"><span><kbd>←</kbd><kbd>→</kbd> год</span><span><kbd>1</kbd>–<kbd>4</kbd> соперники</span><span><kbd>Enter</kbd> играть</span><span><kbd>Esc</kbd> меню</span></footer>
 </section>
+
+<section id="draw" aria-live="polite" hidden></section>
 
 <section id="net" hidden></section>
 
@@ -64,6 +64,7 @@
 <script src="pages.js"></script>
 <script src="icons.js"></script>
 <script src="live.js"></script>
+<script src="solo.js"></script>
 <script src="ui.js"></script>
 <script type="module" src="view3d.js"></script>
 </body>

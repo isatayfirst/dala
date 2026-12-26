@@ -261,7 +261,7 @@ async function build() {
       const PL = st.plan; if (PL) { if (!PL.pool.has(id)) dim = .66; else { const w = PL.give[id]; fill = w ? V.col(w) : '#f7f6f1'; dim = w ? 0 : .12; if (id === st.hover) light = 1.6; } }
       if (id === st.hover) light = Math.max(light, 1);
       tmp.set(fill); const r = tmp.r, g = tmp.g, b = tmp.b;
-      const was = prevCol[id]; if (A.flash[id] && !seenFlash[id + A.flash[id]] && was) { seenFlash[id + A.flash[id]] = 1; dataArr.set([was[0], was[1], was[2], tt + .05], (MAXID + q.i) * 4); plant(id, d.o); }
+      const was = prevCol[id]; if (A.flash[id] && !seenFlash[id + A.flash[id]] && was) { seenFlash[id + A.flash[id]] = 1; dataArr.set([was[0], was[1], was[2], tt + .05], (MAXID + q.i) * 4); if (S.u) plant(id, d.o); }
       dataArr.set([r, g, b, dim], o); prevCol[id] = [r, g, b];
       const hatch = st.mode === 'pol' && d.c !== d.o && !SP && !st.plan; tmp.set(V.col(d.c));
       dataArr.set([q.c[0], q.c[1], q.R, hatch ? 1 : 0], (2 * MAXID + q.i) * 4); dataArr.set([tmp.r, tmp.g, tmp.b, light], (3 * MAXID + q.i) * 4);
@@ -400,7 +400,7 @@ async function build() {
       for (const id in A.flash) if (now - A.flash[id] > 3000) delete A.flash[id];
       if (A.ver !== bordersVer) { bordersVer = A.ver; borders(); }
       colors(now); buildings(); construction(now, A.cam.k);
-      renderer.toneMappingExposure = .42 + .66 * A.light(); scene.background.copy(NIGHT).lerp(DAY, A.dawn()); scene.fog.color.copy(scene.background);
+      renderer.toneMappingExposure = .42 + .66 * A.light(); scene.background.copy(NIGHT).lerp(DAY, A.dawn()); scene.fog.color.copy(scene.background); boardMat.color.copy(BOARD_DAY).lerp(BOARD_NIGHT, A.stage()); water.color.copy(SEA_DAY).lerp(SEA_NIGHT, A.stage()); boardMat.sheen = .5 - .42 * A.stage();
       const h = A.st.hover && D[A.st.hover] ? D[A.st.hover].i : -1; if (h !== U.uHover.value) { if (h >= 0) { U.uHover.value = h; lift = 0; } else lift = Math.max(0, lift); } const goal = h >= 0 ? 2.2 : 0; lift += (goal - lift) * (A.st.calm ? 1 : Math.min(1, dt / 90)); if (h < 0 && lift < .02) U.uHover.value = -1; U.uLift.value = lift;
       let busy = Math.abs(goal - lift) > .02; busy = armies(now) || busy; busy = animSites(now, dt) || busy; busy = animPuffs(now) || busy; busy = animFlags(now) || busy;
       for (const id in A.flash) if (now - A.flash[id] < 1400) busy = true;
@@ -408,7 +408,7 @@ async function build() {
       if (stats) stats(now);
     }
   };
-  const NIGHT = new THREE.Color('#14262b'), DAY = new THREE.Color('#2b2119'); let needs = true, stats = null;
+  const BOARD_DAY = new THREE.Color('#d8d1bf'), BOARD_NIGHT = new THREE.Color('#3d7690'), SEA_DAY = new THREE.Color('#8fbcc6'), SEA_NIGHT = new THREE.Color('#3f7c93'), NIGHT = new THREE.Color('#14262b'), DAY = new THREE.Color('#2b2119'); let needs = true, stats = null;
   if (/[?&]fps\b/.test(location.search)) { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font:600 12px Golos Text,sans-serif;background:#17343b;color:#f3f5ef;padding:4px 8px;border-radius:6px'; document.body.appendChild(el); let n = 0, t0 = performance.now(); stats = now => { n++; if (now - t0 > 1000) { el.textContent = `${Math.round(n * 1000 / (now - t0))} к/с · ${renderer.info.render.calls} вызовов`; n = 0; t0 = now; } }; }
   function show(on) { gl.style.display = vign.style.display = on ? 'block' : 'none'; cv2.style.position = on ? 'relative' : ''; cv2.style.zIndex = on ? '1' : ''; }
   return { api, show };

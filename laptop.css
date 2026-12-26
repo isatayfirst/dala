@@ -18,11 +18,9 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 2.4rem;flex:1;align-content:space-evenly}.grid3 .kv{border:0;align-items:center}
 .rl .ls{flex:1;overflow-y:auto}#rooms:not(:has(.none)){align-content:start}.room>button{grid-template-columns:minmax(0,1fr) 6rem 6rem 7rem 4rem;min-height:4rem}.off{place-self:center;width:44rem}.off p{font-size:1.1rem}
 /* новая игра и комната: колонки по краям, карта посередине */
-#start,#net.lobby{display:grid;grid-template-rows:4.4rem minmax(0,1fr) 2.6rem;pointer-events:none}#start>*,#net.lobby>*{pointer-events:auto}
+#net.lobby{display:grid;grid-template-rows:4.4rem minmax(0,1fr) 2.6rem;pointer-events:none}#net.lobby>*{pointer-events:auto}
 .sides{display:flex;justify-content:space-between;min-height:0;pointer-events:none!important}
 .side.left{width:30rem!important}.side{width:27rem;padding:1rem 1.2rem;pointer-events:auto;display:flex;flex-direction:column;min-height:0}.side h3{margin-bottom:.5rem}.side .years+h3,.side .seg+h3{margin-top:.9rem}
-#years{flex:1.35;grid-template-rows:repeat(4,minmax(0,1fr))}#diffs{flex:1;grid-template-rows:repeat(4,minmax(0,1fr))}.side .ch{padding:.15rem .8rem;min-height:0;overflow:hidden}.side .years{min-height:0}.side .ch small{font-size:.8rem;line-height:1.22}
-#pick{flex:1;display:flex;flex-direction:column;gap:.8rem}#pick .band{margin:-1rem -1.2rem 0;padding:.9rem 1.2rem 1rem}#pick label{display:grid;gap:.35rem}#pick .td{min-height:4.2em}.bars{gap:.6rem 1.2rem}div.go{margin-top:auto}
 .right>.note{margin:.4rem 0 1.3rem}.l3{min-height:4.1em}.pl-row{grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr) auto;gap:.6rem;height:2.05rem;font-size:.95rem}.pl-row .rg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* верхняя полоса */
 #top{height:var(--toph);display:flex;align-items:stretch}#me{width:12.5rem;flex:none;padding:0 1rem;overflow-wrap:anywhere;hyphens:auto}
@@ -119,7 +117,15 @@ body:has(#modes .leg) #feed{bottom:6.4rem}body:has(#army:not([hidden])) #feed{bo
 .lbl .it,.lbl .slot{min-height:3.3rem;padding:.3rem .7rem;font-size:.88rem;flex:none}.lbl .bl{margin-top:.5rem;flex:1;min-height:0;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(2.2rem,3.2rem)}#panel .lbl .bl button{font-size:.8rem;gap:.35rem;padding:.2rem .45rem}.lfr .of1{flex:1}.lfr .rl1{padding:.45rem .6rem}
 /* режим «из района» */
 #panel .nbs.many .cards{grid-auto-rows:2.9rem;gap:.3rem}#panel[data-tab=way]{--w:52rem;--h:47rem}#panel[data-tab=way] .bd{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1.15fr) minmax(0,1fr)}#panel .wnb{grid-row:2/4}#panel .wnb>h3 span,#panel .wcp>h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wcp .rls{margin-top:auto}
-#pick{gap:.6rem}#pick .wseg button{min-height:2rem}#pick .band{padding:.6rem 1.2rem .7rem}#pick .td{min-height:0;font-size:.95rem}#pick .kv{padding-top:.2rem;padding-bottom:.2rem}
 .wnb{gap:.28rem!important}.wr{gap:.12rem .7rem!important;padding:.25rem .65rem .32rem!important}.wr .acts .b{min-height:1.6rem!important;padding-top:0;padding-bottom:0}
 /* титр области на главной */
 #live .card{left:4rem;top:3.6rem;width:38rem}#live h2{font-size:4.2rem}#live h2 small{font-size:1.6rem;margin:.35rem 0}#live .card>p{font-size:1.15rem}#live dl{font-size:1.1rem;margin:1.1rem 0 1.3rem;width:26rem}#live .b{font:600 1.1rem var(--u);min-height:3.4rem;padding:.6rem 1.5rem}#live .card>.yr0{font-size:.9rem;margin-top:.55rem}
+.side .years{min-height:0}div.go{margin-top:auto}
+/* одиночная игра */
+#start::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--pan) 0,rgba(23,52,59,.9) 18rem,rgba(23,52,59,0) 33rem,rgba(23,52,59,0) calc(100% - 32rem),rgba(23,52,59,.75) calc(100% - 14rem),var(--pan) 100%),linear-gradient(0deg,var(--pan) 0,rgba(23,52,59,.85) 9rem,rgba(23,52,59,0) 17rem)}
+#start .solo{display:contents}#start .ph{position:absolute;left:1.8rem;top:1.4rem;width:23rem;height:auto;padding:0;background:none;display:block}#start .ph::after{display:none}#start .ph .back{padding:.5rem .7rem;margin-left:-.7rem}#start .nt{font-size:2rem;line-height:1.1;margin-top:1rem}
+#start .left{position:absolute;left:1.8rem;top:10rem;width:23rem;padding:1.1rem;display:grid;gap:1.6rem}#who{display:grid;gap:1rem}#who .seg button{min-height:2.5rem}.riv{display:grid;gap:.6rem}.riv .seg button{min-height:3rem;padding:.2rem;font-size:.86rem}.riv p{font-size:.95rem;min-height:2.7em}
+#start .rnd{grid-template-columns:1fr}
+#pick{position:absolute;right:1.8rem;top:1.8rem;bottom:1.8rem;width:23rem;padding:1.3rem 1.4rem 1.4rem;display:flex;flex-direction:column}#pick .horn{margin-bottom:.8rem;flex:none}#pick .sub{margin-top:.45rem;font-size:1.05rem}
+#pick .hex{flex:1 1 0;max-height:19rem;margin:.7rem 0 .5rem}#pick .abt{flex:none}#pick .td{font-size:.98rem;margin-bottom:.5rem}#pick .kv{padding:.2rem 0;font-size:.95rem}#pick .go{padding-top:.8rem;margin-top:auto}
+.line{position:absolute;left:27.5rem;right:27.5rem;bottom:1.8rem}#years{height:6rem;margin:0 3.6rem}#years::before,#years::after{top:3.55rem}#years button{top:0;grid-template-rows:2.6rem .9rem auto;row-gap:.5rem}#years strong{height:2.6rem}#yeard{font-size:.98rem;margin-top:.6rem;min-height:2.7em}

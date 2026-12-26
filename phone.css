@@ -15,7 +15,6 @@ html{font-size:16px}
 /* новая игра и комната: карта сверху, выбор под ней */
 #start,#net.lobby{display:grid;grid-template-rows:3.5rem 30vh minmax(0,1fr);pointer-events:none}#start>*,#net.lobby>*{pointer-events:auto}
 .sides{grid-row:3;overflow-y:auto;background:var(--deep)}.side{padding:1rem}.side h3{margin-bottom:.6rem}.side *+h3{margin-top:1.2rem}.side .note{margin-top:.5rem}.side.right{padding-bottom:0}
-#pick{display:grid;gap:.8rem}#pick .band{margin:0 -1rem;padding:.8rem 1rem}#pick .horn{display:none}#pick label{display:grid;gap:.35rem}.bars{gap:.6rem 1rem}.bars div{grid-template-columns:5.6rem 1fr}
 .sides{padding-bottom:5.4rem}div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + var(--safe));background:var(--deep)}
 .pl-row{grid-template-columns:auto 1fr auto;gap:0 .7rem;padding:.5rem 0}.pl-row.free{display:none}.pl-row .rg{grid-column:2;font-size:.875rem}.pl-row .st{grid-column:3;grid-row:1/3}
 /* верхняя полоса: время, ниже все показатели в два ряда */
@@ -65,4 +64,10 @@ html{font-size:16px}
   #modal.docked{place-items:stretch end;top:var(--toph)}#modal.docked .mo{width:50vw;height:100%;border-radius:0}
 }
 #panel .lbl .bl{grid-template-columns:1fr;margin-top:.5rem}.lst{display:grid;gap:.9rem}.lho .note{margin-top:.4rem}
-.wnb,.wcp{display:grid}.wr .acts .b,.woo1 .acts .b{min-height:2.6rem}.wcp .rls{margin-top:.6rem}#pick .facts+.chips{margin:0}
+.wnb,.wcp{display:grid}.wr .acts .b,.woo1 .acts .b{min-height:2.6rem}.wcp .rls{margin-top:.6rem}
+/* одиночная игра: карта сверху, ниже выбор, плакат и годы одной колонкой */
+#start .solo{grid-row:3;overflow-y:auto;background:var(--deep);padding:1rem 1rem 6rem;display:flex;flex-direction:column;gap:1.2rem;pointer-events:auto}#start .solo>*{flex:none}#start .left{padding:0;background:none;display:grid;gap:1.2rem}#who,.riv{display:grid;gap:.7rem}.riv .seg button{font-size:.8rem;padding:.2rem}#start h3 kbd{display:none}
+#pick{padding:1rem}#pick .horn{display:none}#pick .hex{max-width:19rem;margin:.8rem auto .4rem}#pick .td{margin-bottom:.5rem}#pick .go{z-index:2}
+.line{order:-1}#years{height:5.4rem;margin:0 2.4rem}#years::before,#years::after{top:3rem}#years button{top:0;grid-template-rows:2.1rem .9rem auto;row-gap:.45rem}#years strong{font-size:.95rem;height:2.1rem}#years .on strong{font-size:1.7rem}#years b{font-size:.75rem}#years button:not(.on) b{display:none}#yeard{font-size:.9rem}
+#draw b{font-size:1.4rem}#draw.won b{font-size:1.8rem}
+@media(max-height:500px) and (orientation:landscape){#start .solo{grid-row:2;margin-left:44vw}}

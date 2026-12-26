@@ -189,9 +189,6 @@ body.split :is(#tabs,#panel,#card,#guide,#modes,#feed,#army){display:none!import
 .setc{display:flex;flex-direction:column;gap:.6rem;background:var(--pan);border-radius:.75rem}.setc>.i{color:var(--gold)}.setc>b{font:600 1.2rem/1.2 var(--u)}.setc>p{color:var(--mut)}.setc .seg{margin-top:auto}
 .room>button{text-align:left;font-weight:400;line-height:1.3;display:grid;align-items:center;width:100%;background:var(--card);border-radius:.6rem;padding:.6rem 1rem;gap:.2rem 1rem}.room>button:hover{background:var(--card2)}.room b{font-weight:600}.room small{display:block;color:var(--mut)}.room em{color:var(--gold);font-weight:600}.room form{margin-top:.5rem;grid-template-columns:1fr auto}
 .side{background:var(--deep)}.side h3{display:flex;justify-content:space-between;align-items:baseline}
-#pick .band{background:linear-gradient(rgba(10,25,30,.25),rgba(10,25,30,.25)) var(--me);color:#fff}#pick .band h3{font-size:1.3rem}
-.bars{display:grid;grid-template-columns:1fr 1fr}.bars div{display:grid;grid-template-columns:6rem 1fr;align-items:center;font-size:.9rem}.bars i{height:.55rem;border-radius:.3rem;background:linear-gradient(90deg,var(--gold) var(--v),rgba(255,255,255,.12) var(--v))}
-.years{display:grid;gap:.4rem}.yr{display:grid;grid-template-columns:auto 1fr;gap:.05rem .9rem;align-content:center}.yr strong{grid-row:1/3;font:600 1.25rem/1 var(--u);align-self:center}
 .pl-row{display:grid;align-items:center;border-top:1px solid var(--line)}.pl-row.free{color:#7f9a9f}.pl-row.free .sw{box-shadow:inset 0 0 0 2px #456a72}.pl-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 div.go .b{width:100%;min-height:3.3rem;font:600 1.15rem var(--u)}
 /* здания в карточке района: построенное светлее, у остального цена */
@@ -208,7 +205,7 @@ div.go .b{width:100%;min-height:3.3rem;font:600 1.15rem var(--u)}
 #net :is(.hero,.menu,.body){animation:page .3s ease-out}
 .b,.ch,.cd,.tile,.it,.nb,.co,.ln,.op button,.bl button,.tg button,.seg button,#tabs button,#time button,#modes button{transition:background-color .15s,color .15s,box-shadow .15s,scale .12s}
 :is(.b,.ch,.cd,.tile,button.it,.nb,.ln,.op button,.bl button,.tg button,#tabs button,#time button):active:not(:disabled){scale:.97}
-.meter i,i.own u,.rb u{transition:width .5s ease-out,left .5s ease-out}.sb u,.bars i{transition:--v .4s ease-out}#date{transition:none}
+.meter i,i.own u,.rb u{transition:width .5s ease-out,left .5s ease-out}.sb u{transition:--v .4s ease-out}#date{transition:none}
 html.calm :is(*,*::before,*::after){animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
@@ -290,7 +287,32 @@ html.calm :is(*,*::before,*::after){animation:none!important;transition:none!imp
 #net.leave .tile{animation:fly-down .46s cubic-bezier(.6,0,.9,.4) calc(var(--n)*.035s) forwards}
 #net.come .hero h1{animation:from-up .5s cubic-bezier(.1,.6,.4,1) .1s backwards}#net.come .hero>:not(h1){animation:from-left .5s cubic-bezier(.1,.6,.4,1) .16s backwards}#net.come .tile{animation:from-down .5s cubic-bezier(.1,.6,.4,1) calc(.12s + var(--n)*.03s) backwards}
 .tile:nth-child(1){--n:0}.tile:nth-child(2){--n:1}.tile:nth-child(3){--n:2}.tile:nth-child(4){--n:3}.tile:nth-child(5){--n:4}.tile:nth-child(6){--n:5}
-#start.come .ph{animation:from-up .5s cubic-bezier(.1,.6,.4,1) .32s backwards}#start.come .left{animation:from-left .55s cubic-bezier(.1,.6,.4,1) .32s backwards}#start.come .right{animation:from-right .55s cubic-bezier(.1,.6,.4,1) .32s backwards}#start.come .keys{animation:from-down .4s cubic-bezier(.1,.6,.4,1) .4s backwards}
-#start.leave .ph{animation:fly-up .4s ease-in forwards}#start.leave .left{animation:fly-left .4s ease-in forwards}#start.leave .right{animation:fly-right .4s ease-in forwards}#start.leave .keys{animation:fly-down .3s ease-in forwards}
 @keyframes out{to{opacity:0}}@keyframes fly-up{to{translate:0 -22rem}}@keyframes fly-down{to{translate:0 14rem}}@keyframes fly-left{to{translate:-34rem 0}}@keyframes fly-right{to{translate:30rem 0}}
 @keyframes from-up{from{translate:0 -22rem}}@keyframes from-down{from{translate:0 14rem}}@keyframes from-left{from{translate:-34rem 0}}@keyframes from-right{from{translate:30rem 0}}
+/* одиночная игра: карта на весь экран, по бокам выбор и плакат области, под картой лента годов */
+#start{pointer-events:none}#start :is(.ph,.left,.right,.line){pointer-events:auto}#start.leave :is(.ph,.left,.right,.line){pointer-events:none}
+#start .left{background:rgba(16,42,48,.9);border-radius:.9rem}#start label{display:grid;gap:.35rem}#start h3{display:flex;justify-content:space-between;align-items:center}
+.riv p{color:var(--mut);line-height:1.35}.riv .seg button{line-height:1.12}
+/* плакат: весь в цвете области */
+#pick{color:#fff;background:linear-gradient(180deg,rgba(9,24,29,.14) 0,rgba(9,24,29,.5) 52%,rgba(9,24,29,.74) 100%) var(--me);border-radius:.9rem;overflow:hidden;transition:background-color .5s;--line:rgba(255,255,255,.17);--mut:rgba(255,255,255,.76)}
+#pick h2{font:800 var(--fs)/1.04 var(--u);letter-spacing:-.035em;text-wrap:balance}#pick .sub{font-weight:600;color:#ffe3a6}
+#pick .td{line-height:1.38}#pick .go .b{display:flex;gap:.8rem}#pick .go kbd{border-color:rgba(20,40,45,.45);font-size:.74rem}
+.hex{display:block;width:100%;min-height:0;overflow:visible}.hex .net{fill:none;stroke:rgba(255,255,255,.24);stroke-width:1}.hex polygon.net:first-of-type{fill:rgba(9,24,29,.26)}.hex .val{fill:rgba(255,217,138,.42);stroke:#ffd98a;stroke-width:2.5;stroke-linejoin:round}
+.hex text{font:500 12.5px var(--t);fill:rgba(255,255,255,.82)}.hex .top{font-weight:700;fill:#ffd98a}.hex .ask{font:800 62px var(--u);fill:#ffd98a}.hex.un .net{stroke-dasharray:5 5}
+/* лента годов: прошитая дорога с ромбами, расстояния между годами настоящие */
+#years{position:relative}#years::before,#years::after{content:"";position:absolute;left:0;height:2px}#years::before{right:0;background:var(--stitch)}#years::after{width:var(--x);background:var(--gold);transition:width .5s cubic-bezier(.3,0,.2,1)}
+#years button{position:absolute;left:var(--x);translate:-50% 0;display:grid;justify-items:center;text-align:center;white-space:nowrap}#years strong{font:600 1.15rem/1 var(--u);display:grid;align-items:end;color:var(--mut);transition:font-size .25s,color .2s}
+#years i{width:.85rem;height:.85rem;rotate:45deg;border-radius:.18rem;background:var(--deep);box-shadow:0 0 0 2px #7f9a9f;transition:background-color .3s .2s,box-shadow .3s .2s,scale .3s}#years .past i{background:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+#years b{font-weight:500;font-size:.9rem;color:var(--mut)}#years button:hover :is(strong,b){color:#fff}#years button:hover i{scale:1.25}
+#years .on strong{font-size:2.3rem;color:#fff}#years .on b{font-weight:700;color:var(--gold)}#years .on i{background:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 0 .4rem rgba(230,177,74,.3);scale:1.2}
+#yeard{text-align:center;line-height:1.35;text-wrap:balance;text-shadow:0 1px .4rem var(--deep)}
+#start.come .ph{animation:from-up .5s cubic-bezier(.1,.6,.4,1) .32s backwards}#start.come .left{animation:from-left .55s cubic-bezier(.1,.6,.4,1) .32s backwards}#start.come .right{animation:from-right .55s cubic-bezier(.1,.6,.4,1) .32s backwards}#start.come .line{animation:from-down .5s cubic-bezier(.1,.6,.4,1) .4s backwards}#start.come::before{animation:page .6s ease-in-out}
+#start.leave .ph{animation:fly-up .45s cubic-bezier(.6,0,.9,.4) forwards}#start.leave .left{animation:fly-left .45s cubic-bezier(.6,0,.9,.4) .04s forwards}#start.leave .right{animation:fly-right .45s cubic-bezier(.6,0,.9,.4) .04s forwards}#start.leave .line{animation:fly-down .45s cubic-bezier(.6,0,.9,.4) forwards}#start.leave::before{animation:out .5s ease-in-out forwards}
+/* жребий: имя под картой меняется вместе со светом, выпавшее вырастает */
+#draw{position:absolute;inset:0;z-index:32;cursor:pointer;text-align:center;transition:opacity .35s}#draw div{position:absolute;left:0;right:0;bottom:4.6rem;padding:0 1rem}#draw::before{content:"";position:absolute;left:0;right:0;bottom:0;height:20rem;background:linear-gradient(0deg,rgba(9,24,29,.92),rgba(9,24,29,0))}
+#draw b{display:block;font:800 2.1rem/1.1 var(--u);letter-spacing:-.03em;color:rgba(243,245,239,.62);min-height:1.1em}#draw p{margin-top:.5rem;font-size:1.05rem;color:var(--mut);min-height:1.4em}#draw>small{position:absolute;left:0;right:0;bottom:1.5rem;color:var(--mut);opacity:.75}
+#draw.wait div,#draw.won>small{opacity:0}#draw.won b{color:#fff;animation:won .55s cubic-bezier(.15,1.3,.4,1) both;font-size:3.1rem}#draw.won p{color:var(--gold);font-weight:600;font-size:1.2rem;animation:come .4s ease-out .25s backwards}#draw.go{opacity:0;transition:opacity .5s .3s}
+@keyframes won{from{scale:.66;opacity:.4}}
+/* начало партии: детали приходят по очереди, каждая со своего края */
+.arrive :is(#top,#tabs,#panel,#modes,#guide){transition:opacity .5s ease-out,translate .7s cubic-bezier(.15,.75,.3,1)}.arrive #tabs{transition-delay:.12s}.arrive #panel{transition-delay:.26s}.arrive :is(#modes,#guide){transition-delay:.55s}
+@starting-style{.arrive #tabs{opacity:1;translate:-110% 0}.arrive #panel{opacity:0;translate:-9rem 0}.arrive :is(#modes,#guide){opacity:0;translate:0 5rem}}
