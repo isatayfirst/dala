@@ -27,7 +27,7 @@ const AI = (() => {
     const R = S.r[id], f = R.f, w = X.enemies(S, id).length, mode = h ? R.adv : 1, res = h ? 60 : w ? 30 : 25;
     if (!h) finance(S, id, w);
     if (h && w) army(S, id, h, w, res); // в войну советник сначала собирает войска, потом строит
-    care(S, id, res);
+    care(S, id, res); if (!h) grow(S, id, res);
     for (let k = 0; k < 2 && R.q.length < X.slots(S, id) + 1; k++) {
       const soon = b => R.q.filter(p => p.b === b).length; let b = null;
       if (f.enS + soon('tec') * 6 + soon('green') * 4 < f.enD * 1.04) b = R.tech.energy >= 4 && R.money > 700 ? 'aes' : (R.tech.energy >= 1 && (R.eco < 50 || rnd(S) < .35) ? 'green' : 'tec');
@@ -43,6 +43,11 @@ const AI = (() => {
     }
     army(S, id, h, w, res);
     if (h && R.money > 350 && !w) business(S, id);
+  }
+  // места и специализация: выбирает раз и навсегда по земле и людям, расширяет самый тесный из ценных районов
+  function grow(S, id, res) {
+    const R = S.r[id], ds = X.own(S, id), free = ds.find(d => S.d[d].spec === undefined && X.used(S, d) >= 4); if (free) X.cmd(S, id, { t: 'spec', d: free, v: X.specHint(S, free) });
+    if (X.enemies(S, id).length || rnd(S) > .3) return; const d = ds.filter(d => X.slotsOf(S, d) - X.used(S, d) <= 1 && !X.extWhy(S, id, d)).sort((a, b) => X.value(b) - X.value(a))[0]; if (d && R.money > X.extCost(S, id, d) * 1.5 + res) X.cmd(S, id, { t: 'ext', d });
   }
   // районы: сначала обещанное, потом самый обделённый из тех, кто уже недоволен
   function care(S, id, res) {
@@ -65,7 +70,7 @@ const AI = (() => {
   function site(S, id, b) {
     const R = S.r[id]; let best = null, bs = -1e9;
     for (const d of X.own(S, id)) {
-      if (X.canBuild(S, id, d, b)) continue; const q = X.D0[d], x = S.d[d]; let s = x.loy * .05 - (x.b[b] || 0) * 2;
+      if (X.canBuild(S, id, d, b)) continue; const q = X.D0[d], x = S.d[d]; let s = x.loy * .05 - (x.b[b] || 0) * 2 + (X.suits(S, d, b) ? 4 : 0);
       if (b === 'farm') s += q.food * 4; else if (b === 'mine') s += (q.metal + q.uran * .7) * 4; else if (b === 'oil') s += q.oil * 4; else if (b === 'tec') s += q.coal * 5 + Math.min(4, x.pop / 200); else if (b === 'aqua') s += q.water; else if (b === 'base') s += (d === R.cap ? 4 : 0) + (X.M.nb[d].some(n => S.d[n].o !== id && !X.ally(S, id, S.d[n].o)) ? 3 : 0); else if (b === 'road') s += x.base * 30; else if (b === 'green') s += 1; else s += Math.min(8, x.pop / 60);
       s += rnd(S) * 1.5; if (s > bs) { bs = s; best = d; }
     }
