@@ -11,8 +11,8 @@ const Solo = (() => {
     const names = rows ? rows.map(([n, v], i) => { const [x, y] = dot(i, 1), [dx, dy, an] = PUT[i], w = n.split(' и '); return `<text x="${x + dx}" y="${y + dy}" text-anchor="${an}" class="${v >= top && v > .3 ? 'top' : ''}">${w.length > 1 ? `<tspan>${w[0]}</tspan><tspan x="${x + dx}" dy="14">и ${w[1]}</tspan>` : n}</text>`; }).join('') : `<text x="${CX}" y="${CY + 22}" text-anchor="middle" class="ask">?</text>`;
     return `<svg class="hex${rows ? '' : ' un'}" viewBox="0 0 260 208" role="img" aria-label="${rows ? rows.map(([n, v]) => `${n}: ${Math.round(v * 100)} из 100`).join(', ') : 'Пока неизвестно'}">${[1, .66, .33].map(v => `<polygon class="net" points="${ring(v)}"/>`).join('')}${[0, 1, 2].map(i => `<path class="net" d="M${dot(i, 1)}L${dot(i + 3, 1)}"/>`).join('')}<polygon class="val" points="${ring(shown)}"/>${names}</svg>`;
   }
-  function grow(to, still) { // дорисовать фигуру до новых значений
-    cancelAnimationFrame(raf); const a = shown.slice(), t0 = performance.now(), p = document.querySelector('.hex .val'); if (!p) return;
+  function grow(to, still, root = document.getElementById('start')) { // дорисовать фигуру до новых значений
+    cancelAnimationFrame(raf); const a = shown.slice(), t0 = performance.now(), p = root.querySelector('.hex .val'); if (!p) return;
     const put = e => { shown = a.map((v, i) => v + (to[i] - v) * e); p.setAttribute('points', ring(shown)); }; if (still) return put(1);
     const step = now => { const t = Math.min(1, Math.max(0, (now - t0) / 480)); put(1 - Math.pow(1 - t, 3)); if (t < 1) raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step);
   }
@@ -39,7 +39,29 @@ const Solo = (() => {
     if (!bad) { box.classList.add('go'); const ms = r.skip ? 650 : 1250; o.zoom(ms); await new Promise(f => setTimeout(f, ms - 60)); }
     box.hidden = true; Object.assign(st, { hush: false, deep: undefined, brisk: false, win: 0 }); run = null; if (bad) throw bad; return world;
   }
+  // Общий жребий комнаты: сначала загораются области, выбранные самими игроками, потом свет бежит за каждого, кому место
+  // выпадает. Порядок и победители пришли с сервера, прыжки света считаются от номера комнаты: у всех одно и то же.
+  // o: { list: [{ key, n, you, rand, tag }], pool, seed, light, name, load, zoom }
+  const GOLD = '230,177,74', IVORY = '236,236,224';
+  async function lots(o) {
+    const r = run = { skip: false, wake: null }, box = $('draw'), st = View.st, lit = new Map(); box.innerHTML = '<div><b></b><p></p></div><small>Нажми, чтобы пропустить</small>'; box.className = 'wait'; box.hidden = false;
+    Object.assign(st, { hush: true, deep: .76, brisk: true, tags: [] }); View.spot(null); View.hold(null); let s = [...o.seed].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); const rnd = n => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) % n, put = (b, p, c) => { box.className = c; box.querySelector('b').textContent = b; box.querySelector('p').textContent = p; };
+    await wait(900, r); const n = o.list.filter(p => p.rand).length, f = Math.min(1, 9 / (n * 1.9 || 1)), mine = o.list.find(p => p.you); let first = true;
+    for (const p of o.list) {
+      const free = o.pool.filter(k => !lit.has(o.light(k)) && k !== p.key);
+      if (p.rand && free.length > 1 && !r.skip) {
+        let last = null; const hop = async ms => { let k; do k = free[rnd(free.length)]; while (k === last); last = k; View.spot(o.light(k)); put(o.name(k), `Жребий: ${p.n}`, ''); Sound.play('hop'); await wait(ms, r); };
+        const t0 = performance.now(), fast = first ? 1000 : 380 * f; while (!r.skip && performance.now() - t0 < fast) await hop(80);
+        const t1 = performance.now(), slow = first ? 1900 : 1000 * f; for (let ms = 95; ms < (first ? 420 : 330) && !r.skip && performance.now() - t1 < slow; ms *= first ? 1.24 : 1.34) await hop(ms); first = false;
+      }
+      lit.set(o.light(p.key), p.you ? GOLD : IVORY); View.spot(null); View.hold(lit); st.tags = [...st.tags, { ...p.tag, at: performance.now() }]; put(o.name(p.key), p.you ? `${p.n}, это ты` : p.n, 'stop'); if (!r.skip) Sound.play(p.rand ? 'strike' : 'select'); await wait(p.rand ? 420 + 380 * f : 420, r);
+    }
+    const ready = o.load(); await wait(450, r);
+    if (mine) { View.hold(new Map([[o.light(mine.key), GOLD]])); View.spot(o.light(mine.key)); st.tags = st.tags.filter(t => t.you); st.win = performance.now(); put(o.name(mine.key), 'Твоя земля', 'won'); Sound.play('strike'); await wait(1300, r); }
+    try { await ready; box.classList.add('go'); st.tags = null; const ms = r.skip ? 650 : 1250; o.zoom(ms); await new Promise(f => setTimeout(f, ms - 60)); }
+    finally { box.hidden = true; View.hold(null); View.spot(null); Object.assign(st, { hush: false, deep: undefined, brisk: false, win: 0, tags: null }); run = null; }
+  }
   const skip = e => { if (!run) return; e.preventDefault(); e.stopPropagation(); if (e.repeat || e.type === 'keydown' && !/^(Enter|Escape| )$/.test(e.key)) return; run.skip = true; if (run.wake) run.wake(); };
   addEventListener('keydown', skip, true); $('draw').addEventListener('click', skip);
-  return { hex, grow, draw, get on() { return !!run; } };
+  return { hex, grow, draw, lots, get on() { return !!run; } };
 })();

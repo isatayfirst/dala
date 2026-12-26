@@ -11,12 +11,10 @@ html{font-size:16px}
 .body{flex:1;overflow-y:auto;display:grid;gap:.75rem;align-content:start;padding:.75rem}.pnew,.rnew{order:-1}
 .ppl{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.setc{padding:1.1rem}.setc>.i{width:2rem;height:2rem}.seg button{min-height:2.75rem}
 .ways{display:grid;gap:.6rem}.ways>h3{margin:0!important}.grid3{display:none}.hk{display:none}.src p+p{margin-top:.6rem}.src p{color:var(--mut)}
-.room>button{grid-template-columns:repeat(3,auto) 1fr;font-size:.9rem}.room>button>span:first-child{grid-column:1/-1;font-size:1rem}.room em{text-align:right}.room form{grid-template-columns:1fr}
+.room>button{grid-template-columns:auto auto 1fr;font-size:.9rem}.room>button>span:first-child{grid-column:1/-1;font-size:1rem}.room em{text-align:right}.room form{grid-template-columns:1fr}
 /* новая игра и комната: карта сверху, выбор под ней */
-#start,#net.lobby{display:grid;grid-template-rows:3.5rem 30vh minmax(0,1fr);pointer-events:none}#start>*,#net.lobby>*{pointer-events:auto}
-.sides{grid-row:3;overflow-y:auto;background:var(--deep)}.side{padding:1rem}.side h3{margin-bottom:.6rem}.side *+h3{margin-top:1.2rem}.side .note{margin-top:.5rem}.side.right{padding-bottom:0}
-.sides{padding-bottom:5.4rem}div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + var(--safe));background:var(--deep)}
-.pl-row{grid-template-columns:auto 1fr auto;gap:0 .7rem;padding:.5rem 0}.pl-row.free{display:none}.pl-row .rg{grid-column:2;font-size:.875rem}.pl-row .st{grid-column:3;grid-row:1/3}
+#start,.lobby:is(#net,.ghost){display:grid;grid-template-rows:3.5rem 30vh minmax(0,1fr);pointer-events:none}#start>*,.lobby:is(#net,.ghost)>*{pointer-events:auto}
+div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + var(--safe));background:var(--deep)}
 /* верхняя полоса: время, ниже все показатели в два ряда */
 #top{height:var(--toph);display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:3rem 1fr}#me{padding:0 .8rem;font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #time{display:flex;align-items:center;padding-right:.2rem}#time button{width:2.6rem;height:2.6rem}#time .sp{display:none}#date{font-size:.75rem;width:6.6rem}
@@ -54,7 +52,7 @@ html{font-size:16px}
   html{font-size:15px}:root{--toph:3.1rem;--nav:0rem}
   .home::before{background:linear-gradient(270deg,rgba(23,52,59,0) 38%,var(--pan) 52%)}.menu{right:auto;width:46vw;grid-template-columns:1fr 1fr 1fr}.home h1{font-size:3.2rem}.menu .tile{height:28vh}.menu .tile b{font-size:.72rem}
   .ph{height:3rem}.body{grid-template-columns:1fr 1fr}.pnew,.rnew{order:0}.body .ways{grid-column:1/-1;grid-template-columns:1fr 1fr}.body .ways>h3{grid-column:1/-1}.three{grid-template-columns:repeat(3,1fr)}
-  #start,#net.lobby{grid-template-rows:3rem minmax(0,1fr)}.sides{grid-row:2;margin-left:44vw}div.go{left:44vw}
+  #start,.lobby:is(#net,.ghost){grid-template-rows:3rem minmax(0,1fr)}div.go{left:44vw}
   #top{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:1fr}#me{max-width:7rem;font-size:.7rem;padding:0 .5rem}#res{grid-area:1/2;grid-template-columns:repeat(11,minmax(0,1fr));padding:0 0 .3rem}.rs{flex-direction:column;justify-content:center;gap:0}.rs .i{width:.85rem;height:.85rem}.rs b{font-size:.72rem}.rs small{display:none}#time{grid-area:1/3}#time button{width:2.2rem}#date{font-size:.66rem;width:5.8rem}
   #tabs{top:var(--toph);right:auto;width:6.4rem;height:auto;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,1fr);padding:.2rem}#tabs button{font-size:.62rem}#tabs .i{width:1.2rem;height:1.2rem}#tabs em{right:.3rem}
   #panel{left:6.4rem;right:auto;width:54vw;top:var(--toph);bottom:0;border-radius:0}#panel dl{display:none}body:has(#panel:not([hidden])) #modes{display:none}#panel>header{flex-wrap:nowrap;padding:.2rem .4rem .2rem 1rem}#panel h2{white-space:nowrap}
@@ -66,8 +64,13 @@ html{font-size:16px}
 #panel .lbl .bl{grid-template-columns:1fr;margin-top:.5rem}.lst{display:grid;gap:.9rem}.lho .note{margin-top:.4rem}
 .wnb,.wcp{display:grid}.wr .acts .b,.woo1 .acts .b{min-height:2.6rem}.wcp .rls{margin-top:.6rem}
 /* одиночная игра: карта сверху, ниже выбор, плакат и годы одной колонкой */
-#start .solo{grid-row:3;overflow-y:auto;background:var(--deep);padding:1rem 1rem 6rem;display:flex;flex-direction:column;gap:1.2rem;pointer-events:auto}#start .solo>*{flex:none}#start .left{padding:0;background:none;display:grid;gap:1.2rem}#who,.riv{display:grid;gap:.7rem}.riv .seg button{font-size:.8rem;padding:.2rem}#start h3 kbd{display:none}
-#pick{padding:1rem}#pick .horn{display:none}#pick .hex{max-width:19rem;margin:.8rem auto .4rem}#pick .td{margin-bottom:.5rem}#pick .go{z-index:2}
-.line{order:-1}#years{height:5.4rem;margin:0 2.4rem}#years::before,#years::after{top:3rem}#years button{top:0;grid-template-rows:2.1rem .9rem auto;row-gap:.45rem}#years strong{font-size:.95rem;height:2.1rem}#years .on strong{font-size:1.25rem}#pick h2{font-size:calc(var(--fs)*.92)}#years b{font-size:.75rem}#years button:not(.on) b{display:none}#yeard{font-size:.9rem}
+:is(#start,.lobby:is(#net,.ghost)) .solo{grid-row:3;overflow-y:auto;background:var(--deep);padding:1rem 1rem 6rem;display:flex;flex-direction:column;gap:1.2rem;pointer-events:auto}:is(#start,.lobby:is(#net,.ghost)) .solo>*{flex:none}:is(#start,.lobby:is(#net,.ghost)) .left{padding:0;background:none;display:grid;gap:1.2rem}#who,.riv{display:grid;gap:.7rem}.riv .seg button{font-size:.8rem;padding:.2rem}:is(#start,.lobby:is(#net,.ghost)) h3 kbd{display:none}
+:is(#pick,.poster){padding:1rem}:is(#pick,.poster) .horn{display:none}:is(#pick,.poster) .hex{max-width:19rem;margin:.8rem auto .4rem}:is(#pick,.poster) .td{margin-bottom:.5rem}:is(#pick,.poster) .go{z-index:2}
+.line{order:-1}:is(#years,.years){height:5.4rem;margin:0 2.4rem}:is(#years,.years)::before,:is(#years,.years)::after{top:3rem}:is(#years,.years) button{top:0;grid-template-rows:2.1rem .9rem auto;row-gap:.45rem}:is(#years,.years) strong{font-size:.95rem;height:2.1rem}:is(#years,.years) .on strong{font-size:1.25rem}:is(#pick,.poster) h2{font-size:calc(var(--fs)*.92)}:is(#years,.years) b{font-size:.75rem}:is(#years,.years) button:not(.on) b{display:none}:is(#yeard,.yeard){font-size:.9rem}
 #draw b{font-size:1.4rem}#draw.won b{font-size:1.8rem}
-@media(max-height:500px) and (orientation:landscape){#start .solo{grid-row:2;margin-left:44vw}}
+@media(max-height:500px) and (orientation:landscape){:is(#start,.lobby:is(#net,.ghost)) .solo{grid-row:2;margin-left:44vw}}
+
+/* список комнат и комната */
+.rooms:is(#net){background:var(--deep)}.rooms .bx,.cx,.lobby .phr button{background:var(--pan)}.col{flex:1;overflow-y:auto;display:grid;gap:.75rem;align-content:start;padding:.75rem}
+.lobby .left{display:grid;gap:.9rem}.cx{padding:1rem}.set{display:grid;gap:1rem}.crewx{order:-1}.crewx h3{margin-bottom:.6rem}.prs{display:grid;gap:.4rem;grid-auto-rows:2.75rem}.crewx .note{margin-top:.6rem}
+.lobby .solo{padding-bottom:7.6rem!important}.lobby .go p{margin-top:.35rem;font-size:.84rem}.phr{order:-2;display:flex;gap:.4rem;overflow-x:auto}.phr button{flex:none;padding:0 .9rem;min-height:2.75rem;font-size:.875rem}

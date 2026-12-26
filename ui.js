@@ -49,13 +49,14 @@
     const r = Sim.cmd(S, me, c); if (r.region) { const m = r.m; enter(r.region); View.rebuild(); paint(1); say(m); SND.win(); return r; } if (!r.ok) { if (r.m) { say(r.m, 1); SND.no(); } } else { if (r.m && !quiet) say(r.m); if (!quiet) okFx(c); } Sim.recompute(S, me); if (S.dirty) { S.dirty = 0; View.rebuild(); } View.vis(); View.touch(); paint(1); return r; }
 
   // ---------- старт ----------
-  function showMap(y, pick, d) { const p = Sim.create({ y, me: null, diff: 1, seed: 11 }); View.set({ r: p.r, d: p.d, war: {}, u: null }, null); View.names(DATA.capitalName(`${y}-01-01`)); View.st.pick = pick; View.st.sel = d || null; pre = p; View.touch(); }
-  function preview() { // при смене года районы, у которых сменилась область, перекрашиваются на глазах
-    const was = pre && screen === 'start' && !calm() ? pre.d : null; pre = Sim.create({ y: cfg.y, me: null, diff: cfg.diff, seed: 11 }); Sim.tick(pre); if (!pre.r[cfg.r]) cfg.r = DATA.scenarios.find(s => s.y === cfg.y).merge[cfg.r] || 'kyz';
-    View.spot(null); View.set({ r: pre.r, d: pre.d, war: {}, u: null }, null); View.names(DATA.capitalName(`${cfg.y}-01-01`)); if (was) for (const d in pre.d) if (was[d].o !== pre.d[d].o) View.g3.flash[d] = performance.now(); start();
+  function showMap(y, pick, d) { const p = Sim.create({ y, me: null, diff: 1, seed: 11 }); View.set({ r: p.r, d: p.d, war: {}, u: null }, null); View.names(DATA.capitalName(`${y}-01-01`)); View.st.pick = pick; View.st.sel = d || null; pre = p; preY = y; View.touch(); }
+  function stageMap(y, diff) { // карта года y: районы, у которых сменилась область, перекрашиваются на глазах
+    const was = pre && screen !== 'game' && !calm() ? pre.d : null; pre = Sim.create({ y, me: null, diff, seed: 11 }); Sim.tick(pre); preY = y;
+    View.spot(null); View.st.pick = View.st.sel = null; View.set({ r: pre.r, d: pre.d, war: {}, u: null }, null); View.names(DATA.capitalName(`${y}-01-01`)); if (was) for (const d in pre.d) if (was[d].o !== pre.d[d].o) View.g3.flash[d] = performance.now();
   }
+  function preview() { const m = DATA.scenarios.find(s => s.y === cfg.y).merge[cfg.r]; if (m) cfg.r = m; stageMap(cfg.y, cfg.diff); if (!pre.r[cfg.r]) cfg.r = 'kyz'; start(); }
   // ---------- одиночная игра: карта на весь экран, слева выбор, справа плакат области, под картой лента годов ----------
-  const scen = () => DATA.scenarios.find(s => s.y === cfg.y), PLAY = '<div class="go"><button class="b p" data-a="play">Играть <kbd>Enter</kbd></button></div>'; let aimed = '';
+  const scen = (y = cfg.y) => DATA.scenarios.find(s => s.y === y), PLAY = '<div class="go"><button class="b p" data-a="play">Играть <kbd>Enter</kbd></button></div>'; let aimed = '', preY = 0;
   function start() {
     const Y = DATA.scenarios, y0 = Y[0].y, span = Y[Y.length - 1].y - y0, at = y => ((y - y0) / span * 100).toFixed(1) + '%', D = DATA.difficulty.find(d => d.id === cfg.diff);
     if (!$('years').children.length) $('years').innerHTML = Y.map(s => `<button data-a="year" data-v="${s.y}" style="--x:${at(s.y)}"><strong>${s.y}</strong><i></i><b>${s.t}</b></button>`).join(''); // кнопки остаются на месте: золото доползает до нового года
@@ -63,21 +64,32 @@
     $('diffs').innerHTML = DATA.difficulty.map(d => `<button data-a="diff" data-v="${d.id}" class="${d.id === cfg.diff ? 'on' : ''}" aria-pressed="${d.id === cfg.diff}">${d.n}</button>`).join(''); $('diffd').textContent = D.d;
     View.st.pick = null; if (cfg.way) startWay(); else startRegion(); aim();
   }
-  // плакат: цвет области, крупное имя, шестиугольник, коротко о месте, цифры
-  function poster(col, name, sub, hex, body) {
-    document.documentElement.style.setProperty('--me', col); const long = Math.max(...name.split(/(?<=-)|\s+/).map(w => w.length)), still = calm();
-    $('pick').innerHTML = `${HORN}<h2 style="--fs:${Math.min(2.2, 24 / long).toFixed(2)}rem">${esc(name).replace(/-/g, '-<wbr>')}</h2><p class="sub">${esc(sub)}</p>${Solo.hex(hex)}<div class="abt">${body}</div>${PLAY}`; Solo.grow(hex ? hex.map(h => h[1]) : [0, 0, 0, 0, 0, 0], still);
+  // плакат: цвет области, крупное имя, шестиугольник, коротко о месте, цифры. Один и тот же в одиночной игре и в комнате:
+  // info* собирают содержимое, posterHtml рисует, foot — кнопка внизу
+  const lots = (n, way = cfg.way) => way ? `${n} ${plural(n, 'район', 'района', 'районов')}` : `${n} ${plural(n, 'область', 'области', 'областей')}`;
+  const posterHtml = (p, foot) => `${HORN}<h2 style="--fs:${Math.min(2.2, 24 / Math.max(...p.name.split(/(?<=-)|\s+/).map(w => w.length))).toFixed(2)}rem">${esc(p.name).replace(/-/g, '-<wbr>')}</h2><p class="sub">${esc(p.sub)}</p>${Solo.hex(p.hex)}<div class="abt">${p.body}</div>${foot}`;
+  const posterVal = p => p.hex ? p.hex.map(h => h[1]) : [0, 0, 0, 0, 0, 0];
+  function poster(p) { document.documentElement.style.setProperty('--me', p.col); $('pick').innerHTML = posterHtml(p, PLAY); Solo.grow(posterVal(p), calm()); }
+  const infoRand = (c, n, text) => ({ col: '#3a6670', name: c.way ? 'Случайный район' : 'Случайная область', sub: 'Пусть решит степь', hex: null, body: `<p class="td">${text}</p><div class="facts">${kv('В жребии', lots(n, c.way))}${kv('Год начала', `${c.y}, ${scen(c.y).t.toLowerCase()}`)}${kv('Соперники', DATA.difficulty.find(d => d.id === c.diff).n.toLowerCase())}</div>` });
+  const SOLO_TD = 'Нажми «Играть», и свет побежит по карте: где остановится, там и начнёшь. Хочешь выбрать сам, нажми на карту.';
+  function infoRegion(id, y) {
+    const G = DATA.regions[id], r = pre.r[id], f = r.f, all = Object.values(pre.r), rank = fn => { const v = all.map(x => fn(x)), mx = Math.max(...v), mn = Math.min(0, ...v); return .08 + .92 * Math.pow(Math.max(0, fn(r) - mn) / (mx - mn || 1), .6); };
+    const ak = DATA.akimRows(id, `${y}-01-01`), merged = scen(y).merge, inc = Object.keys(merged).filter(k => merged[k] === id).map(k => DATA.regions[k].s);
+    return { col: G.col, name: r.n, sub: G.trait, hex: [['Деньги', x => x.f.net], ['Люди', x => x.f.pop], ['Нефть и газ', x => x.f.fuel], ['Наука', x => x.f.sci], ['Металл', x => x.f.metal], ['Еда', x => x.f.food]].map(([n, fn]) => [n, rank(fn)]),
+      body: `<p class="td">${esc(G.td)}${G.w ? ` Играет ${esc(G.w)}.` : ''}${inc.length ? ` Сюда же входит: ${esc(inc.join(', '))}.` : ''}</p>
+      <div class="facts">${kv('Население', popT(f.pop))}${kv('Районов', f.n)}${y === 2026 ? kv('ВРП за 2024 год', `${n2(G.grp)} трлн ₸`) : ''}${ak.map(a => kv(`Аким${ak.length > 1 ? ': ' + (a[0] === 'Область' ? 'область' : a[0]) : ''}`, esc(a[1]))).join('')}</div>` };
   }
-  const lots = n => cfg.way ? `${n} ${plural(n, 'район', 'района', 'районов')}` : `${n} ${plural(n, 'область', 'области', 'областей')}`;
-  const chance = (name, n) => poster('#3a6670', name, 'Пусть решит степь', null, `<p class="td">Нажми «Играть», и свет побежит по карте: где остановится, там и начнёшь. Хочешь выбрать сам, нажми на карту.</p><div class="facts">${kv('В жребии', lots(n))}${kv('Год начала', `${cfg.y}, ${scen().t.toLowerCase()}`)}${kv('Соперники', DATA.difficulty.find(d => d.id === cfg.diff).n.toLowerCase())}</div>`);
+  function infoWay(d, y) {
+    const h = Sim.wayBase(y, d), q = Sim.D0[d], hd = Sim.wayHard(d), land = Sim.wayAreas(y)[h].length + 1;
+    return { col: DATA.regions['d' + d].col, name: q.n, sub: pre.r[h].n, hex: [['Земля', q.food], ['Вода', q.water], ['Нефть и газ', q.oil], ['Уголь', q.coal], ['Металл', q.metal], ['Уран', q.uran]].map(([n, v]) => [n, .06 + .94 * Math.min(1, (v || 0) / 3)]),
+      body: `<p class="td">Собирай районы силой или миром, возьми центр, и вся область твоя. Только потом можно идти на другие.</p>
+      <div class="facts"><div class="kv" title="${HARDT[hd]}"><span class="mut">Сложность</span><b class="${HARD[hd][1]}">${HARD[hd][0]}</b></div>${kv('Население', popT(pre.d[d].pop))}${kv('Чем живёт', DATA.dtypes[q.type].n.toLowerCase())}${kv('Центр откроется', `с ${Sim.wayNeed({ land: { length: land } })} районов из ${land}`)}</div>` };
+  }
+  const wayOptions = (y, cur, busy = new Set()) => { const A = Sim.wayAreas(y); return Object.keys(A).sort((a, b) => pre.r[a].s.localeCompare(pre.r[b].s, 'ru')).map(r => `<optgroup label="${esc(pre.r[r].s)}${busy.has(r) ? ' (занята)' : ''}">${A[r].slice().sort((a, b) => Sim.D0[a].n.localeCompare(Sim.D0[b].n, 'ru')).map(k => `<option value="${k}" ${k === cur ? 'selected' : ''} ${busy.has(r) ? 'disabled' : ''}>${esc(Sim.D0[k].n)}: ${HARD[Sim.wayHard(k)][0].split(' ')[0].toLowerCase()}</option>`).join('')}</optgroup>`).join(''); };
+  const regionOptions = (cur, busy = new Set()) => Object.keys(pre.r).sort((a, b) => pre.r[a].s.localeCompare(pre.r[b].s, 'ru')).map(k => `<option value="${k}" ${k === cur ? 'selected' : ''} ${busy.has(k) ? 'disabled' : ''}>${esc(pre.r[k].s)}${busy.has(k) ? ' (занята)' : ''}</option>`).join('');
   function startRegion() {
-    $('who').innerHTML = modeSeg() + `<label><span class="mut">Выбери здесь или нажми на карту</span><select id="sel-region" data-c="region" aria-label="Область"><option value="rand" ${cfg.rand ? 'selected' : ''}>Случайная</option>${Object.keys(pre.r).sort((a, b) => pre.r[a].s.localeCompare(pre.r[b].s, 'ru')).map(k => `<option value="${k}" ${k === cfg.r && !cfg.rand ? 'selected' : ''}>${esc(pre.r[k].s)}</option>`).join('')}</select></label>`;
-    if (cfg.rand) return chance('Случайная область', Object.keys(pre.r).length);
-    const id = cfg.r, G = DATA.regions[id], r = pre.r[id], f = r.f, all = Object.values(pre.r), rank = fn => { const v = all.map(x => fn(x)), mx = Math.max(...v), mn = Math.min(0, ...v); return .08 + .92 * Math.pow(Math.max(0, fn(r) - mn) / (mx - mn || 1), .6); };
-    const ak = DATA.akimRows(id, `${cfg.y}-01-01`), merged = scen().merge, inc = Object.keys(merged).filter(k => merged[k] === id).map(k => DATA.regions[k].s);
-    poster(G.col, r.n, G.trait, [['Деньги', x => x.f.net], ['Люди', x => x.f.pop], ['Нефть и газ', x => x.f.fuel], ['Наука', x => x.f.sci], ['Металл', x => x.f.metal], ['Еда', x => x.f.food]].map(([n, fn]) => [n, rank(fn)]),
-      `<p class="td">${esc(G.td)}${G.w ? ` Играет ${esc(G.w)}.` : ''}${inc.length ? ` Сюда же входит: ${esc(inc.join(', '))}.` : ''}</p>
-      <div class="facts">${kv('Население', popT(f.pop))}${kv('Районов', f.n)}${cfg.y === 2026 ? kv('ВРП за 2024 год', `${n2(G.grp)} трлн ₸`) : ''}${ak.map(a => kv(`Аким${ak.length > 1 ? ': ' + (a[0] === 'Область' ? 'область' : a[0]) : ''}`, esc(a[1]))).join('')}</div>`);
+    $('who').innerHTML = modeSeg() + `<label><span class="mut">Выбери здесь или нажми на карту</span><select id="sel-region" data-c="region" aria-label="Область"><option value="rand" ${cfg.rand ? 'selected' : ''}>Случайная</option>${regionOptions(cfg.rand ? null : cfg.r)}</select></label>`;
+    poster(cfg.rand ? infoRand(cfg, Object.keys(pre.r).length, SOLO_TD) : infoRegion(cfg.r, cfg.y));
   }
   // камера и свет идут за выбором: своя область ближе и ярче, случайная — вся страна
   function aim(now) {
@@ -89,23 +101,25 @@
   const HARD = [['Лёгкий старт', 'good'], ['Средний старт', ''], ['Трудный старт', 'bad']], HARDT = ['Людей и богатств хватает.', 'Кое-чего не хватает, но жить можно.', 'Людей и богатств мало, первые годы будут тяжёлыми.'];
   function startWay() {
     const A = Sim.wayAreas(cfg.y); if (!A[Sim.wayBase(cfg.y, cfg.d)]?.includes(cfg.d)) cfg.d = A.kyz.includes('130') ? '130' : A.kyz[0];
-    const d = cfg.d, h = Sim.wayBase(cfg.y, d), q = Sim.D0[d], x = pre.d[d], H = pre.r[h], hd = Sim.wayHard(d), byN = (a, b) => Sim.D0[a].n.localeCompare(Sim.D0[b].n, 'ru');
-    $('who').innerHTML = modeSeg() + `<label><span class="mut">Выбери здесь или нажми на карту</span><select data-c="wayd" aria-label="Район"><option value="rand" ${cfg.rand ? 'selected' : ''}>Решит жребий</option>${Object.keys(A).sort((a, b) => pre.r[a].s.localeCompare(pre.r[b].s, 'ru')).map(r => `<optgroup label="${esc(pre.r[r].s)}">${A[r].slice().sort(byN).map(k => `<option value="${k}" ${k === d && !cfg.rand ? 'selected' : ''}>${esc(Sim.D0[k].n)}: ${HARD[Sim.wayHard(k)][0].split(' ')[0].toLowerCase()}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
-    if (cfg.rand) return chance('Случайный район', Object.values(A).flat().length);
-    const land = A[h].length + 1;
-    poster(DATA.regions['d' + d].col, q.n, H.n, [['Земля', q.food], ['Вода', q.water], ['Нефть и газ', q.oil], ['Уголь', q.coal], ['Металл', q.metal], ['Уран', q.uran]].map(([n, v]) => [n, .06 + .94 * Math.min(1, (v || 0) / 3)]),
-      `<p class="td">Собирай районы силой или миром, возьми центр, и вся область твоя. Только потом можно идти на другие.</p>
-      <div class="facts"><div class="kv" title="${HARDT[hd]}"><span class="mut">Сложность</span><b class="${HARD[hd][1]}">${HARD[hd][0]}</b></div>${kv('Население', popT(x.pop))}${kv('Чем живёт', DATA.dtypes[q.type].n.toLowerCase())}${kv('Центр откроется', `с ${Sim.wayNeed({ land: { length: land } })} районов из ${land}`)}</div>`);
+    $('who').innerHTML = modeSeg() + `<label><span class="mut">Выбери здесь или нажми на карту</span><select data-c="wayd" aria-label="Район"><option value="rand" ${cfg.rand ? 'selected' : ''}>Решит жребий</option>${wayOptions(cfg.y, cfg.rand ? null : cfg.d)}</select></label>`;
+    poster(cfg.rand ? infoRand(cfg, Object.values(A).flat().length, SOLO_TD) : infoWay(cfg.d, cfg.y));
   }
   const seed = () => (Date.now() ^ Math.random() * 1e9) >>> 0;
-  function launch(s, t, ms) { S = s; enter(); if (!calm()) { document.body.classList.add('arrive'); setTimeout(() => document.body.classList.remove('arrive'), 1900); } tab = t; speed = 0; paint(1); toHome(ms); SND.ev(); }
+  function launch(s, t, ms, my) { S = s; enter(my); if (!calm()) { document.body.classList.add('arrive'); setTimeout(() => document.body.classList.remove('arrive'), 1900); } tab = t; speed = 0; paint(1); toHome(ms); SND.ev(); }
+  function zoomIn(way, land, ms) { const u = rem(); View.pad(phone() ? phonePad() : { l: (way ? 58.6 : 52.6) * u, r: u, t: 5 * u, b: 4 * u }); View.glide(View.frame(land, .88), ms, 'soft'); } // сразу туда, где область окажется рядом с открытым разделом
+  // общий жребий комнаты: d — первое состояние начатой партии, load ждёт самое свежее
+  function roomDraw(d, load) {
+    const way = d.cfg.way, u = rem(), my = d.lots.find(l => l.you), busy = new Set(d.lots.filter(l => !l.rand).map(l => l.r)), A = way && Sim.wayAreas(d.cfg.y), pool = way ? Object.keys(A).filter(r => !busy.has(r)).flatMap(r => A[r]) : Object.keys(pre.r).filter(r => !busy.has(r)), key = l => way ? l.d : l.r;
+    leaveNet(); $('tip').hidden = true; View.st.hover = null; View.pad({ l: 2 * u, r: 2 * u, t: 2 * u, b: (phone() ? 9 : 11) * u }); View.glide(View.whole(), 900, 'soft');
+    return Solo.lots({ list: d.lots.map(l => ({ key: key(l), n: l.n, you: l.you, rand: l.rand, tag: { o: l.r, d: way ? l.d : null, n: l.n, you: l.you } })), pool, seed: d.id, light: k => way ? '#' + k : k, name: k => way ? Sim.D0[k].n : pre.r[k].n, load, zoom: ms => zoomIn(way, way ? [my.d] : Object.keys(pre.d).filter(x => pre.d[x].o === my.r), ms) });
+  }
   function newGame() { // меню уходят, карта встаёт в центр, жребий выбирает место, камера влетает, и приходят детали игры
     if (Solo.on) return; const way = cfg.way, pool = way ? Object.values(Sim.wayAreas(cfg.y)).flat() : Object.keys(pre.r); if (cfg.rand) { const k = pool[Math.random() * pool.length | 0]; if (way) cfg.d = k; else cfg.r = k; }
     const win = way ? cfg.d : cfg.r, t = way ? 'way' : 'region', world = () => Sim.create(way ? { y: cfg.y, way: [win], diff: cfg.diff, seed: seed() } : { y: cfg.y, me: win, diff: cfg.diff, seed: seed() }); if (calm()) return launch(world(), t);
     swapEnd(); $('tip').hidden = true; View.st.hover = null; $('start').classList.add('leave'); const u = rem(), sm = phone(), land = way ? [win] : Object.keys(pre.d).filter(d => pre.d[d].o === win);
     View.pad({ l: 2 * u, r: 2 * u, t: 2 * u, b: (sm ? 9 : 11) * u }); View.glide(View.whole(), 900, 'soft');
     Solo.draw({ spin: cfg.rand, pool, win, of: lots(pool.length), light: k => way ? '#' + k : k, name: k => way ? [Sim.D0[k].n, pre.r[pre.d[k].o].n] : [pre.r[k].n, DATA.regions[k].trait], load: world,
-      zoom(ms) { View.pad(sm ? phonePad() : { l: (way ? 58.6 : 52.6) * u, r: u, t: 5 * u, b: 4 * u }); View.glide(View.frame(land, .88), ms, 'soft'); } }) // сразу туда, где область окажется рядом с открытым разделом
+      zoom: ms => zoomIn(way, land, ms) })
       .then(s => launch(s, t, 700), e => { console.error(e); toStart(); say('Партия не началась. Попробуй ещё раз.', 1); });
   }
   // партия прямо с главной: мир готовится заранее, вернувшаяся функция открывает его, когда камера долетела
@@ -113,17 +127,26 @@
   function enter(my) { swapEnd(); Live.stop(); View.st.stage = false; me = my || S.hum[0]; R = S.r[me]; $('net').hidden = true; screen = 'game'; place = null; sel = null; who = null; logSeen = S.log.length; ofSeen = new Set(S.of.filter(o => o.b === me).map(o => o.id)); ofEdit = null; ofPage = coPage = 0; coF.regs.clear(); coRegs = false; lastMonth = -1; shownHeir = new Set(); markSeen = new Set(Sim.marksFor(S, me).map(m => m.id)); nws = []; shownRise = new Set(Object.keys(S.r).filter(r => S.r[r].rose !== undefined).map(r => r + S.r[r].rose)); shownWon = R.won !== undefined; shownWin = !!S.win; shownLost = !R.alive; dead = !R.alive; shownPick = -1; secSeen = new Set(Sim.secFor(S, me).map(x => x.id)); document.body.className = Net.online ? 'game online' : 'game'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes']) $(i).hidden = false; document.documentElement.style.setProperty('--me', DATA.regions[me].col); View.st.pick = null; View.st.units.clear(); View.st.sel = null; View.st.mode = 'pol'; View.set(S, me); shift = 0; layout(); toHome(); $('feed').innerHTML = ''; tabsDraw(); modes(); }
   // Главная и «Одиночная игра» сменяют друг друга без склейки: карта остаётся и едет на новое место,
   // детали одной страницы разъезжаются к своим краям, детали другой приезжают (класс leave и come в style.css).
-  const SWAP = 900; let swapT = 0;
-  function swapEnd() { clearTimeout(swapT); swapT = 0; for (const e of [$('net'), $('start')]) { if (e.classList.contains('leave')) e.hidden = true; e.classList.remove('leave', 'come', 'bare'); } }
-  function swap(out, into) { out.hidden = false; out.classList.add('leave'); into.classList.add('come'); swapT = setTimeout(swapEnd, SWAP); }
+  // Главная, список комнат и комната живут в одном слое #net, поэтому уходящая страница остаётся на время ухода слепком (.ghost).
+  const SWAP = 900, SETTLE = 1150; let swapT = 0, ghost = null;
+  function swapEnd() { clearTimeout(swapT); swapT = 0; if (ghost) { ghost.remove(); ghost = null; } for (const e of [$('net'), $('start')]) { if (e.classList.contains('leave')) e.hidden = true; e.classList.remove('leave', 'come', 'bare'); } }
+  function swap(out, into) { out.hidden = false; out.classList.add('leave'); if (into) into.classList.add('come'); swapT = setTimeout(swapEnd, SETTLE); }
+  const LIVELY = /^(home|rooms|lobby)$/, face = () => $('net').className.split(' ')[0];
+  function cast() { // слепок того, что сейчас на экране
+    const n = $('net'), g = n.cloneNode(true); g.removeAttribute('id'); for (const e of g.querySelectorAll('[id]')) e.removeAttribute('id'); const a = n.querySelectorAll('select'), b = g.querySelectorAll('select'); a.forEach((e, i) => b[i].value = e.value); g.classList.remove('come'); g.classList.add('ghost'); g.classList.toggle('bare', document.body.classList.contains('spot')); g.inert = true; return g;
+  }
+  function turn(build) { // сменить страницу: старая разъезжается, новая приезжает, карта сама едет на своё место
+    const was = screen, move = !calm() && !phone(), from = { ...View.cam }; if (move) swapEnd(); const old = move && was === 'net' && !$('net').hidden && LIVELY.test(face()) ? cast() : null, kind = face(); build(); if (!move || !LIVELY.test(face()) || old && kind === face()) return;
+    if (was === 'start') swap($('start'), $('net')); else if (old) { $('net').after(old); ghost = old; swap(old, $('net')); } else { if (was !== 'net') return; return swap0(); }
+    View.touch(); View.travel(from, SWAP);
+  }
+  function swap0() { $('net').classList.add('come'); swapT = setTimeout(swapEnd, SETTLE); } // уходить нечему: новая страница просто приезжает
+  function leaveNet() { swapEnd(); if (!calm() && !phone()) { ghost = cast(); $('net').after(ghost); swap(ghost); } $('net').hidden = true; }
   function toStart() {
     swapEnd(); const net = $('net'), smooth = screen === 'net' && !net.hidden && net.className === 'home' && !calm() && !phone(), from = { ...View.cam }, lit = document.body.classList.contains('spot');
     Live.stop(smooth); Sound.setMood('menu'); View.st.stage = true; View.st.deep = .5; screen = 'start'; speed = 0; S = null; tab = null; net.hidden = true; $('tip').hidden = true; document.body.className = 'start'; $('start').hidden = false; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = '';
     cfg.rand = true; /* пока человек сам не выбрал, область и район случайные */ if (smooth) { swap(net, $('start')); net.classList.toggle('bare', lit); }
     preview(); relayout(); if (smooth) View.travel(from, SWAP);
-  }
-  function fromStart(build) { // главная собирается обычным путём, потом камера возвращается туда, где была, и едет плавно
-    const smooth = screen === 'start' && !calm() && !phone(), from = { ...View.cam }; build(); if (smooth) { swap($('start'), $('net')); View.touch(); View.travel(from, SWAP); }
   }
   function layout() { if (screen === 'start' || screen === 'net') View.pad(menuPad()); else dock(1); }
   // Окно раздела стоит слева, карточка района справа. Здесь считаем, где между ними остаётся карта,
@@ -146,10 +169,10 @@
   const phonePad = () => innerWidth > innerHeight ? { l: 100, r: 0, t: 48, b: 0 } : { l: 0, r: 0, t: 122, b: 112 };
   // где на странице остаётся место для карты
   function menuPad() {
-    const sm = phone(), u = rem(), h = innerHeight, side = sm && innerWidth > h, page = screen === 'net' ? $('net') : $('start');
-    if (screen === 'net' && page.className === 'home') return side ? { l: innerWidth * .5, r: 8, t: 8, b: 8 } : sm ? { l: 0, r: 0, t: 120, b: 330 } : { l: 33 * u, r: 3 * u, t: 1.5 * u, b: 15 * u };
+    const sm = phone(), u = rem(), h = innerHeight, side = sm && innerWidth > h, page = screen === 'net' ? face() : 'start';
+    if (page === 'home') return side ? { l: innerWidth * .5, r: 8, t: 8, b: 8 } : sm ? { l: 0, r: 0, t: 120, b: 330 } : { l: 33 * u, r: 3 * u, t: 1.5 * u, b: 15 * u };
     if (side) return { l: 6, r: innerWidth * .56, t: 52, b: 6 }; if (sm) return { l: 6, r: 6, t: 60, b: h - 56 - h * .3 };
-    if (screen === 'start') return { l: 26 * u, r: 26 * u, t: 1.5 * u, b: 11.5 * u }; const a = page.querySelector('.side.left'), b = page.querySelector('.side.right'); return { l: (a ? a.offsetWidth : 0) + u, r: (b ? b.offsetWidth : 0) + u, t: 5 * u, b: 3.5 * u };
+    if (page === 'rooms') return { l: 38 * u, r: 2.5 * u, t: 5.4 * u, b: 3.6 * u }; return { l: 26 * u, r: 26 * u, t: (page === 'lobby' ? 4.6 : 1.5) * u, b: 11.5 * u };
   }
   function relayout() { layout(); View.fit(); }
 
@@ -159,10 +182,11 @@
   const calm = () => !opt.anim || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // ---------- по сети ----------
-  function showNet() { swapEnd(); Live.stop(); View.st.stage = false; View.st.deep = undefined; $('tip').hidden = true; if (screen !== 'net') { screen = 'net'; S = null; speed = 0; tab = null; document.body.className = 'start'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; layout(); showMap(cfg.y, null); View.fit(); } $('net').hidden = false; }
-  function remote(next, my, sp, first) { // новое состояние мира с сервера
+  function showNet() { swapEnd(); Live.stop(); View.st.stage = false; View.st.deep = undefined; View.st.tags = null; View.hold(null); $('tip').hidden = true; if (screen !== 'net') { screen = 'net'; S = null; speed = 0; tab = null; document.body.className = 'start'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; layout(); showMap(cfg.y, null); View.fit(); } $('net').hidden = false; }
+  function table(deep) { View.st.stage = true; View.st.deep = deep; } // тёмный стол под страной: список комнат и комната
+  function remote(next, my, sp, first, soft) { // новое состояние мира с сервера; soft — сразу после общего жребия
     S = next; speed = sp; if (sp) prev = sp;
-    if (first) { modalOff(); for (const k in last) delete last[k]; enter(my); tab = R.way ? 'way' : 'region'; shownWin = false; SND.ev(); paint(1); toHome(); return; }
+    if (first) { modalOff(); for (const k in last) delete last[k]; shownWin = false; if (soft) return launch(next, next.r[my].way ? 'way' : 'region', 700, my); enter(my); tab = R.way ? 'way' : 'region'; shownWin = false; SND.ev(); paint(1); toHome(); return; }
     if (my !== me) { enter(my); SND.win(); } // возглавил бывший район
     R = S.r[me]; View.set(S, me); if (place) calcPlace(); paint();
   }
@@ -781,8 +805,8 @@
     if (document.fonts && document.fonts.ready) { const go = () => View.fonts(); document.fonts.ready.then(go); document.fonts.load('800 20px "Golos Text"', 'АҚ').then(go, go); } requestAnimationFrame(frame);
     addEventListener('resize', () => { $('tip').hidden = true; layout(); if (screen !== 'game') { swapEnd(); Live.stop(); View.fit(); if (screen === 'start') aim(1); } paint(1); });
   }
-  Net.attach({ relayout, phone, morph, say, showNet, showMap, remote, toStart });
-  Pages.attach({ fromStart, relayout, ic, phone, redraw: () => menu(), showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
+  Net.attach({ relayout, phone, calm, morph, say, showNet, remote, toStart, turn, table, roomDraw, stageMap, yearNow: () => preY, homeMap() { if (preY !== cfg.y) stageMap(cfg.y, cfg.diff); }, lots, infoRand, infoRegion, infoWay, posterHtml, posterVal, wayOptions, regionOptions, plural });
+  Pages.attach({ turn, relayout, ic, phone, redraw: () => menu(), showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
   Live.attach({ phone, popT, quick, cfg: () => cfg });
   window.game = { get S() { return S; }, set speed(v) { speed = v; }, View };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S: screen === 'game' && !Net.online ? S : null, cfg, tab })); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);

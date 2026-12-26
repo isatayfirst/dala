@@ -13,7 +13,7 @@ const Net = (() => {
   }
 
   // ---------- экраны ----------
-  function show(name, html) { if (name !== 'rooms' && name !== 'lobby') stop(); screen = name; const e = $('net'), same = e.dataset.page === name; e.className = name === 'lobby' ? 'lobby' : 'page'; e.dataset.page = name; if (same) ui.morph(e, html); else { e.innerHTML = html; ui.relayout(); } }
+  function show(name, html) { if (name !== 'rooms' && name !== 'lobby') stop(); screen = name; const e = $('net'), same = e.dataset.page === name; if (same && name === 'lobby') return ui.morph(e, html); e.className = name === 'lobby' || name === 'rooms' ? name : 'page'; e.dataset.page = name; if (same) ui.morph(e, html); else { e.innerHTML = html; ui.relayout(); } }
   function stop() { gen++; clearTimeout(timer); }
   const head = (title, back, label, aside) => `<header class="ph"><button class="back" data-n="${back}" data-back>← <span>${label}</span> <kbd>Esc</kbd></button><h2 class="nt">${title}</h2>${aside ? `<div class="aside">${aside}</div>` : ''}</header>`;
   const keys = l => `<footer class="keys">${l.map(([k, t]) => `<span><kbd>${k}</kbd> ${t}</span>`).join('')}</footer>`;
@@ -21,21 +21,23 @@ const Net = (() => {
   // игра открыта у себя или в домашней сети (а не с сайта в интернете)
   const local = () => location.protocol === 'file:' || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\]$)|\.local$/.test(location.hostname);
   async function open() {
-    stop(); ui.showNet();
-    try { if (!(await (await fetch('api/ping')).json()).ok) throw 0; } catch { return show('off', `${head('Мультиплеер', 'close', 'Главное меню')}<div class="body"><section class="bx off">${local() ? `<h3>Сервер игры не запущен</h3><p>Запусти в папке игры <b>start.bat</b> (или <b>node server.js</b>) и открой http://localhost:3000</p>` : '<h3>Мультиплеер на сайте пока недоступен</h3><p>Играть с друзьями можно на компьютере с папкой игры. А здесь работает одиночная игра.</p>'}</section></div>`); }
-    me = Profiles.current();
+    stop(); const g = gen;
+    try { if (!(await (await fetch('api/ping')).json()).ok) throw 0; } catch { if (g !== gen) return; ui.showNet(); return show('off', `${head('Мультиплеер', 'close', 'Главное меню')}<div class="body"><section class="bx off">${local() ? `<h3>Сервер игры не запущен</h3><p>Запусти в папке игры <b>start.bat</b> (или <b>node server.js</b>) и открой http://localhost:3000</p>` : '<h3>Мультиплеер на сайте пока недоступен</h3><p>Играть с друзьями можно на компьютере с папкой игры. А здесь работает одиночная игра.</p>'}</section></div>`); }
+    if (g !== gen) return; me = Profiles.current();
     if (me) return roomsScreen(); Pages.profile('multi');
   }
-  function roomsScreen() {
-    stop(); joining = null; room = null; ui.showNet();
+  // список комнат: карточки слева, справа та же карта, что на главной, но мышь её не трогает
+  function roomsScreen() { stop(); joining = null; room = null; seen = null; ui.turn(roomsDraw); refresh(gen); }
+  function roomsDraw() {
+    ui.showNet(); ui.homeMap(); ui.table(.5);
     show('rooms', `${head('Мультиплеер', 'close', 'Главное меню', `<span><i>Профиль: </i><b>${esc(me.name)}</b></span><button data-n="profile">Сменить</button>`)}
-      <div class="body split2"><section class="bx rl"><h3>Открытые комнаты<span>обновляется само</span></h3><div id="rooms" class="ls"><p class="none"><span>Загружаю…</span></p></div></section>
-      <section class="bx rnew"><h3>Своя комната</h3><form data-f="create"><input name="name" maxlength="32" placeholder="Название комнаты" aria-label="Название комнаты" required autocomplete="off"><input name="pass" type="password" maxlength="100" placeholder="Пароль (можно пустой)" aria-label="Пароль" autocomplete="new-password"><button class="b p">Создать комнату</button></form><p class="note">Друзья увидят комнату в своём списке. Год и сложность выберешь внутри.</p></section></div>${keys([['N', 'новая комната'], ['1–9', 'войти в комнату'], ['Enter', 'подтвердить'], ['Esc', 'меню']])}`);
-    shown = []; $('rooms')._h = ''; refresh(gen);
+      <div class="col"><section class="bx rl"><h3>Открытые комнаты<span>обновляется само</span></h3><div id="rooms" class="ls"><p class="none"><span>Загружаю…</span></p></div></section>
+      <section class="bx rnew"><h3>Своя комната</h3><form data-f="create"><input name="name" maxlength="32" placeholder="Название комнаты" aria-label="Название комнаты" required autocomplete="off"><input name="pass" type="password" maxlength="100" placeholder="Пароль (можно пустой)" aria-label="Пароль" autocomplete="new-password"><button class="b p">Создать комнату</button></form><p class="note">Друзья увидят её в своём списке. Год и сложность выберешь внутри.</p></section></div>${keys([['N', 'новая комната'], ['1–9', 'войти в комнату'], ['Enter', 'подтвердить'], ['Esc', 'меню']])}`);
+    shown = []; $('rooms')._h = '';
   }
   let shown = [];
   function drawRooms() {
-    const h = shown.length ? shown.map(r => `<div class="room"><button class="b grow" data-n="want" data-v="${r.id}"><span><b>${esc(r.name)}</b><small>Хозяин: ${esc(r.host)}${r.way ? ', старт из района' : ''}</small></span><span>${r.y} год</span><span>${r.players} из ${r.max}</span><span>${r.locked ? 'с паролем' : 'открыта'}</span><em>Войти</em></button>${joining === r.id ? `<form data-f="join"><input name="pass" type="password" maxlength="100" placeholder="Пароль комнаты" autocomplete="off"><button class="b p">Войти в комнату</button></form>` : ''}</div>`).join('') : '<p class="none"><span>Пока нет ни одной. Создай свою, друзья увидят её здесь.</span></p>';
+    const h = shown.length ? shown.map(r => `<div class="room"><button class="b grow" data-n="want" data-v="${r.id}"><span><b>${esc(r.name)}</b><small>Хозяин: ${esc(r.host)}</small></span><span>${r.players} из ${r.max}<small>${r.locked ? 'с паролем' : 'без пароля'}</small></span><span>${r.y} год<small>${r.way ? 'из района' : 'за область'}</small></span><em>Войти</em></button>${joining === r.id ? `<form data-f="join"><input name="pass" type="password" maxlength="100" placeholder="Пароль комнаты" autocomplete="off"><button class="b p">Войти в комнату</button></form>` : ''}</div>`).join('') : '<p class="none"><span>Пока нет ни одной. Создай свою, друзья увидят её здесь.</span></p>';
     const e = $('rooms'); if (e && e._h !== h && !(joining && e.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) { e.innerHTML = h; e._h = h; }
   }
   async function refresh(g) {
@@ -44,38 +46,73 @@ const Net = (() => {
   }
 
   // ---------- комната ----------
-  function enterRoom() { stop(); v = 0; noteSeen = 0; inGame = false; answered.ev.clear(); answered.of.clear(); answered.split.clear(); answered.ask.clear(); poll(gen); }
+  function enterRoom() { stop(); v = 0; noteSeen = 0; inGame = false; seen = null; answered.ev.clear(); answered.of.clear(); answered.split.clear(); answered.ask.clear(); poll(gen); }
   async function poll(g) {
     let wait = 0;
     try {
       const d = await api('sync?v=' + v); if (g !== gen) return; fails = 0;
-      if (d.phase === 'none') { if (inGame) { inGame = false; ui.toStart(); } ui.say('Комната закрыта', 1); return roomsScreen(); }
+      if (d.phase === 'none') { drawing = null; if (inGame) { inGame = false; ui.toStart(); } ui.say('Комната закрыта', 1); return roomsScreen(); }
       const changed = d.v !== v; v = d.v;
-      if (changed) { if (d.phase === 'lobby') lobby(d); else game(d); if (d.note && d.note.id !== noteSeen) { noteSeen = d.note.id; ui.say(d.note.text); } }
+      if (changed) { if (d.phase === 'lobby') lobby(d); else game(d); if (d.note && d.note.id !== noteSeen && !drawing) { noteSeen = d.note.id; ui.say(d.note.text); } }
       wait = d.phase === 'game' ? 200 : 100;
     } catch (e) { if (g !== gen) return; console.error(e); if (++fails === 3) ui.say('Связь с сервером пропала, пробую снова', 1); wait = 1500; }
     timer = setTimeout(() => poll(g), wait);
   }
-  const regName = (r, y) => y < 2020 && r === 'trk' ? 'Южно-Казахстанская' : DATA.regions[r].s;
+  // Комната: та же страница, что и одиночная игра, только вместе. Слева настройки и игроки, справа плакат своей области,
+  // внизу годы, над картой готовые фразы. Кто что выбрал, видно прямо на карте.
+  let seen = null, drawing = null, target = '';
+  const NEW = 1300, SAY = 4500; // мс: сколько въезжает новый игрок и висит фраза
+  function news(d) { // что изменилось с прошлого раза: вошли, вышли, готовы, сказали
+    const now = Date.now(), first = !seen, was = seen || { in: {}, say: {}, ok: {} }, nx = { in: {}, say: {}, ok: {} }, fx = new Set();
+    for (const p of d.players) {
+      nx.in[p.name] = was.in[p.name] ?? (first ? 0 : now); nx.ok[p.name] = p.ready; if (!first && !(p.name in was.in)) fx.add('join'); if (!first && p.ready && !was.ok[p.name]) fx.add('ready');
+      const w = was.say[p.name]; if (p.say) { const fresh = !w || w.id !== p.say.id; nx.say[p.name] = fresh ? { id: p.say.id, t: first ? 0 : now, at: performance.now() } : w; if (fresh && !first) { fx.add('say'); setTimeout(() => screen === 'lobby' && room && lobby(room), SAY + 50); } }
+    }
+    if (!first && Object.keys(was.in).some(n => !(n in nx.in))) fx.add('gone'); for (const k of ['join', 'gone', 'ready', 'say']) if (fx.has(k)) { Sound.play(k); break; } seen = nx;
+  }
+  const phrase = p => p.say && seen.say[p.name] && Date.now() - seen.say[p.name].t < SAY ? DATA.phrases[p.say.i] : '';
   function lobby(d) {
-    const way = d.cfg.way, areas = way ? Sim.wayAreas(d.cfg.y) : null, first = screen !== 'lobby' || !room || room.id !== d.id, y = d.cfg.y, sc = DATA.scenarios.find(s => s.y === y), regions = way ? Object.keys(areas) : Object.keys(DATA.regions).filter(r => !sc.merge[r]);
-    const my = d.players.find(p => p.you), byR = (a, b) => regName(a, y).localeCompare(regName(b, y), 'ru'), seat = p => way ? `${Sim.D0[p.d].n}, ${regName(p.region, y)}` : regName(p.region, y), HARD = ['лёгкий', 'средний', 'трудный'];
-    const mapChanged = first || room.cfg.y !== y || room.cfg.way !== way || room.you !== d.you || (room.players.find(p => p.you) || {}).d !== my.d; room = d;
-    const taken = new Set(d.players.filter(p => !p.you && p.region).map(p => p.region)), others = d.players.filter(p => !p.host);
-    const seg = (name, items, cur) => `<div class="seg">${items.map(([val, label]) => `<button data-n="${name}" data-v="${val}" class="${val === cur ? 'on' : ''}" ${d.host ? '' : 'disabled'}>${label}</button>`).join('')}</div>`;
-    const html = `${head(esc(d.name), 'leave', 'Выйти из комнаты')}<div class="sides"><div class="side left"><h3>Игроки<span>${d.players.length} из ${regions.length}</span></h3><div class="pls">${d.players.map(p => `<div class="pl-row"><span class="sw" style="background:${p.region ? DATA.regions[p.region].col : 'transparent'}"></span><b>${esc(p.name)}${p.you ? ' (ты)' : ''}</b><span class="rg mut">${p.region ? esc(seat(p)) : way ? 'Случайный' : 'Случайная'}</span><span class="st ${p.host || p.ready ? 'good' : 'mut'}">${p.host ? 'хозяин' : p.ready ? 'готов' : 'ждём'}</span></div>`).join('')}${Array.from({ length: regions.length - d.players.length }, () => '<div class="pl-row free"><span class="sw"></span><span>Свободно</span></div>').join('')}</div></div><div class="side right"><h3>Режим</h3>${seg('way', [[0, 'За область'], [1, 'Из района']], way)}<h3>${way ? 'Мой район' : 'Моя область'}</h3>${way ? `<div class="rnd"><select data-c="pickd" aria-label="Мой район"><option value="">Сюрприз: узнаю в игре</option>${regions.sort(byR).map(r => `<optgroup label="${esc(regName(r, y))}${taken.has(r) ? ' (занята)' : ''}">${areas[r].slice().sort((a, b) => Sim.D0[a].n.localeCompare(Sim.D0[b].n, 'ru')).map(k => `<option value="${k}" ${my.d === k ? 'selected' : ''} ${taken.has(r) ? 'disabled' : ''}>${esc(Sim.D0[k].n)}: ${HARD[Sim.wayHard(k)]}</option>`).join('')}</optgroup>`).join('')}</select><button class="b" data-n="rnd" title="Выпадет любой район в свободной области. Не понравился, жми ещё раз">Случайный</button></div>` : `<select data-c="pick" aria-label="Моя область"><option value="">Случайная</option>${regions.sort((a, b) => regName(a, y).localeCompare(regName(b, y), 'ru')).map(r => `<option value="${r}" ${d.you === r ? 'selected' : ''} ${taken.has(r) ? 'disabled' : ''}>${esc(regName(r, y))}${taken.has(r) ? ' (занята)' : ''}</option>`).join('')}</select>`}<p class="note">${way ? 'Можно нажать на карту. В одной области только один игрок.' : 'Можно выбрать и нажатием на карту.'}</p>
-      <h3>Период</h3>${seg('year', DATA.scenarios.map(s => [s.y, s.y]), y)}<p class="note l3"><b>${esc(sc.t)}.</b> ${esc(sc.d)}</p>
-      <h3>Сложность ИИ</h3>${seg('diff', DATA.difficulty.map(x => [x.id, x.n]), d.cfg.diff)}<p class="note l3">${esc(DATA.difficulty[d.cfg.diff].d)} Остальными областями играет ИИ.</p>
-      <div class="go">${d.host ? `<button class="b p" data-n="start" ${others.every(p => p.ready) ? '' : 'disabled'}>Начать игру</button>` : `<button class="b p ${d.ready ? 'on' : ''}" data-n="ready">${d.ready ? 'Готов ✓ (отменить)' : 'Я готов'}</button>`}</div></div></div>${keys(d.host ? [['Enter', 'начать игру'], ['Esc', 'дважды: выйти']] : [['Пробел', 'готов'], ['Esc', 'дважды: выйти']])}`;
-    ui.showNet(); show('lobby', html);
-    if (mapChanged) { ui.showMap(y, d.you, way ? my.d : null); ui.relayout(); }
+    const first = screen !== 'lobby' || !room || room.id !== d.id; if (first) seen = null; const was = first ? null : room; room = d; news(d);
+    if (first) { target = ''; ui.turn(() => { ui.showNet(); if (ui.yearNow() !== d.cfg.y) ui.stageMap(d.cfg.y, d.cfg.diff); show('lobby', lobbyHtml(d)); }); } else { if (was.cfg.y !== d.cfg.y) ui.stageMap(d.cfg.y, d.cfg.diff); show('lobby', lobbyHtml(d)); }
+    const L = new Map(), my = d.players.find(p => p.you), key = p => d.cfg.way ? p.d && '#' + p.d : p.region; for (const p of d.players) if (key(p)) L.set(key(p), p.you ? '230,177,74' : '236,236,224');
+    ui.table(.42); View.hold(L); View.spot(key(my) || null); // выбранные области светятся, остальная страна темнее
+    const old = View.st.tags || []; View.st.tags = d.players.filter(p => p.region).map(p => { const o = old.find(t => t.n === p.name && t.o === p.region && t.d === (d.cfg.way ? p.d : null)); return { o: p.region, d: d.cfg.way ? p.d : null, n: p.name, you: p.you, ok: p.ready, say: phrase(p), sayAt: seen.say[p.name] ? seen.say[p.name].at : 0, at: o ? o.at : performance.now() }; }); View.touch();
+    const i = info(d), t = i.name + d.cfg.y; $('net').style.setProperty('--me', i.col); if (t !== target) { target = t; Solo.grow(ui.posterVal(i), ui.calm(), $('net')); }
+  }
+  function info(d) {
+    const c = d.cfg, my = d.players.find(p => p.you), busy = new Set(d.players.filter(p => !p.you && p.region).map(p => p.region)); if (my.region) return c.way ? ui.infoWay(my.d, c.y) : ui.infoRegion(my.region, c.y);
+    const A = c.way ? Sim.wayAreas(c.y) : null, n = A ? Object.keys(A).filter(r => !busy.has(r)).reduce((s, r) => s + A[r].length, 0) : total(d) - busy.size; return ui.infoRand(c, n, 'Когда все готовы, свет побежит по карте и найдёт место каждому, кто не выбрал. Хочешь выбрать сам, нажми на карту.');
+  }
+  const total = d => d.cfg.way ? Object.keys(Sim.wayAreas(d.cfg.y)).length : Object.keys(DATA.regions).filter(r => !DATA.scenarios.find(s => s.y === d.cfg.y).merge[r]).length;
+  function lobbyHtml(d) {
+    const c = d.cfg, Y = DATA.scenarios, y0 = Y[0].y, span = Y[Y.length - 1].y - y0, pos = y => ((y - y0) / span * 100).toFixed(1) + '%', my = d.players.find(p => p.you), busy = new Set(d.players.filter(p => !p.you && p.region).map(p => p.region)), others = d.players.filter(p => !p.host), wait = others.filter(p => !p.ready), all = total(d), rest = all - d.players.length, lock = d.host ? '' : 'disabled', now = Date.now();
+    const seg = (name, items, cur) => `<div class="seg">${items.map(([v, n]) => `<button data-n="${name}" data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}" ${lock}>${n}</button>`).join('')}</div>`;
+    const seat = p => p.region ? c.way ? Sim.D0[p.d].n : DATA.regions[p.region].s : 'жребий', st = p => p.host ? '<em class="hs">хозяин</em>' : p.ready ? '<em class="ok">готов ✓</em>' : '<em>выбирает</em>';
+    const row = p => { const s = phrase(p); return `<div class="pr${now - seen.in[p.name] < NEW ? ' new' : ''}${p.you ? ' you' : ''}" data-k="${esc(p.name)}"><span class="sw${p.region ? '' : ' un'}" style="background:${p.region ? DATA.regions[c.way ? 'd' + p.d : p.region].col : 'transparent'}"></span><b>${esc(p.name)}</b>${s ? `<q>${esc(s)}</q>` : `<small>${esc(seat(p))}</small>`}${st(p)}</div>`; };
+    const names = l => l.length > 2 ? `${l.length} ${ui.plural(l.length, 'игрока', 'игроков', 'игроков')}` : l.map(p => esc(p.name)).join(' и ');
+    const foot = d.host ? `<div class="go"><button class="b p${others.length && !wait.length ? ' lit' : ''}" data-n="start" ${wait.length ? 'disabled' : ''}>Начать игру <kbd>Enter</kbd></button><p>${wait.length ? `Ждём: ${names(wait)}` : others.length ? 'Все готовы' : 'Можно начать и одному'}</p></div>`
+      : `<div class="go"><button class="b ${d.ready ? 'on' : 'p'}" data-n="ready">${d.ready ? 'Готов ✓' : 'Готов'} <kbd>Пробел</kbd></button><p>${!d.ready ? 'Хозяин начнёт, когда готовы все' : wait.length ? `Ждём: ${names(wait)}` : 'Все готовы, ждём хозяина'}</p></div>`;
+    return `<header class="ph"><button class="back" data-n="leave" data-back>← <span>Выйти из комнаты</span> <kbd>Esc</kbd></button><h2 class="nt" style="--nt:${Math.max(1.02, Math.min(1.8, 32 / d.name.length)).toFixed(2)}" title="${esc(d.name)}">${esc(d.name)}</h2></header>
+      <div class="solo"><div class="left"><section class="cx set">${seg('way', [[0, 'За область'], [1, 'Из района']], c.way)}<label><span class="mut">Выбери здесь или нажми на карту</span>${c.way ? `<select data-c="pickd" aria-label="Мой район"><option value="" ${my.d ? '' : 'selected'}>Решит жребий</option>${ui.wayOptions(c.y, my.d, busy)}</select>` : `<select data-c="pick" aria-label="Моя область"><option value="" ${my.region ? '' : 'selected'}>Случайная</option>${ui.regionOptions(my.region, busy)}</select>`}</label>
+        <div class="riv"><h3>Соперники${d.host ? '' : '<span>меняет хозяин</span>'}</h3>${seg('diff', DATA.difficulty.map(x => [x.id, x.n]), c.diff)}</div></section>
+      <section class="cx crewx"><h3>Игроки<span>${d.players.length} из ${all}</span></h3><div class="prs${d.players.length > 7 ? ' two' : ''}">${d.players.map(row).join('')}</div><p class="note">${rest > 0 ? c.way ? 'Остальные области возьмёт ИИ' : rest === 1 ? 'Последнюю область возьмёт ИИ' : `Ещё ${ui.lots(rest, 0)} возьмёт ИИ` : 'Все места заняты'}</p></section></div>
+      <div class="right poster">${ui.posterHtml(info(d), foot)}</div>
+      <nav class="line" aria-label="Год начала"><div class="years" style="--x:${pos(c.y)}">${Y.map(s => `<button data-n="year" data-v="${s.y}" style="--x:${pos(s.y)}" class="${s.y === c.y ? 'on' : s.y < c.y ? 'past' : ''}" aria-pressed="${s.y === c.y}" ${lock}><strong>${s.y}</strong><i></i><b>${s.t}</b></button>`).join('')}</div><p class="yeard">${esc(Y.find(s => s.y === c.y).d)}</p></nav>
+      <div class="phr" role="group" aria-label="Готовые фразы">${DATA.phrases.map((t, i) => `<button data-n="say" data-v="${i}">${esc(t)}</button>`).join('')}</div></div>`;
   }
   function game(d) {
-    const S = d.S; speed = d.speed; room = d; screen = null;
+    const S = d.S; speed = d.speed;
     S.ev = S.ev.filter(e => !answered.ev.has(e.id)); S.of = S.of.filter(o => !answered.of.has(o.id)); S.split = (S.split || []).filter(o => !answered.split.has(o.id)); S.ask = (S.ask || []).filter(o => !answered.ask.has(o.id));
-    const first = !inGame; inGame = true; ui.remote(S, d.you, speed, first);
+    if (drawing) { drawing.d = d; return; }
+    const first = !inGame; if (first && screen === 'lobby' && d.lots && d.lots.some(l => l.you) && !ui.calm()) return draw(d);
+    room = d; screen = null; inGame = true; ui.remote(S, d.you, speed, first); if (first) act('game/here');
   }
-  function leave() { stop(); inGame = false; act('room/leave').then(() => me && roomsScreen()); }
+  function draw(d) { // партия началась: страница уходит, остаётся карта и общий жребий
+    const my = drawing = { d }; screen = null;
+    const end = soft => { if (drawing !== my) return; drawing = null; room = my.d; inGame = true; ui.remote(my.d.S, my.d.you, my.d.speed, true, soft); if (my.d.note) { noteSeen = my.d.note.id; ui.say(my.d.note.text); } act('game/here'); };
+    ui.roomDraw(d, () => my.d.S).then(() => end(true), e => { console.error(e); end(false); });
+  }
+  function leave() { stop(); inGame = false; drawing = null; act('room/leave').then(() => me && roomsScreen()); }
 
   // ---------- партия ----------
   function cmd(c) {
@@ -94,7 +131,7 @@ const Net = (() => {
     else if (k === 'year') act('lobby/settings', { y: +val });
     else if (k === 'diff') act('lobby/settings', { diff: +val });
     else if (k === 'way') act('lobby/settings', { way: +val });
-    else if (k === 'rnd') { const my = room.players.find(p => p.you), busy = new Set(room.players.filter(p => !p.you && p.region).map(p => p.region)), A = Sim.wayAreas(room.cfg.y), l = Object.keys(A).filter(r => !busy.has(r)).flatMap(r => A[r]).filter(d => d !== my.d); act('lobby/pick', { d: l[Math.random() * l.length | 0] }); }
+    else if (k === 'say') act('lobby/say', { i: +val });
     else if (k === 'ready') act('lobby/ready', { ready: !room.ready });
     else if (k === 'start') act('lobby/start');
   });
@@ -119,7 +156,11 @@ const Net = (() => {
 
   return {
     attach(x) { ui = x; }, open, show, cmd, time, leave,
-    mapPick(r, d) { if (screen === 'lobby') act('lobby/pick', room && room.cfg.way ? { d } : { region: r }); },
+    mapPick(r, d) {
+      if (screen !== 'lobby' || !room) return; const q = room.players.find(p => p.region === r && !p.you), no = m => { ui.say(m, 1); Sound.play('no'); }; if (q) return no(`Здесь уже ${q.name}. Выбери другую область`);
+      if (room.cfg.way) { const l = Sim.wayAreas(room.cfg.y)[r]; if (!l) return no('Эта область слишком мала для такого старта'); if (!l.includes(d)) return no('Это центр области, его предстоит взять'); }
+      Sound.play('select'); act('lobby/pick', room.cfg.way ? { d } : { region: r });
+    },
     get online() { return inGame; }, get players() { return room ? room.players : []; }
   };
 })();

@@ -23,7 +23,7 @@ const Pages = (() => {
   const sound = () => typeof Sound === 'undefined' ? null : Sound;
 
   // Размеры плиток постоянные: «Продолжить» стоит на своём месте и тогда, когда сохранений ещё нет.
-  const home = () => ui.fromStart(drawHome);
+  const home = () => ui.turn(drawHome);
   function drawHome() {
     if (typeof Sound !== 'undefined') Sound.setMood('menu');
     after = null; forget = null;
