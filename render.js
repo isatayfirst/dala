@@ -208,6 +208,7 @@ const View = (() => {
     if (st.mode === 'res') { const q = Sim.D0[id]; const m = [['oil', '#3a3440'], ['metal', '#a9683f'], ['coal', '#5a5f68'], ['uran', '#7f9a35'], ['food', '#d8b54e']].map(([k, c]) => [k === 'food' ? q.food * .62 : q[k], c]).sort((a, b) => b[0] - a[0])[0]; return m[0] ? mix('#e9e7de', m[1], .25 + m[0] * .25) : '#e2dfd5'; }
     if (st.mode === 'pop') return mix('#eceae1', '#9c2f45', Math.min(1, Math.pow(d.pop / 1500, .42)));
     if (st.mode === 'dip' && me) { const o = d.o, b = S.r[o] && S.r[o].bloc; if (b) return o === me ? mix(blocCol(b), '#ffffff', .28) : blocCol(b); if (o === me) return '#2b8ea0'; if (Sim.war(S, me, o)) return '#8e1622'; if (Sim.ally(S, me, o)) return '#2f7d4f'; const r = Sim.rel(S, me, o); return r >= 0 ? mix('#d9d6ca', '#6fae84', Math.min(1, r / 60)) : mix('#d9d6ca', '#c9584a', Math.min(1, -r / 60)); }
+    if (st.mode === 'bld' && st.bm && st.bm[id]) return st.bm[id].c;
     return col(d.o);
   }
   // Сама карта (суша, краски, фактура, границы) рисуется в отдельный холст с запасом по краям и дальше просто
@@ -308,11 +309,13 @@ const View = (() => {
     scr(); lampDraw(); const still = G ? !moving : cam.k === L.k, halo = (t, x, y, f, c, w) => still ? stamp(t, x, y, f, c, w) : drift(t, x, y, f, c, w);
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     const lf = k < .9 ? 1 : Math.max(0, 1 - (k - .9) * 6);
-    if (lf > 0) { if (dip()) names(now, lf, still); for (const L of own.lab) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9) * shade(L.o); if (k < .17 && L.o !== st.pick && L.o !== me) continue; const s = labS(L), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); if (dip() && L.o !== me && S.r[L.o]) { const v = Math.round(Sim.rel(S, me, L.o)); halo((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), x, y + (L.t.length + 1) / 2 * s * 1.12, `700 ${Math.max(10, s * .9)}px "Golos Text", sans-serif`, v > 0 ? '#b9efc4' : v < 0 ? '#ffb3a8' : IVORY, 3); } } cx.globalAlpha = 1; }
+    if (lf > 0) { if (dip()) names(now, lf, still); for (const L of own.lab) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9) * shade(L.o); if (k < .17 && L.o !== st.pick && L.o !== me || st.mode === 'bld' && L.o === me) continue; const s = labS(L), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); if (dip() && L.o !== me && S.r[L.o]) { const v = Math.round(Sim.rel(S, me, L.o)); halo((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), x, y + (L.t.length + 1) / 2 * s * 1.12, `700 ${Math.max(10, s * .9)}px "Golos Text", sans-serif`, v > 0 ? '#b9efc4' : v < 0 ? '#ffb3a8' : IVORY, 3); } } cx.globalAlpha = 1; }
     if (k > 1.02) { for (const id in P.d) { const q = P.d[id]; cx.globalAlpha = Math.min(1, (k - 1.02) * 6) * shade(S.d[id].o); if (!on(q.b) || (q.b[2] - q.b[0]) * k < 80) continue; const [x, y] = toS(...q.c); halo(id === 'astana' ? kzCity(Sim.D0.astana.n) : KZ.districts[id], x, y + 15, `500 ${k > 2 ? 13 : 11.5}px "Golos Text", sans-serif`, '#fff', 3); } cx.globalAlpha = 1; }
     cx.textAlign = 'left'; const caps = new Set(S.r ? Object.values(S.r).filter(r => r.alive).map(r => r.cap) : []); for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; cx.globalAlpha = c.d && S.d[c.d] ? shade(S.d[c.d].o) : 1; const cap = c.t < 3 && caps.has(c.d), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; if (!G) { cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
     cx.globalAlpha = 1; tags(now); if (k > 1.7 && S.d && !G) builds(on);
-    if (S.u) armies(now, on, gap);
+    if (S.u && st.mode === 'bld' && st.bm) board(on, halo);
+    if (S.u && st.mode !== 'bld' && (st.arrows || st.draw)) fronts(now, halo);
+    if (S.u && st.mode === 'bld' && !st.units.size) { stacks = []; if (G) G.stacks([], now); } else if (S.u) armies(now, on, gap);
     if (S.u) seats(halo); if (S.u && dip()) marks(now, halo);
     if (SP) { // названия свободных районов, отметка и расходящееся кольцо на только что взятом
       cx.textAlign = 'center'; cx.textBaseline = 'middle';
@@ -331,6 +334,45 @@ const View = (() => {
   }
   function builds(on) { // маленькие значки зданий под названием района
     for (const id in P.d) { const q = P.d[id]; if (!on(q.b)) continue; const b = S.d[id].b, ks = Object.keys(b).filter(x => b[x]); if (!ks.length || (q.b[2] - q.b[0]) * cam.k < 130) continue; const [x, y] = toS(...q.c), w = 19; ks.forEach((t, i) => { const X = x + (i - (ks.length - 1) / 2) * w, Y = y + 34; cx.fillStyle = 'rgba(247,246,241,.92)'; cx.beginPath(); cx.roundRect(X - 8, Y - 8, 16, 16, 4); cx.fill(); cx.save(); cx.translate(X - 6.5, Y - 6.5); cx.scale(13 / 24, 13 / 24); cx.strokeStyle = INK; cx.lineWidth = 2.2; cx.stroke(BI[t]); cx.restore(); for (let j = 0; j < b[t]; j++) { cx.fillStyle = INK; cx.fillRect(X - 6 + j * 4.4, Y + 9.5, 3.2, 2.2); } }); }
+  }
+  // «Карта стройки»: на каждом своём районе специализация, беды и ход стройки. Состояние собирает buildmap.js
+  function chip(t, x, y, r, bg, fg) { cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = bg; cx.fill(); cx.lineWidth = 1.4; cx.strokeStyle = INK; cx.stroke(); if (!BI[t]) return; const z = r * 1.35 / 24; cx.save(); cx.translate(x - 12 * z, y - 12 * z); cx.scale(z, z); cx.strokeStyle = fg; cx.lineWidth = 2.3; cx.stroke(BI[t]); cx.restore(); }
+  function board(on, halo) {
+    cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    for (const id in P.d) {
+      const b = st.bm[id], q = P.d[id]; if (!b || b.far || !on(q.b)) continue; const w = (q.b[2] - q.b[0]) * cam.k, [x, y] = toS(...q.c), big = w > 92, r = big ? 11 : 8.5; if (w < 26) continue;
+      if (b.ic) chip(b.ic, x, y - (big ? 8 : 0), r, '#f7f6f1', INK); else { cx.beginPath(); cx.arc(x, y - (big ? 8 : 0), r, 0, 7); cx.fillStyle = '#fff'; cx.fill(); cx.setLineDash([3, 2]); cx.lineWidth = 1.6; cx.strokeStyle = '#8d2430'; cx.stroke(); cx.setLineDash([]); cx.fillStyle = '#8d2430'; cx.font = `800 ${r * 1.3}px "Golos Text", sans-serif`; cx.fillText('?', x, y - (big ? 7.5 : -.5)); }
+      if (big && cam.k <= 1.02) halo(id === 'astana' ? kzCity(Sim.D0.astana.n) : KZ.districts[id], x, y + 11, '600 11px "Golos Text", sans-serif', '#fff', 3.4);
+      if (w > 48) b.bad.forEach((t, i) => chip(t, x + (i - (b.bad.length - 1) / 2) * 17, y - (big ? 30 : 19), 7.5, b.hot ? '#d1323f' : '#e07a3c', '#fff'));
+      if (b.q) { const bw = Math.min(54, Math.max(30, w * .5)), by = y + (big ? 24 : 15); cx.beginPath(); cx.roundRect(x - bw / 2, by - 3.5, bw, 7, 3.5); cx.fillStyle = 'rgba(20,28,30,.8)'; cx.fill(); if (b.q.v > 0) { cx.beginPath(); cx.roundRect(x - bw / 2 + 1, by - 2.5, Math.max(5, (bw - 2) * Math.min(1, b.q.v)), 5, 2.5); cx.fillStyle = '#f2c14e'; cx.fill(); } chip(b.q.b, x - bw / 2 - 5, by, 7.5, '#f2c14e', INK); }
+    }
+  }
+  // Стрелы наступления: st.arrows — идущие, st.draw — та, что рисуют сейчас. Вид стрелы показывает тактику, цвет — шанс.
+  const TONE = { good: '#3f9d6b', mid: '#e0a23a', bad: '#cf4450', off: '#9aa3a5' };
+  function curve(p) { const c = new Path2D(); c.moveTo(...p[0]); for (let i = 1; i < p.length - 1; i++) c.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); c.lineTo(...p[p.length - 1]); return c; }
+  function fat(p, tac, c, now, dim) { // p — точки на экране
+    if (p.length < 2) return; const w = (tac === 'wide' ? 15 : tac === 'blitz' ? 7 : 9.5) * (cam.k < .4 ? .75 : 1), e = p[p.length - 1], f = p[p.length - 2], an = Math.atan2(e[1] - f[1], e[0] - f[0]), hd = w * 2.1, s = [e[0] - hd * .8 * Math.cos(an), e[1] - hd * .8 * Math.sin(an)], body = curve([...p.slice(0, -1), s]);
+    const head = (x, y, a, k) => { const h = new Path2D(); h.moveTo(x, y); h.lineTo(x - hd * k * Math.cos(a - .52), y - hd * k * Math.sin(a - .52)); h.lineTo(x - hd * k * .7 * Math.cos(a), y - hd * k * .7 * Math.sin(a)); h.lineTo(x - hd * k * Math.cos(a + .52), y - hd * k * Math.sin(a + .52)); h.closePath(); return h; };
+    const heads = tac === 'pincer' ? [-1, 1].map(q => head(e[0] - w * 1.1 * q * Math.sin(an) , e[1] + w * 1.1 * q * Math.cos(an), an - q * .35, .85)) : [head(e[0], e[1], an, tac === 'wide' ? 1.25 : 1.15)];
+    cx.save(); cx.globalAlpha = dim ? .45 : .95; cx.lineJoin = 'round'; cx.lineCap = tac === 'siege' ? 'butt' : 'round'; cx.strokeStyle = INK; cx.lineWidth = w + 3.4; cx.stroke(body); cx.lineWidth = 3.4; for (const h of heads) cx.stroke(h);
+    cx.strokeStyle = c; cx.lineWidth = w; if (tac === 'siege') cx.setLineDash([w * 1.5, w * .55]); cx.stroke(body); cx.setLineDash([]); cx.fillStyle = c; for (const h of heads) cx.fill(h);
+    if (tac === 'deep') { cx.strokeStyle = 'rgba(20,28,30,.75)'; cx.lineWidth = w * .42; cx.stroke(body); } // полая
+    if (tac === 'blitz') { cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = w * .4; cx.setLineDash([w * 1.3, w * 2]); cx.lineDashOffset = st.calm ? 0 : -now / 22; cx.stroke(body); cx.setLineDash([]); if (!st.calm) live = true; }
+    cx.restore();
+  }
+  function pill(t, x, y, c, f = 12) { cx.font = `700 ${f}px "Golos Text", sans-serif`; const w = cx.measureText(t).width + 11, h = f + 6; cx.beginPath(); cx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); cx.fillStyle = c; cx.fill(); cx.lineWidth = 1.4; cx.strokeStyle = INK; cx.stroke(); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x, y + .5); }
+  function fronts(now, halo) {
+    const pt = d => toS(...P.d[d].c), D = st.draw;
+    if (!(D && D.edit)) for (const a of st.arrows || []) { const all = [a.base, ...a.path].filter(d => d && P.d[d]).map(pt), k = Math.max(0, Math.min(a.i, a.path.length - 1)); fat(all.slice(k), a.tac, TONE[a.tone], now, !!D); }
+    if (!D) for (const a of st.arrows || []) { const [x, y] = pt(a.path[a.path.length - 1]); pill(a.st === 'pause' ? `${a.n} пауза` : a.st === 'wait' ? `${a.n} ждёт` : a.st === 'back' ? `${a.n} отход` : String(a.n), x, y - 20, TONE[a.tone]); }
+    if (!D) return; const L = D.mode === 'line' ? (D.plan || []) : D.path.length ? [{ path: D.path, F: D.F, tac: D.use }] : [], tn = c => c >= 65 ? 'good' : c >= 40 ? 'mid' : 'bad', wave = st.calm ? .5 : (Math.sin(now / 260) + 1) / 2;
+    if (D.mode === 'line') { for (const d of D.line) { const [x, y] = pt(d); cx.beginPath(); cx.arc(x, y, 13, 0, 7); cx.fillStyle = 'rgba(242,193,78,.55)'; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = INK; cx.stroke(); } }
+    for (const q of L) {
+      if (q.path.length === 1) { const [x, y] = pt(q.path[0]); cx.beginPath(); cx.arc(x, y, 9, 0, 7); cx.fillStyle = '#f2c14e'; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = INK; cx.stroke(); }
+      fat(q.path.map(pt), q.tac, TONE[q.F ? tn(q.F.chance) : 'off'], now); if (!q.F) continue; const small = q.F.steps.length > 6 && cam.k < .8;
+      q.F.steps.forEach((s, i) => { const [x, y] = pt(s.d); if (s.chance !== undefined) { pill(`${s.chance}%`, x, y - 17, TONE[tn(s.chance)], small ? 11 : 12.5); if (!small && cam.k > .45) halo(`${Math.max(1, s.days)} дн.${s.loss >= .005 ? `, −${Math.round(s.loss * 100)}%` : ''}`, x, y + 15, '600 11.5px "Golos Text", sans-serif', '#fff', 3.4); } else if (s.off) pill('?', x, y - 17, TONE.off, 12); });
+    }
+    if (D.mode === 'draw' && D.path.length) { const last = D.path[D.path.length - 1]; for (const n of Sim.M.nb[last]) if (st.place && st.place[n] && !D.path.includes(n)) { const [x, y] = pt(n); cx.beginPath(); cx.arc(x, y, 5 + wave * 2.5, 0, 7); cx.fillStyle = 'rgba(255,255,255,.85)'; cx.fill(); cx.lineWidth = 1.6; cx.strokeStyle = INK; cx.stroke(); } if (!st.calm) live = true; }
   }
   let BI = {}; const setIcons = o => { for (const k in o) BI[k] = new Path2D(o[k]); };
   let stacks = [];

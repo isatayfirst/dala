@@ -37,7 +37,7 @@ const Net = (() => {
   }
   let shown = [];
   function drawRooms() {
-    const h = shown.length ? shown.map(r => `<div class="room"><button class="b grow" data-n="want" data-v="${r.id}"><span><b>${esc(r.name)}</b><small>Хозяин: ${esc(r.host)}</small></span><span>${r.players} из ${r.max}<small>${r.locked ? 'с паролем' : 'без пароля'}</small></span><span>${r.y} год<small>${r.way ? 'из района' : 'за область'}</small></span><em>Войти</em></button>${joining === r.id ? `<form data-f="join"><input name="pass" type="password" maxlength="100" placeholder="Пароль комнаты" autocomplete="off"><button class="b p">Войти в комнату</button></form>` : ''}</div>`).join('') : '<p class="none"><span>Пока нет ни одной. Создай свою, друзья увидят её здесь.</span></p>';
+    const h = shown.length ? shown.map(r => `<div class="room"><button class="b grow" data-n="want" data-v="${r.id}"><span><b>${esc(r.name)}</b><small>Хозяин: ${esc(r.host)}</small></span><span>${r.players} из ${r.max}<small>${r.locked ? 'с паролем' : 'без пароля'}</small></span><span>${r.y} год<small>${r.mode === 'conq' ? 'завоевание, ' : ''}${r.way ? 'из района' : 'за область'}</small></span><em>Войти</em></button>${joining === r.id ? `<form data-f="join"><input name="pass" type="password" maxlength="100" placeholder="Пароль комнаты" autocomplete="off"><button class="b p">Войти в комнату</button></form>` : ''}</div>`).join('') : '<p class="none"><span>Пока нет ни одной. Создай свою, друзья увидят её здесь.</span></p>';
     const e = $('rooms'); if (e && e._h !== h && !(joining && e.contains(document.activeElement) && document.activeElement.tagName === 'INPUT')) { e.innerHTML = h; e._h = h; }
   }
   async function refresh(g) {
@@ -94,7 +94,7 @@ const Net = (() => {
     const foot = d.host ? `<div class="go"><button class="b p${others.length && !wait.length ? ' lit' : ''}" data-n="start" ${wait.length ? 'disabled' : ''}>Начать игру <kbd>Enter</kbd></button><p>${wait.length ? `Ждём: ${names(wait)}` : others.length ? 'Все готовы' : 'Можно начать и одному'}</p></div>`
       : `<div class="go"><button class="b ${d.ready ? 'on' : 'p'}" data-n="ready">${d.ready ? 'Готов ✓' : 'Готов'} <kbd>Пробел</kbd></button><p>${!d.ready ? 'Хозяин начнёт, когда готовы все' : wait.length ? `Ждём: ${names(wait)}` : 'Все готовы, ждём хозяина'}</p></div>`;
     return `<header class="ph"><button class="back" data-n="leave" data-back>← <span>Выйти из комнаты</span> <kbd>Esc</kbd></button><h2 class="nt" style="--nt:${Math.max(1.02, Math.min(1.8, 32 / d.name.length)).toFixed(2)}" title="${esc(d.name)}">${esc(d.name)}</h2></header>
-      <div class="solo"><div class="left"><section class="cx set">${seg('way', [[0, 'За область'], [1, 'Из района']], c.way)}<label><span class="mut">Выбери здесь или нажми на карту</span>${c.way ? `<select data-c="pickd" aria-label="Мой район"><option value="" ${my.d ? '' : 'selected'}>Решит жребий</option>${ui.wayOptions(c.y, my.d, busy)}</select>` : `<select data-c="pick" aria-label="Моя область"><option value="" ${my.region ? '' : 'selected'}>Случайная</option>${ui.regionOptions(my.region, busy)}</select>`}</label>
+      <div class="solo"><div class="left"><section class="cx set">${seg('mode', [['', 'Обычный'], ['conq', 'Завоевание']], c.mode || '')}${seg('way', [[0, 'За область'], [1, 'Из района']], c.way)}<label><span class="mut">Выбери здесь или нажми на карту</span>${c.way ? `<select data-c="pickd" aria-label="Мой район"><option value="" ${my.d ? '' : 'selected'}>Решит жребий</option>${ui.wayOptions(c.y, my.d, busy)}</select>` : `<select data-c="pick" aria-label="Моя область"><option value="" ${my.region ? '' : 'selected'}>Случайная</option>${ui.regionOptions(my.region, busy)}</select>`}</label>
         <div class="riv"><h3>Соперники${d.host ? '' : '<span>меняет хозяин</span>'}</h3>${seg('diff', DATA.difficulty.map(x => [x.id, x.n]), c.diff)}</div></section>
       <section class="cx crewx"><h3>Игроки<span>${d.players.length} из ${all}</span></h3><div class="prs${d.players.length > 7 ? ' two' : ''}">${d.players.map(row).join('')}</div><p class="note">${rest > 0 ? c.way ? 'Остальные области возьмёт ИИ' : rest === 1 ? 'Последнюю область возьмёт ИИ' : `Ещё ${ui.lots(rest, 0)} возьмёт ИИ` : 'Все места заняты'}</p></section></div>
       <div class="right poster">${ui.posterHtml(info(d), foot)}</div>
@@ -132,6 +132,7 @@ const Net = (() => {
     else if (k === 'year') act('lobby/settings', { y: +val });
     else if (k === 'diff') act('lobby/settings', { diff: +val });
     else if (k === 'way') act('lobby/settings', { way: +val });
+    else if (k === 'mode') act('lobby/settings', { mode: val });
     else if (k === 'say') act('lobby/say', { i: +val });
     else if (k === 'ready') act('lobby/ready', { ready: !room.ready });
     else if (k === 'start') act('lobby/start');
