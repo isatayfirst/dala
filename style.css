@@ -422,3 +422,6 @@ button.key{background:#f4f3ea;color:var(--dark);box-shadow:0 .22rem 0 #a9ada1;tr
 .pol{display:grid;grid-template-columns:minmax(0,11rem) 1fr;gap:.6rem;align-items:center;padding:.3rem .6rem;border-radius:.5rem;background:var(--card)}.pol .dnm{display:grid;text-align:left;background:none}.pol .dnm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pol .acts{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:flex-end;margin:0}.pol .b{font-size:.82rem}.pol .yes{box-shadow:inset 0 0 0 .1rem var(--gold)}.ok1{font-style:normal;color:var(--mut);font-size:.82rem;align-self:center;padding:0 .4rem}
 #panel[data-page=req] .ofl .cards{grid-template-rows:none!important;grid-auto-rows:minmax(8rem,auto)}
 .hrow .seg button{flex:0 0 auto;padding-inline:.8rem;white-space:nowrap}
+
+/* слои карты: ширину задают только кнопки, подписи слоя добавляют высоту и переносятся */
+#modes{display:block}#modes[hidden]{display:none}#modes .mds{display:flex;flex-wrap:wrap;gap:2px}#modes .leg{contain:inline-size;white-space:normal;margin-bottom:2px}#modes .leg span{white-space:nowrap}
