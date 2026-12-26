@@ -20,7 +20,7 @@
   const plural = (n, a, b, c) => { const x = n % 100, y = n % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
   const popT = p => p >= 1000 ? n2(p / 1000) + ' млн' : n0(p) + ' тыс.';
 
-  let S = null, me = null, R = null, screen = 'start', tab = null, sel = null, speed = 0, prev = 2, place = null, who = null, coF = { who: 'free', on: '', sort: 'cheap', regs: new Set() }, coRegs = false, coPage = 0, ofPage = 0, ofEdit = null, ofSeen = new Set(), cfg = { y: 2026, diff: 1, r: 'kyz', way: 0, d: '130', rand: true }, shownWon = false, opt = { snd: 1, guide: 1, anim: 1, g3d: 1 }, pre = null, acc = 0, down = false, logSeen = 0, lastMonth = -1, MAP = null, shownRise = new Set(), shownHeir = new Set(), dt3 = 'blds', dPage = 0, shownWin = false, shownLost = false, shownPick = -1, dead = false, secSeen = new Set();
+  let S = null, me = null, R = null, screen = 'start', tab = null, sel = null, speed = 0, prev = 2, place = null, who = null, coF = { who: 'free', on: '', sort: 'cheap', regs: new Set() }, coRegs = false, coPage = 0, ofPage = 0, ofEdit = null, ofSeen = new Set(), cfg = { y: 2026, diff: 1, r: 'kyz', way: 0, d: '130', rand: true }, shownWon = false, opt = { snd: 1, guide: 1, anim: 1, g3d: 1, spd: 2, stop: 0 }, pre = null, acc = 0, down = false, logSeen = 0, lastMonth = -1, MAP = null, shownRise = new Set(), shownHeir = new Set(), dt3 = 'blds', dPage = 0, shownWin = false, shownLost = false, shownPick = -1, dead = false, secSeen = new Set();
   const PHONE = matchMedia('(max-width:860px),(max-height:500px)'), phone = () => PHONE.matches, rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize); // те же условия стоят у laptop.css и phone.css
   const RATE = [0, 1.4, 4, 9, 20, 45];
   const store = { get(k) { try { return localStorage.getItem('dala.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('dala.' + k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem('dala.' + k); } catch { } } };
@@ -105,7 +105,7 @@
     poster(cfg.rand ? infoRand(cfg, Object.values(A).flat().length, SOLO_TD) : infoWay(cfg.d, cfg.y));
   }
   const seed = () => (Date.now() ^ Math.random() * 1e9) >>> 0;
-  function launch(s, t, ms, my) { S = s; enter(my); if (!calm()) { document.body.classList.add('arrive'); setTimeout(() => document.body.classList.remove('arrive'), 1900); } tab = t; speed = 0; paint(1); toHome(ms); SND.ev(); }
+  function launch(s, t, ms, my) { S = s; enter(my); if (!Net.online) prev = opt.spd; if (!calm()) { document.body.classList.add('arrive'); setTimeout(() => document.body.classList.remove('arrive'), 1900); } tab = t; speed = 0; paint(1); toHome(ms); SND.ev(); }
   function zoomIn(way, land, ms) { const u = rem(); View.pad(phone() ? phonePad() : { l: (way ? 58.6 : 52.6) * u, r: u, t: 5 * u, b: 4 * u }); View.glide(View.frame(land, .88), ms, 'soft'); } // сразу туда, где область окажется рядом с открытым разделом
   // общий жребий комнаты: d — первое состояние начатой партии, load ждёт самое свежее
   function roomDraw(d, load) {
@@ -131,9 +131,9 @@
   const SWAP = 900, SETTLE = 1150; let swapT = 0, ghost = null;
   function swapEnd() { clearTimeout(swapT); swapT = 0; if (ghost) { ghost.remove(); ghost = null; } for (const e of [$('net'), $('start')]) { if (e.classList.contains('leave')) e.hidden = true; e.classList.remove('leave', 'come', 'bare'); } }
   function swap(out, into) { out.hidden = false; out.classList.add('leave'); if (into) into.classList.add('come'); swapT = setTimeout(swapEnd, SETTLE); }
-  const LIVELY = /^(home|rooms|lobby|howto)$/, face = () => $('net').className.split(' ')[0];
+  const LIVELY = /^(home|rooms|lobby|howto|setup)$/, face = () => $('net').className.split(' ')[0];
   function cast() { // слепок того, что сейчас на экране
-    const n = $('net'), g = n.cloneNode(true); g.removeAttribute('id'); for (const e of g.querySelectorAll('[id]')) e.removeAttribute('id'); const a = n.querySelectorAll('select'), b = g.querySelectorAll('select'); a.forEach((e, i) => b[i].value = e.value); g.classList.remove('come'); g.classList.add('ghost'); g.classList.toggle('bare', document.body.classList.contains('spot')); g.inert = true; const c = n.querySelector('.fx'); if (c) g.querySelector('.fx').getContext('2d').drawImage(c, 0, 0); return g;
+    const n = $('net'), g = n.cloneNode(true); g.removeAttribute('id'); for (const e of g.querySelectorAll('[id]')) e.removeAttribute('id'); const a = n.querySelectorAll('select,input'), b = g.querySelectorAll('select,input'); a.forEach((e, i) => b[i].value = e.value); g.classList.remove('come'); g.classList.add('ghost'); g.classList.toggle('bare', document.body.classList.contains('spot')); g.inert = true; const c = n.querySelector('.fx'); if (c) g.querySelector('.fx').getContext('2d').drawImage(c, 0, 0); return g;
   }
   function turn(build) { // сменить страницу: старая разъезжается, новая приезжает, карта сама едет на своё место
     const was = screen, move = !calm() && !phone(), from = { ...View.cam }, road = $('net').querySelector('.road'), down0 = road ? road.scrollTop : 0; if (move) swapEnd(); const old = move && was === 'net' && !$('net').hidden && LIVELY.test(face()) ? cast() : null, kind = face(); build(); if (!move || !LIVELY.test(face()) || old && kind === face()) return;
@@ -193,7 +193,7 @@
 
   // ---------- сохранения ----------
   function save(k) { if (!S || Net.online) return false; const ok = store.set(k, JSON.stringify(S)); store.set(k + '.m', JSON.stringify({ n: R.s, d: dt(Sim.iso(S)) })); return ok; }
-  function load(k) { const t = store.get(k); if (!t) return say('Сохранения нет', 1); try { S = JSON.parse(t); } catch { return say('Сохранение повреждено', 1); } Sim.recompute(S); modalOff(); enter(); speed = 0; tab = null; paint(1); say('Игра загружена'); }
+  function load(k) { const t = store.get(k); if (!t) return say('Сохранения нет', 1); try { S = JSON.parse(t); } catch { return say('Сохранение повреждено', 1); } Sim.recompute(S); modalOff(); enter(); speed = 0; prev = opt.spd; tab = null; paint(1); say('Игра загружена'); }
 
   // ---------- шапка ----------
   const maxSpeed = () => Net.online ? 3 : 5;
@@ -603,7 +603,7 @@
     for (const x of Sim.secFor(S, me)) if (!secSeen.has(x.id)) { secSeen.add(x.id); if (x.p === me) { fx = ['spy', 5]; nws.push({ t: `Тайная помощь: ${S.r[x.a].s} прислала ${x.m} млрд ₸`, k: 'v', e: performance.now() + 9000 }); } }
     while (logSeen < S.log.length) { const l = S.log[logSeen++]; const mine = l.r.includes(me); const f = logFx(l); if (f && (!fx || f[1] > fx[1])) fx = f; if (!mine && l.k !== 'h' && l.k !== 'x' && !/Война!|Восстание!|присоединена|Победа|проект/.test(l.t)) continue; if (['h', 'f', 't', 'b'].includes(l.k) && !(l.k === 'f' || l.k === 't' || l.k === 'b') && !/проект/.test(l.t)) continue; if (/^(Война|Восстание)!/.test(l.t) && mine) pause(); nws.push({ t: l.t, k: l.k === 'w' || l.k === 'x' ? 'w' : l.k === 'v' ? 'v' : '', e: performance.now() + (l.k === 'w' ? 8000 : 5200) }); }
     if (fx) Sound.play(fx[0]); Sound.setMood(Sim.enemies(S, me).length ? 'war' : 'peace'); if (logSeen > S.log.length) logSeen = S.log.length; const now = performance.now(); nws = nws.filter(n => n.e > now).slice(-3); const all = S.of.filter(o => o.b === me && o.t !== 'fall'), of = all.slice(0, 1);
-    for (const o of all) if (!ofSeen.has(o.id)) { ofSeen.add(o.id); Sound.play('offer'); }
+    for (const o of all) if (!ofSeen.has(o.id)) { ofSeen.add(o.id); Sound.play('offer'); if (opt.stop) pause(); }
     if (tab === 'offers') of.length = 0; // список и так открыт
     html('feed', of.map(o => `<div style="--c:${DATA.regions[o.a].col}" title="${esc(Sim.isCoOffer(o) ? '' : OFT[o.t][1])}">${sw(o.a)} <b>${ofTitle(o)}</b>${all.length > 1 ? `<button class="more" data-a="tab" data-v="offers">ещё ${all.length - 1}</button>` : ''}${o.foe || Sim.isCoOffer(o) ? `<br>${Sim.isCoOffer(o) ? `10% «${esc(S.co[o.c].n)}» за ${n0(o.p)} млрд ₸` : `Противник: ${esc(S.r[o.foe].s)}`}` : ''}<div class="row">${ofBtns(o)}</div></div>`).join('') + nws.slice(of.length ? -1 : -2).map(n => `<div class="nw ${n.k}">${esc(n.t)}${n.d ? `<div class="row"><button class="b s" data-a="tomark" data-v="${n.d}">Показать</button></div>` : ''}</div>`).join(''));
     $('feed').style.display = (phone() && (View.st.units.size || tab || sel && !of.length)) ? 'none' : '';
@@ -808,7 +808,7 @@
   const homeMap = () => { if (preY !== cfg.y) stageMap(cfg.y, cfg.diff); };
   Net.attach({ relayout, phone, calm, morph, say, showNet, remote, toStart, turn, table, roomDraw, stageMap, yearNow: () => preY, homeMap, lots, infoRand, infoRegion, infoWay, posterHtml, posterVal, wayOptions, regionOptions, plural });
   Howto.attach({ turn, table, phone, popT, ic, showNet, toStart, yearMap(y) { if (preY !== y) stageMap(y, cfg.diff); } });
-  Pages.attach({ turn, homeMap, relayout, ic, phone, redraw: () => menu(), showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
+  Pages.attach({ turn, say, homeMap, relayout, ic, phone, redraw: () => menu(), showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
   Live.attach({ phone, popT, quick, cfg: () => cfg });
   window.game = { get S() { return S; }, set speed(v) { speed = v; }, View };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S: screen === 'game' && !Net.online ? S : null, cfg, tab })); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);

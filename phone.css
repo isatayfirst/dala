@@ -9,7 +9,7 @@ html{font-size:16px}
 /* страницы */
 .ph{height:3.5rem;padding:0 .6rem;gap:.4rem}.ph .back{width:2.75rem;height:2.75rem;justify-content:center;font-size:1.4rem}.nt{font-size:1.15rem}.ph .aside{font-size:.875rem;padding-right:.4rem}
 .body{flex:1;overflow-y:auto;display:grid;gap:.75rem;align-content:start;padding:.75rem}.pnew,.rnew{order:-1}
-.ppl{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.setc{padding:1.1rem}.setc>.i{width:2rem;height:2rem}.seg button{min-height:2.75rem}
+.ppl{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.setup .body{display:block}.set{padding:0 .3rem 1rem}.set section+section{margin-top:1.4rem}.set h3{padding-bottom:.5rem}.sr{grid-template-columns:minmax(0,1fr) 8.6rem;gap:.5rem 1rem;padding:.7rem 0}.sr.wide{grid-template-columns:1fr}.sr small{font-size:.8125rem;margin-top:.1rem}.sl{min-height:2.75rem}.seg button{min-height:2.75rem}
 .ways{display:grid;gap:.6rem}.ways>h3{margin:0!important}.grid3{display:none}.hk{display:none}.src p+p{margin-top:.6rem}.src p{color:var(--mut)}
 .room>button{grid-template-columns:auto auto 1fr;font-size:.9rem}.room>button>span:first-child{grid-column:1/-1;font-size:1rem}.room em{text-align:right}.room form{grid-template-columns:1fr}
 /* новая игра и комната: карта сверху, выбор под ней */
@@ -51,7 +51,7 @@ div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + 
   .op{grid-template-columns:1fr 1fr}#modal:not(.docked) .op button{padding:.5rem .8rem}#modal:not(.docked) .mo .horn{display:none}
   html{font-size:15px}:root{--toph:3.1rem;--nav:0rem}
   .home::before{background:linear-gradient(270deg,rgba(23,52,59,0) 38%,var(--pan) 52%)}.menu{right:auto;width:46vw;grid-template-columns:1fr 1fr 1fr}.home h1{font-size:3.2rem}.menu .tile{height:28vh}.menu .tile b{font-size:.72rem}
-  .ph{height:3rem}.body{grid-template-columns:1fr 1fr}.pnew,.rnew{order:0}.body .ways{grid-column:1/-1;grid-template-columns:1fr 1fr}.body .ways>h3{grid-column:1/-1}.three{grid-template-columns:repeat(3,1fr)}
+  .ph{height:3rem}.body{grid-template-columns:1fr 1fr}.pnew,.rnew{order:0}.body .ways{grid-column:1/-1;grid-template-columns:1fr 1fr}.body .ways>h3{grid-column:1/-1}
   #start,.lobby:is(#net,.ghost){grid-template-rows:3rem minmax(0,1fr)}div.go{left:44vw}
   #top{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:1fr}#me{max-width:7rem;font-size:.7rem;padding:0 .5rem}#res{grid-area:1/2;grid-template-columns:repeat(11,minmax(0,1fr));padding:0 0 .3rem}.rs{flex-direction:column;justify-content:center;gap:0}.rs .i{width:.85rem;height:.85rem}.rs b{font-size:.72rem}.rs small{display:none}#time{grid-area:1/3}#time button{width:2.2rem}#date{font-size:.66rem;width:5.8rem}
   #tabs{top:var(--toph);right:auto;width:6.4rem;height:auto;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,1fr);padding:.2rem}#tabs button{font-size:.62rem}#tabs .i{width:1.2rem;height:1.2rem}#tabs em{right:.3rem}
