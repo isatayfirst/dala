@@ -301,7 +301,7 @@ html.calm :is(*,*::before,*::after){animation:none!important;transition:none!imp
 .hex text{font:500 12.5px var(--t);fill:rgba(255,255,255,.82)}.hex .top{font-weight:700;fill:#ffd98a}.hex .ask{font:800 62px var(--u);fill:#ffd98a}.hex.un .net{stroke-dasharray:5 5}
 /* лента годов: прошитая дорога с ромбами, расстояния между годами настоящие */
 #years{position:relative}#years::before,#years::after{content:"";position:absolute;left:0;height:2px}#years::before{right:0;background:var(--stitch)}#years::after{width:var(--x);background:var(--gold);transition:width .5s cubic-bezier(.3,0,.2,1)}
-#years button{position:absolute;left:var(--x);translate:-50% 0;display:grid;justify-items:center;text-align:center;white-space:nowrap}#years strong{font:600 1.15rem/1 var(--u);display:grid;align-items:end;color:var(--mut);transition:font-size .25s,color .2s}
+#years button{position:absolute;width:max-content;left:var(--x);translate:-50% 0;display:grid;justify-items:center;text-align:center;white-space:nowrap}#years strong{font:600 1.15rem/1 var(--u);display:grid;align-items:end;color:var(--mut);transition:font-size .25s,color .2s}
 #years i{width:.85rem;height:.85rem;rotate:45deg;border-radius:.18rem;background:var(--deep);box-shadow:0 0 0 2px #7f9a9f;transition:background-color .3s .2s,box-shadow .3s .2s,scale .3s}#years .past i{background:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 #years b{font-weight:500;font-size:.9rem;color:var(--mut)}#years button:hover :is(strong,b){color:#fff}#years button:hover i{scale:1.25}
 #years .on strong{font-size:2.3rem;color:#fff}#years .on b{font-weight:700;color:var(--gold)}#years .on i{background:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 0 .4rem rgba(230,177,74,.3);scale:1.2}

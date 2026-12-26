@@ -129,3 +129,4 @@ body:has(#modes .leg) #feed{bottom:6.4rem}body:has(#army:not([hidden])) #feed{bo
 #pick{position:absolute;right:1.8rem;top:1.8rem;bottom:1.8rem;width:23rem;padding:1.3rem 1.4rem 1.4rem;display:flex;flex-direction:column}#pick .horn{margin-bottom:.8rem;flex:none}#pick .sub{margin-top:.45rem;font-size:1.05rem}
 #pick .hex{flex:1 1 0;max-height:19rem;margin:.7rem 0 .5rem}#pick .abt{flex:none}#pick .td{font-size:.98rem;margin-bottom:.5rem}#pick .kv{padding:.2rem 0;font-size:.95rem}#pick .go{padding-top:.8rem;margin-top:auto}
 .line{position:absolute;left:27.5rem;right:27.5rem;bottom:1.8rem}#years{height:6rem;margin:0 3.6rem}#years::before,#years::after{top:3.55rem}#years button{top:0;grid-template-rows:2.6rem .9rem auto;row-gap:.5rem}#years strong{height:2.6rem}#yeard{font-size:.98rem;margin-top:.6rem;min-height:2.7em}
+@media(max-width:1180px){#years button:not(.on) b{display:none}}

@@ -68,6 +68,6 @@ html{font-size:16px}
 /* одиночная игра: карта сверху, ниже выбор, плакат и годы одной колонкой */
 #start .solo{grid-row:3;overflow-y:auto;background:var(--deep);padding:1rem 1rem 6rem;display:flex;flex-direction:column;gap:1.2rem;pointer-events:auto}#start .solo>*{flex:none}#start .left{padding:0;background:none;display:grid;gap:1.2rem}#who,.riv{display:grid;gap:.7rem}.riv .seg button{font-size:.8rem;padding:.2rem}#start h3 kbd{display:none}
 #pick{padding:1rem}#pick .horn{display:none}#pick .hex{max-width:19rem;margin:.8rem auto .4rem}#pick .td{margin-bottom:.5rem}#pick .go{z-index:2}
-.line{order:-1}#years{height:5.4rem;margin:0 2.4rem}#years::before,#years::after{top:3rem}#years button{top:0;grid-template-rows:2.1rem .9rem auto;row-gap:.45rem}#years strong{font-size:.95rem;height:2.1rem}#years .on strong{font-size:1.7rem}#years b{font-size:.75rem}#years button:not(.on) b{display:none}#yeard{font-size:.9rem}
+.line{order:-1}#years{height:5.4rem;margin:0 2.4rem}#years::before,#years::after{top:3rem}#years button{top:0;grid-template-rows:2.1rem .9rem auto;row-gap:.45rem}#years strong{font-size:.95rem;height:2.1rem}#years .on strong{font-size:1.25rem}#pick h2{font-size:calc(var(--fs)*.92)}#years b{font-size:.75rem}#years button:not(.on) b{display:none}#yeard{font-size:.9rem}
 #draw b{font-size:1.4rem}#draw.won b{font-size:1.8rem}
 @media(max-height:500px) and (orientation:landscape){#start .solo{grid-row:2;margin-left:44vw}}

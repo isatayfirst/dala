@@ -81,10 +81,10 @@ const View = (() => {
   const shade = o => lampK ? 1 - 1.1 * deep * Math.max(0, lampK - (lamp.has(o) ? lamp.get(o).k : 0)) : 1; // яркость подписей области o
   function lampDraw() {
     if (!lampK) return; const e = k => k * k * (3 - 2 * k), A = deep * e(lampK), all = new Path2D(); all.rect(0, 0, W, H); const ps = [];
-    for (const l of lamp.values()) { const p = new Path2D(); for (const r of l.rings) { r.forEach((q, i) => { const [x, y] = toS(q[0], q[1]); i ? p.lineTo(x, y) : p.moveTo(x, y); }); p.closePath(); } all.addPath(p); ps.push([p, l.k]); }
+    for (const [o, l] of lamp) { const p = new Path2D(); for (const r of l.rings) { r.forEach((q, i) => { const [x, y] = toS(q[0], q[1]); i ? p.lineTo(x, y) : p.moveTo(x, y); }); p.closePath(); } all.addPath(p); ps.push([p, l.k, o]); }
     cx.fillStyle = `rgba(6,16,20,${A})`; cx.fill(all, 'evenodd');
-    for (const [p, k] of ps) { const a = A - deep * e(k); if (a > .004) { cx.fillStyle = `rgba(6,16,20,${a})`; cx.fill(p, 'evenodd'); } cx.strokeStyle = `rgba(230,177,74,${.9 * e(k)})`; cx.lineWidth = 2.5; cx.stroke(p);
-      const w = st.win ? (performance.now() - st.win) / 1000 : 1; if (w < 1 && k > .3) { cx.strokeStyle = `rgba(255,217,138,${.7 * (1 - w) * (1 - w)})`; cx.lineWidth = 4 + w * 46; cx.lineJoin = 'round'; cx.stroke(p); } } // выпавшая область вспыхивает
+    for (const [p, k, o] of ps) { const a = A - deep * e(k); if (a > .004) { cx.fillStyle = `rgba(6,16,20,${a})`; cx.fill(p, 'evenodd'); } cx.strokeStyle = `rgba(230,177,74,${.9 * e(k)})`; cx.lineWidth = st.hush && o[0] === '#' ? 4.5 : 2.5; cx.stroke(p);
+      const w = st.win ? (performance.now() - st.win) / 1000 : 1; if (w < 1 && o === st.spot && k > .3) { cx.strokeStyle = `rgba(255,217,138,${.7 * (1 - w) * (1 - w)})`; cx.lineWidth = 4 + w * 46; cx.lineJoin = 'round'; cx.stroke(p); } } // выпавшая область вспыхивает
   }
   // куда встать камере, чтобы область заняла свободное место экрана
   function closeUp(o) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const d in S.d) if (S.d[d].o === o) { const b = P.d[d].b; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); } const w = W - pad.l - pad.r, h = H - pad.t - pad.b, k = Math.min(1.5, w / (x1 - x0) * .92, h / (y1 - y0) * .92); return { x: (x0 + x1) / 2 - (pad.l - pad.r) / 2 / k, y: (y0 + y1) / 2 - (pad.t - pad.b) / 2 / k, k }; }
