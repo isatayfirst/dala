@@ -70,7 +70,8 @@ const View = (() => {
   function spot(o) { // область или, с решёткой впереди, один район: '#130'
     st.spot = o; if (o && !lamp.has(o)) lamp.set(o, { rings: outline(o), k: 0 }); dirty = true; }
   let held = new Map(); // области, на которых свет горит постоянно (комната и общий жребий): ключ -> цвет обводки
-  function hold(m) { held = m || new Map(); for (const o of held.keys()) if (!lamp.has(o)) lamp.set(o, { rings: outline(o), k: 0 }); dirty = true; }
+  let inked = new Map(); // страница «Профиль»: какой краской залиты области, за которые играл человек
+  function hold(m, a) { held = m || new Map(); inked = a || new Map(); for (const o of held.keys()) if (!lamp.has(o)) lamp.set(o, { rings: outline(o), k: 0 }); dirty = true; }
   function setDawn(on) { st.dawn = on; dirty = true; }
   function lampStep(dt) { // true, пока свет меняется
     let go = false; for (const [o, l] of lamp) { const up = o === st.spot || held.has(o), k = Math.max(0, Math.min(1, l.k + (up ? dt / (st.brisk ? 70 : 380) : -dt / (st.brisk ? 260 : 520)))); if (k !== l.k) { l.k = k; go = true; } else if (!up) lamp.delete(o); }
@@ -85,7 +86,7 @@ const View = (() => {
     if (!lampK) return; const e = k => k * k * (3 - 2 * k), A = deep * e(lampK), all = new Path2D(); all.rect(0, 0, W, H); const ps = [];
     for (const [o, l] of lamp) { const p = new Path2D(); for (const r of l.rings) { r.forEach((q, i) => { const [x, y] = toS(q[0], q[1]); i ? p.lineTo(x, y) : p.moveTo(x, y); }); p.closePath(); } all.addPath(p); ps.push([p, l.k, o]); }
     cx.fillStyle = `rgba(6,16,20,${A})`; cx.fill(all, 'evenodd');
-    for (const [p, k, o] of ps) { const a = A - deep * e(k); if (a > .004) { cx.fillStyle = `rgba(6,16,20,${a})`; cx.fill(p, 'evenodd'); } cx.strokeStyle = `rgba(${held.get(o) || '230,177,74'},${.9 * e(k)})`; cx.lineWidth = st.hush && o[0] === '#' ? 4.5 : 2.5; cx.stroke(p);
+    for (const [p, k, o] of ps) { const a = A - deep * e(k); if (a > .004) { cx.fillStyle = `rgba(6,16,20,${a})`; cx.fill(p, 'evenodd'); } if (inked.has(o)) { cx.fillStyle = `rgba(${inked.get(o)},${.86 * e(k)})`; cx.fill(p, 'evenodd'); } cx.strokeStyle = `rgba(${held.get(o) || '230,177,74'},${.9 * e(k)})`; cx.lineWidth = st.hush && o[0] === '#' ? 4.5 : 2.5; cx.stroke(p);
       const w = st.win ? (performance.now() - st.win) / 1000 : 1; if (w < 1 && o === st.spot && k > .3) { cx.strokeStyle = `rgba(255,217,138,${.7 * (1 - w) * (1 - w)})`; cx.lineWidth = 4 + w * 46; cx.lineJoin = 'round'; cx.stroke(p); } } // выпавшая область вспыхивает
   }
   // имена игроков на карте: табличка под названием области, над ней готовая фраза
@@ -94,7 +95,7 @@ const View = (() => {
     for (const t of st.tags) {
       const L = own.lab.find(l => l.o === t.o); if (!L) continue; const [x, y0] = t.d ? toS(...P.d[t.d].c) : toS(L.x, L.y), s = labS(L), a = st.calm ? 1 : Math.min(1, (now - t.at) / 260), y = y0 + (t.d ? 0 : L.t.length / 2 * s * 1.12 + f * .95); if (a < 1) live = true;
       const pill = (text, y, fill, ink, k) => { cx.font = `700 ${f}px "Golos Text", sans-serif`; const w = cx.measureText(text).width + f * 1.1, h = f * 1.55; cx.save(); cx.translate(x, y); cx.scale(k, k); cx.fillStyle = 'rgba(6,16,20,.45)'; cx.beginPath(); cx.roundRect(-w / 2 + 1, -h / 2 + 2, w, h, f * .42); cx.fill(); cx.fillStyle = fill; cx.beginPath(); cx.roundRect(-w / 2, -h / 2, w, h, f * .42); cx.fill(); cx.fillStyle = ink; cx.fillText(text, 0, f * .06); cx.restore(); };
-      const pop = 1 + .25 * Math.sin(a * Math.PI); cx.globalAlpha = a; pill((t.ok ? '✓ ' : '') + t.n, y, t.you ? '#e6b14a' : '#f4f3ea', '#14282d', pop); cx.globalAlpha = 1;
+      const pop = 1 + .25 * Math.sin(a * Math.PI); cx.globalAlpha = a; pill((t.ok ? '✓ ' : '') + t.n, y, t.you ? '#e6b14a' : t.col || '#f4f3ea', t.you || !t.col ? '#14282d' : '#fff', pop); cx.globalAlpha = 1;
       if (t.say) { const q = st.calm ? 1 : Math.min(1, (now - t.sayAt) / 200); if (q < 1) live = true; pill(t.say, y0 - L.t.length / 2 * s * 1.12 - f * 1.1, '#17343b', '#ffd98a', .6 + .4 * q); }
     }
   }
@@ -386,5 +387,5 @@ const View = (() => {
     if (G) { G.render(performance.now(), 0); x.drawImage(G.el, 0, 0, c.width, c.height); } else { const l = layer(); base(l, cam); x.drawImage(l.c, -edge() * dpr, -edge() * dpr); } dawn = was; return c;
   }
   function use3D(g) { G = g; if (G) G.resize(W, H, dpr); dirty = true; }
-  return { frame, shot, rings: outline, spot, hold, closeUp, whole, glide, dawn: setDawn, travel(from, ms) { Object.assign(cam, from); glide(whole(), ms, 'soft'); }, cityOf: d => (P.city.find(c => c.d === d) || { p: P.d[d].c }).p, use3D, g3, blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); glyphs.clear(); fits.clear(); own.at = null; dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
+  return { resize: size, frame, shot, rings: outline, spot, hold, closeUp, whole, glide, dawn: setDawn, travel(from, ms) { Object.assign(cam, from); glide(whole(), ms, 'soft'); }, cityOf: d => (P.city.find(c => c.d === d) || { p: P.d[d].c }).p, use3D, g3, blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); glyphs.clear(); fits.clear(); own.at = null; dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
 })();

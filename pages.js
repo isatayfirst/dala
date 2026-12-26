@@ -1,22 +1,8 @@
-// Страницы меню: главная, профиль, настройки. Рисуются в тот же слой, что и мультиплеер.
-const Profiles = (() => {
-  const list = () => { try { return JSON.parse(localStorage.getItem('dala.profiles')) || []; } catch { return []; } };
-  const save = l => { try { localStorage.setItem('dala.profiles', JSON.stringify(l)); } catch { } };
-  // выбранный профиль свой у каждой вкладки, чтобы два профиля можно было проверить на одном компьютере
-  const pick = id => { try { sessionStorage.setItem('dala.profile', id); } catch { } };
-  const current = () => { let id = null; try { id = sessionStorage.getItem('dala.profile'); } catch { } return list().find(p => p.id === id) || null; };
-  const token = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join('');
-  return {
-    list, current, pick,
-    add(name) { const p = { id: token().slice(0, 12), name, token: token() }; save([...list(), p]); pick(p.id); return p; },
-    remove(id) { save(list().filter(p => p.id !== id)); }
-  };
-})();
-
+// Страницы меню: главная и настройки. Рисуются в тот же слой, что и мультиплеер.
 const Pages = (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let ui = null, after = null, forget = null;
+  let ui = null;
   const bx = (c, t, b, x = '') => `<section class="bx ${c}">${t ? `<h3>${t}${x ? `<span>${x}</span>` : ''}</h3>` : ''}${b}</section>`;
   const page = (title, body, c = '') => `<header class="ph"><button class="back" data-m="home" data-back>← <span>Главное меню</span> <kbd>Esc</kbd></button><h2 class="nt">${title}</h2></header><div class="body ${c}">${body}</div>`;
   const show = (name, html) => { ui.showNet(); Net.show(name, html); };
@@ -26,20 +12,13 @@ const Pages = (() => {
   const home = () => ui.turn(drawHome);
   function drawHome() {
     if (typeof Sound !== 'undefined') Sound.setMood('menu');
-    after = null; forget = null; ui.homeMap();
+    ui.homeMap();
     const me = Profiles.current(), sv = ui.autosave();
-    const items = [['resume', 'play', 'Продолжить', sv ? esc(sv) : 'Сохранений нет', !sv], ['single', 'region', 'Одиночная игра', 'Ты против ИИ'], ['multi', 'users', 'Мультиплеер', 'Игра с друзьями'], ['profile', 'user', 'Профиль', me ? esc(me.name) : 'Не выбран'], ['settings', 'gear', 'Настройки', 'Звук, экран, игра'], ['help', 'help', 'Как играть', 'Победа и клавиши']];
+    const items = [['resume', 'play', 'Продолжить', sv ? esc(sv) : 'Сохранений нет', !sv], ['single', 'region', 'Одиночная игра', 'Ты против ИИ'], ['multi', 'users', 'Мультиплеер', 'Игра с друзьями'], ['profile', 'user', 'Профиль', me ? `<i class="dot" style="--c:${me.col}"></i>${esc(me.name)}` : 'Получить удостоверение'], ['settings', 'gear', 'Настройки', 'Звук, экран, игра'], ['help', 'help', 'Как играть', 'Победа и клавиши']];
     show('home', `<div class="hero"><h1>Дала</h1><p class="sub">Битва областей</p><div class="orn"></div><p class="lead">Возьми свою область и объедини степь: войной, деньгами, миром или наукой.</p></div>
       <nav class="menu">${items.map(([k, i, t, d, off], n) => `<button class="tile" data-m="${k}" ${off ? 'disabled' : ''}><kbd>${n + 1}</kbd>${ui.ic(i)}<b>${t}</b><small>${d}</small></button>`).join('')}</nav>`);
     $('net').className = 'home'; ui.relayout(); const first = $('net').querySelector('.tile:not([disabled])'); if (first && !ui.phone()) first.focus({ preventScroll: true });
   }
-  function profile(next) {
-    if (next !== undefined) after = next;
-    const l = Profiles.list(), me = Profiles.current();
-    show('profile', page('Профиль', bx('plist', 'Кто играет', l.length ? `<div class="ppl">${l.map(p => { const on = me && me.id === p.id; return `<div class="pp${on ? ' on' : ''}"><button data-m="use" data-v="${esc(p.id)}"><i>${esc([...p.name][0].toUpperCase())}</i><b>${esc(p.name)}</b><small>${on ? 'Выбран' : 'Выбрать'}</small></button><button class="b s ${forget === p.id ? 'r' : ''}" data-m="forget" data-v="${esc(p.id)}">${forget === p.id ? 'Точно удалить?' : 'Удалить'}</button></div>`; }).join('')}</div>` : `<p class="none">${ui.ic('user')}<span>Профилей пока нет. Создай первый.</span></p>`)
-      + bx('pnew', 'Новый профиль', `<form data-f="profile"><input name="name" maxlength="20" placeholder="Имя игрока" aria-label="Имя игрока" required autocomplete="off"><button class="b p">Создать профиль</button></form><p class="note">Это имя увидят друзья в комнате, и так будут звать акима твоей области. Профиль хранится в этом браузере.</p>`), 'split2'));
-  }
-  const chosen = () => { const go = after; after = null; if (go === 'multi') Net.open(); else profile(); };
   // ползунки музыки и эффектов: появляются, когда подключён audio.js
   function sliders() {
     const A = sound(); if (!A) return ''; const o = A.settings(), now = A.nowPlaying ? A.nowPlaying() : '', one = (k, t) => `<label><span>${t}</span><input type="range" min="0" max="100" value="${Math.round(o[k] * 100)}" data-s="${k}"></label>`;
@@ -77,9 +56,7 @@ const Pages = (() => {
     else if (k === 'resume') ui.resume();
     else if (k === 'single') ui.toStart();
     else if (k === 'multi') Net.open();
-    else if (k === 'profile') { forget = null; profile(null); }
-    else if (k === 'use') { Profiles.pick(v); forget = null; chosen(); }
-    else if (k === 'forget') { if (forget !== v) forget = v; else { Profiles.remove(v); forget = null; } profile(); }
+    else if (k === 'profile') Passport.open();
     else if (k === 'settings') settings();
     else if (k === 'help') Howto.open();
     else if (k === 'next') { sound().next(); if ($('modal').hidden) drawSettings(); }
@@ -101,7 +78,7 @@ const Pages = (() => {
       const fwd = e.key === 'ArrowDown' || e.key === 'ArrowRight'; if (fwd || e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); items[(at + (fwd ? 1 : -1) + items.length) % items.length].focus(); }
       else if (n) { if (all[n[1] - 1] && !all[n[1] - 1].disabled) click(all[n[1] - 1]); }
       else if (e.key === 'Enter' && at < 0) click(items[0]);
-    } else if (/^(page|howto|setup)$/.test(kind) && e.key === 'Escape' && /^(profile|settings|howto)$/.test($('net').dataset.page)) click($('net').querySelector('[data-back]'));
+    } else if (/^(page|howto|setup)$/.test(kind) && e.key === 'Escape' && /^(settings|howto)$/.test($('net').dataset.page)) click($('net').querySelector('[data-back]'));
     else if (kind === 'start') {
       if (e.target.tagName === 'SELECT') return;
       const years = [...$('years').children], n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);
@@ -111,9 +88,5 @@ const Pages = (() => {
       else if (e.key === 'Escape') click($('start').querySelector('[data-back]'));
     }
   });
-  document.addEventListener('submit', e => {
-    if (!e.target.dataset || e.target.dataset.f !== 'profile') return; e.preventDefault();
-    const name = String(new FormData(e.target).get('name')).trim(); if (!name) return; Profiles.add(name); chosen();
-  });
-  return { attach(x) { ui = x; }, home, profile, sliders };
+  return { attach(x) { ui = x; }, home, sliders };
 })();

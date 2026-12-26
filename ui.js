@@ -111,7 +111,7 @@
   function roomDraw(d, load) {
     const way = d.cfg.way, u = rem(), my = d.lots.find(l => l.you), busy = new Set(d.lots.filter(l => !l.rand).map(l => l.r)), A = way && Sim.wayAreas(d.cfg.y), pool = way ? Object.keys(A).filter(r => !busy.has(r)).flatMap(r => A[r]) : Object.keys(pre.r).filter(r => !busy.has(r)), key = l => way ? l.d : l.r;
     leaveNet(); $('tip').hidden = true; View.st.hover = null; View.pad({ l: 2 * u, r: 2 * u, t: 2 * u, b: (phone() ? 9 : 11) * u }); View.glide(View.whole(), 900, 'soft');
-    return Solo.lots({ list: d.lots.map(l => ({ key: key(l), n: l.n, you: l.you, rand: l.rand, tag: { o: l.r, d: way ? l.d : null, n: l.n, you: l.you } })), pool, seed: d.id, light: k => way ? '#' + k : k, name: k => way ? Sim.D0[k].n : pre.r[k].n, load, zoom: ms => zoomIn(way, way ? [my.d] : Object.keys(pre.d).filter(x => pre.d[x].o === my.r), ms) });
+    return Solo.lots({ list: d.lots.map(l => ({ key: key(l), n: l.n, you: l.you, rand: l.rand, col: l.col, tag: { o: l.r, d: way ? l.d : null, n: l.n, col: l.col, you: l.you } })), pool, seed: d.id, light: k => way ? '#' + k : k, name: k => way ? Sim.D0[k].n : pre.r[k].n, load, zoom: ms => zoomIn(way, way ? [my.d] : Object.keys(pre.d).filter(x => pre.d[x].o === my.r), ms) });
   }
   function newGame() { // меню уходят, карта встаёт в центр, жребий выбирает место, камера влетает, и приходят детали игры
     if (Solo.on) return; const way = cfg.way, pool = way ? Object.values(Sim.wayAreas(cfg.y)).flat() : Object.keys(pre.r); if (cfg.rand) { const k = pool[Math.random() * pool.length | 0]; if (way) cfg.d = k; else cfg.r = k; }
@@ -131,7 +131,7 @@
   const SWAP = 900, SETTLE = 1150; let swapT = 0, ghost = null;
   function swapEnd() { clearTimeout(swapT); swapT = 0; if (ghost) { ghost.remove(); ghost = null; } for (const e of [$('net'), $('start')]) { if (e.classList.contains('leave')) e.hidden = true; e.classList.remove('leave', 'come', 'bare'); } }
   function swap(out, into) { out.hidden = false; out.classList.add('leave'); if (into) into.classList.add('come'); swapT = setTimeout(swapEnd, SETTLE); }
-  const LIVELY = /^(home|rooms|lobby|howto|setup)$/, face = () => $('net').className.split(' ')[0];
+  const LIVELY = /^(home|rooms|lobby|howto|setup|idp)$/, face = () => $('net').className.split(' ')[0];
   function cast() { // слепок того, что сейчас на экране
     const n = $('net'), g = n.cloneNode(true); g.removeAttribute('id'); for (const e of g.querySelectorAll('[id]')) e.removeAttribute('id'); const a = n.querySelectorAll('select,input'), b = g.querySelectorAll('select,input'); a.forEach((e, i) => b[i].value = e.value); g.classList.remove('come'); g.classList.add('ghost'); g.classList.toggle('bare', document.body.classList.contains('spot')); g.inert = true; const c = n.querySelector('.fx'); if (c) g.querySelector('.fx').getContext('2d').drawImage(c, 0, 0); return g;
   }
@@ -172,6 +172,7 @@
     const sm = phone(), u = rem(), h = innerHeight, side = sm && innerWidth > h, page = screen === 'net' ? face() : 'start';
     if (page === 'home') return side ? { l: innerWidth * .5, r: 8, t: 8, b: 8 } : sm ? { l: 0, r: 0, t: 120, b: 330 } : { l: 33 * u, r: 3 * u, t: 1.5 * u, b: 15 * u };
     if (side) return { l: 6, r: innerWidth * .56, t: 52, b: 6 }; if (sm) return { l: 6, r: 6, t: 60, b: h - 56 - h * .3 };
+    if (page === 'idp') return { l: 53 * u, r: 2.5 * u, t: 5.4 * u, b: 6 * u };
     if (page === 'rooms') return { l: 38 * u, r: 2.5 * u, t: 5.4 * u, b: 3.6 * u }; return { l: 26 * u, r: 26 * u, t: (page === 'lobby' ? 4.6 : 1.5) * u, b: 11.5 * u };
   }
   function relayout() { layout(); View.fit(); }
@@ -188,10 +189,17 @@
     S = next; speed = sp; if (sp) prev = sp;
     if (first) { modalOff(); for (const k in last) delete last[k]; shownWin = false; if (soft) return launch(next, next.r[my].way ? 'way' : 'region', 700, my); enter(my); tab = R.way ? 'way' : 'region'; shownWin = false; SND.ev(); paint(1); toHome(); return; }
     if (my !== me) { enter(my); SND.win(); } // возглавил бывший район
-    R = S.r[me]; View.set(S, me); if (place) calcPlace(); paint();
+    R = S.r[me]; View.set(S, me); if (place) calcPlace(); served(); paint();
   }
 
   // ---------- сохранения ----------
+  // послужной список профиля: партия засчитывается через месяц игры, дальше раз в месяц растёт её срок
+  let servedAt = '';
+  function served(win) {
+    if (!S || S.day < 30 && !win) return; if (!Net.online) { if (!S.gid) S.gid = seed().toString(36) + Date.now().toString(36); if (!S.pf) S.pf = (Profiles.current() || {}).id; }
+    const pf = Net.online ? (Profiles.mine() || {}).id : S.pf, g = Net.online ? Net.id : S.gid, at = g + Math.floor(S.day / 30); if (!pf || !win && (at === servedAt || !R.alive && !R.low)) return; servedAt = at;
+    Profiles.note(pf, g, me[0] === 'd' ? Sim.D0[me.slice(1)].r : me, S.y0, S.day, win);
+  }
   function save(k) { if (!S || Net.online) return false; const ok = store.set(k, JSON.stringify(S)); store.set(k + '.m', JSON.stringify({ n: R.s, d: dt(Sim.iso(S)) })); return ok; }
   function load(k) { const t = store.get(k); if (!t) return say('Сохранения нет', 1); try { S = JSON.parse(t); } catch { return say('Сохранение повреждено', 1); } Sim.recompute(S); modalOff(); enter(); speed = 0; prev = opt.spd; tab = null; paint(1); say('Игра загружена'); }
 
@@ -649,7 +657,7 @@
     const a = R.alive && (S.ask || []).find(a => a.r === me); if (a) { pause(); mk = 'ask'; Sound.play('event'); return modalOn(askModal(a)); }
     const up = Object.keys(S.r).find(r => S.r[r].rose !== undefined && S.r[r].by0 === me && !shownRise.has(r + S.r[r].rose)); if (up) { shownRise.add(up + S.r[up].rose); if (S.r[up].alive) { pause(); return modalOn(riseModal(up)); } }
     if (R.won !== undefined && !shownWon) { shownWon = true; pause(); SND.win(); mk = ''; return modalOn(wonModal()); }
-    if (S.win && !shownWin) { shownWin = true; pause(); const w = S.win.m.includes(me), T = { dom: 'Страна объединена', econ: 'Победа деньгами', peace: 'Победа миром', tech: 'Победа наукой', score: 'Время вышло' }; Sound.play(w ? 'victory' : 'defeat'); return modalOn(`<div class="mo" ${w ? '' : `style="--me:${DATA.regions[S.win.id].col}"`}><header>${HORN}<p>${dt(Sim.iso(S), 1)}</p><h2>${w ? 'Победа!' : 'Победили другие'}</h2></header><div class="bd"><p><b>${T[S.win.w]}</b>: ${S.win.m.map(x => esc(S.r[x].s)).join(', ')}.</p><p>Прошло ${n1(S.day / 365)} лет, наше место: ${Sim.alive(S).sort((a, b) => Sim.score(S, b) - Sim.score(S, a)).indexOf(me) + 1}.</p><div class="op"><button data-a="closem">Играть дальше<small>Мир продолжит жить.</small></button><button data-a="tostart">Новая игра</button></div></div></div>`); }
+    if (S.win && !shownWin) { shownWin = true; pause(); const w = S.win.m.includes(me); if (w) served(S.win.w); const T = { dom: 'Страна объединена', econ: 'Победа деньгами', peace: 'Победа миром', tech: 'Победа наукой', score: 'Время вышло' }; Sound.play(w ? 'victory' : 'defeat'); return modalOn(`<div class="mo" ${w ? '' : `style="--me:${DATA.regions[S.win.id].col}"`}><header>${HORN}<p>${dt(Sim.iso(S), 1)}</p><h2>${w ? 'Победа!' : 'Победили другие'}</h2></header><div class="bd"><p><b>${T[S.win.w]}</b>: ${S.win.m.map(x => esc(S.r[x].s)).join(', ')}.</p><p>Прошло ${n1(S.day / 365)} лет, наше место: ${Sim.alive(S).sort((a, b) => Sim.score(S, b) - Sim.score(S, a)).indexOf(me) + 1}.</p><div class="op"><button data-a="closem">Играть дальше<small>Мир продолжит жить.</small></button><button data-a="tostart">Новая игра</button></div></div></div>`); }
     if (R.alive) return; const head = t => `<div class="mo"><header>${HORN}<p>${dt(Sim.iso(S), 1)}</p><h2>${t}</h2></header><div class="bd">`, hr = Sim.heirs(S, me), hb = hr.slice(0, 2).map(r => `<button data-a="heir" data-v="${r}">Возглавить: ${esc(S.r[r].s)}<small>Год перемирия, три бригады. ${S.r[r].from === me ? 'Наш бывший район' : `Восстал, раньше: ${esc((S.r[S.r[r].from] || S.r[S.r[r].by0]).s)}`}</small></button>`).join('');
     if (!shownLost) {
       shownLost = true; hr.forEach(r => shownHeir.add(r)); pause(); Sound.play('defeat'); const w = Math.max(0, Sim.lowDay(S, me) - S.day);
@@ -792,7 +800,7 @@
   function frame(now) {
     const d = Math.min(.1, (now - lt) / 1000 || 0); lt = now;
     if (screen === 'game' && S && speed && !Net.online && $('modal').hidden) { acc += d * RATE[speed]; let n = 0; const t0 = performance.now(); while (acc >= 1 && n < 8) { Sim.tick(S); acc -= 1; n++; if (R.alive && S.ev.some(e => e.r === me) || S.of.some(o => o.b === me && o.t === 'fall') || mySplit() || (S.ask || []).some(a => a.r === me) || (S.win && !shownWin) || Sim.seat(S, me) !== me || (!S.r[me].alive && (!shownLost || canPick() && shownPick !== Sim.lowDay(S, me) || !R.low && Sim.heirs(S, me).some(r => !shownHeir.has(r)))) || dead && S.r[me].alive) { acc = 0; break; } if (performance.now() - t0 > 14) { acc = Math.min(acc, 1); break; } }
-      if (n) { if (S.dirty) { S.dirty = 0; View.rebuild(); } else if (S.day % 4 === 0) View.vis(); View.touch(1); const m = Math.floor(S.day / 30); if (m !== lastMonth) { if (lastMonth >= 0 && (R.alive || R.low)) save('auto'); lastMonth = m; } if (now - lq > 120) { top(); lq = now; } } }
+      if (n) { if (S.dirty) { S.dirty = 0; View.rebuild(); } else if (S.day % 4 === 0) View.vis(); View.touch(1); const m = Math.floor(S.day / 30); if (m !== lastMonth) { if (lastMonth >= 0 && (R.alive || R.low)) save('auto'); lastMonth = m; served(); } if (now - lq > 120) { top(); lq = now; } } }
     if (screen === 'game' && now - lp > 480) { paint(); lp = now; } Howto.frame(now); View.draw(now); requestAnimationFrame(frame);
   }
   async function boot(d) {
@@ -803,12 +811,13 @@
     if (d && d.S) { try { S = d.S; Sim.recompute(S); enter(); tab = d.tab || null; paint(1); } catch { toStart(); } }
     else Pages.home();
     if (document.fonts && document.fonts.ready) { const go = () => View.fonts(); document.fonts.ready.then(go); document.fonts.load('800 20px "Golos Text"', 'АҚ').then(go, go); } requestAnimationFrame(frame);
-    addEventListener('resize', () => { $('tip').hidden = true; layout(); if (screen !== 'game') { swapEnd(); Live.stop(); View.fit(); if (screen === 'start') aim(1); } paint(1); });
+    addEventListener('resize', () => { View.resize(); /* холст узнаёт новый размер раньше, чем камера под него встанет */ $('tip').hidden = true; layout(); if (screen !== 'game') { swapEnd(); Live.stop(); View.fit(); if (screen === 'start') aim(1); } paint(1); });
   }
   const homeMap = () => { if (preY !== cfg.y) stageMap(cfg.y, cfg.diff); };
   Net.attach({ relayout, phone, calm, morph, say, showNet, remote, toStart, turn, table, roomDraw, stageMap, yearNow: () => preY, homeMap, lots, infoRand, infoRegion, infoWay, posterHtml, posterVal, wayOptions, regionOptions, plural });
   Howto.attach({ turn, table, phone, popT, ic, showNet, toStart, yearMap(y) { if (preY !== y) stageMap(y, cfg.diff); } });
   Pages.attach({ turn, say, homeMap, relayout, ic, phone, redraw: () => menu(), showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
+  Passport.attach({ turn, say, table, ic, phone, calm, plural, showNet, mapYear(y) { if (preY !== y) stageMap(y, cfg.diff); } });
   Live.attach({ phone, popT, quick, cfg: () => cfg });
   window.game = { get S() { return S; }, set speed(v) { speed = v; }, View };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S: screen === 'game' && !Net.online ? S : null, cfg, tab })); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);

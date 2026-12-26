@@ -5,7 +5,7 @@ const Net = (() => {
   const answered = { ev: new Set(), of: new Set(), split: new Set(), ask: new Set() };
 
   async function api(path, body) {
-    const r = await fetch('api/' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': me ? me.token : '', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify({ me: me.name, ...body }) : undefined, cache: 'no-store' });
+    const r = await fetch('api/' + path, { method: body ? 'POST' : 'GET', headers: { 'X-Token': me ? me.token : '', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify({ me: me.name, col: me.col, ...body }) : undefined, cache: 'no-store' });
     return r.json();
   }
   async function act(path, body) { // действие с сообщением об ошибке
@@ -13,7 +13,7 @@ const Net = (() => {
   }
 
   // ---------- экраны ----------
-  function show(name, html) { if (name !== 'rooms' && name !== 'lobby') stop(); screen = name; const e = $('net'), same = e.dataset.page === name; if (same && name === 'lobby') return ui.morph(e, html); e.className = /^(lobby|rooms|howto)$/.test(name) ? name : name === 'settings' ? 'setup' : 'page'; e.dataset.page = name; if (same) ui.morph(e, html); else { e.innerHTML = html; ui.relayout(); } }
+  function show(name, html) { if (name !== 'rooms' && name !== 'lobby') stop(); screen = name; const e = $('net'), same = e.dataset.page === name; if (same && name === 'lobby') return ui.morph(e, html); e.className = /^(lobby|rooms|howto)$/.test(name) ? name : name === 'settings' ? 'setup' : name === 'profile' ? 'idp' : 'page'; e.dataset.page = name; if (same) ui.morph(e, html); else { e.innerHTML = html; ui.relayout(); } }
   function stop() { gen++; clearTimeout(timer); }
   const head = (title, back, label, aside) => `<header class="ph"><button class="back" data-n="${back}" data-back>← <span>${label}</span> <kbd>Esc</kbd></button><h2 class="nt">${title}</h2>${aside ? `<div class="aside">${aside}</div>` : ''}</header>`;
   const keys = l => `<footer class="keys">${l.map(([k, t]) => `<span><kbd>${k}</kbd> ${t}</span>`).join('')}</footer>`;
@@ -23,14 +23,14 @@ const Net = (() => {
   async function open() {
     stop(); const g = gen;
     try { if (!(await (await fetch('api/ping')).json()).ok) throw 0; } catch { if (g !== gen) return; ui.showNet(); return show('off', `${head('Мультиплеер', 'close', 'Главное меню')}<div class="body"><section class="bx off">${local() ? `<h3>Сервер игры не запущен</h3><p>Запусти в папке игры <b>start.bat</b> (или <b>node server.js</b>) и открой http://localhost:3000</p>` : '<h3>Мультиплеер на сайте пока недоступен</h3><p>Играть с друзьями можно на компьютере с папкой игры. А здесь работает одиночная игра.</p>'}</section></div>`); }
-    if (g !== gen) return; me = Profiles.current();
-    if (me) return roomsScreen(); Pages.profile('multi');
+    if (g !== gen) return; me = Profiles.mine();
+    if (me) return roomsScreen(); Passport.open('multi');
   }
   // список комнат: карточки слева, справа та же карта, что на главной, но мышь её не трогает
   function roomsScreen() { stop(); joining = null; room = null; seen = null; ui.turn(roomsDraw); refresh(gen); }
   function roomsDraw() {
     ui.showNet(); ui.homeMap(); ui.table(.5);
-    show('rooms', `${head('Мультиплеер', 'close', 'Главное меню', `<span><i>Профиль: </i><b>${esc(me.name)}</b></span><button data-n="profile">Сменить</button>`)}
+    show('rooms', `${head('Мультиплеер', 'close', 'Главное меню', `<span><i>Профиль: </i><i class="dot" style="--c:${me.col}"></i><b>${esc(me.name)}</b></span><button data-n="profile">Сменить</button>`)}
       <div class="col"><section class="bx rl"><h3>Открытые комнаты<span>обновляется само</span></h3><div id="rooms" class="ls"><p class="none"><span>Загружаю…</span></p></div></section>
       <section class="bx rnew"><h3>Своя комната</h3><form data-f="create"><input name="name" maxlength="32" placeholder="Название комнаты" aria-label="Название комнаты" required autocomplete="off"><input name="pass" type="password" maxlength="100" placeholder="Пароль (можно пустой)" aria-label="Пароль" autocomplete="new-password"><button class="b p">Создать комнату</button></form><p class="note">Друзья увидят её в своём списке. Год и сложность выберешь внутри.</p></section></div>${keys([['N', 'новая комната'], ['1–9', 'войти в комнату'], ['Enter', 'подтвердить'], ['Esc', 'меню']])}`);
     shown = []; $('rooms')._h = '';
@@ -60,6 +60,7 @@ const Net = (() => {
   }
   // Комната: та же страница, что и одиночная игра, только вместе. Слева настройки и игроки, справа плакат своей области,
   // внизу годы, над картой готовые фразы. Кто что выбрал, видно прямо на карте.
+  const inkOf = c => c ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join() : '236,236,224'; // цвет из профиля игрока
   let seen = null, drawing = null, target = '';
   const NEW = 1300, SAY = 4500; // мс: сколько въезжает новый игрок и висит фраза
   function news(d) { // что изменилось с прошлого раза: вошли, вышли, готовы, сказали
@@ -74,9 +75,9 @@ const Net = (() => {
   function lobby(d) {
     const first = screen !== 'lobby' || !room || room.id !== d.id; if (first) seen = null; const was = first ? null : room; room = d; news(d);
     if (first) { target = ''; ui.turn(() => { ui.showNet(); if (ui.yearNow() !== d.cfg.y) ui.stageMap(d.cfg.y, d.cfg.diff); show('lobby', lobbyHtml(d)); }); } else { if (was.cfg.y !== d.cfg.y) ui.stageMap(d.cfg.y, d.cfg.diff); show('lobby', lobbyHtml(d)); }
-    const L = new Map(), my = d.players.find(p => p.you), key = p => d.cfg.way ? p.d && '#' + p.d : p.region; for (const p of d.players) if (key(p)) L.set(key(p), p.you ? '230,177,74' : '236,236,224');
+    const L = new Map(), my = d.players.find(p => p.you), key = p => d.cfg.way ? p.d && '#' + p.d : p.region; for (const p of d.players) if (key(p)) L.set(key(p), p.you ? '230,177,74' : inkOf(p.col));
     ui.table(.42); View.hold(L); View.spot(key(my) || null); // выбранные области светятся, остальная страна темнее
-    const old = View.st.tags || []; View.st.tags = d.players.filter(p => p.region).map(p => { const o = old.find(t => t.n === p.name && t.o === p.region && t.d === (d.cfg.way ? p.d : null)); return { o: p.region, d: d.cfg.way ? p.d : null, n: p.name, you: p.you, ok: p.ready, say: phrase(p), sayAt: seen.say[p.name] ? seen.say[p.name].at : 0, at: o ? o.at : performance.now() }; }); View.touch();
+    const old = View.st.tags || []; View.st.tags = d.players.filter(p => p.region).map(p => { const o = old.find(t => t.n === p.name && t.o === p.region && t.d === (d.cfg.way ? p.d : null)); return { o: p.region, d: d.cfg.way ? p.d : null, n: p.name, col: p.col, you: p.you, ok: p.ready, say: phrase(p), sayAt: seen.say[p.name] ? seen.say[p.name].at : 0, at: o ? o.at : performance.now() }; }); View.touch();
     const i = info(d), t = i.name + d.cfg.y; $('net').style.setProperty('--me', i.col); if (t !== target) { target = t; Solo.grow(ui.posterVal(i), ui.calm(), $('net')); }
   }
   function info(d) {
@@ -88,7 +89,7 @@ const Net = (() => {
     const c = d.cfg, Y = DATA.scenarios, y0 = Y[0].y, span = Y[Y.length - 1].y - y0, pos = y => ((y - y0) / span * 100).toFixed(1) + '%', my = d.players.find(p => p.you), busy = new Set(d.players.filter(p => !p.you && p.region).map(p => p.region)), others = d.players.filter(p => !p.host), wait = others.filter(p => !p.ready), all = total(d), rest = all - d.players.length, lock = d.host ? '' : 'disabled', now = Date.now();
     const seg = (name, items, cur) => `<div class="seg">${items.map(([v, n]) => `<button data-n="${name}" data-v="${v}" class="${v === cur ? 'on' : ''}" aria-pressed="${v === cur}" ${lock}>${n}</button>`).join('')}</div>`;
     const seat = p => p.region ? c.way ? Sim.D0[p.d].n : DATA.regions[p.region].s : 'жребий', st = p => p.host ? '<em class="hs">хозяин</em>' : p.ready ? '<em class="ok">готов ✓</em>' : '<em>выбирает</em>';
-    const row = p => { const s = phrase(p); return `<div class="pr${now - seen.in[p.name] < NEW ? ' new' : ''}${p.you ? ' you' : ''}" data-k="${esc(p.name)}"><span class="sw${p.region ? '' : ' un'}" style="background:${p.region ? DATA.regions[c.way ? 'd' + p.d : p.region].col : 'transparent'}"></span><b>${esc(p.name)}</b>${s ? `<q>${esc(s)}</q>` : `<small>${esc(seat(p))}</small>`}${st(p)}</div>`; };
+    const row = p => { const s = phrase(p); return `<div class="pr${now - seen.in[p.name] < NEW ? ' new' : ''}${p.you ? ' you' : ''}" data-k="${esc(p.name)}"><span class="sw${p.region ? '' : ' un'}" style="background:${p.region ? DATA.regions[c.way ? 'd' + p.d : p.region].col : 'transparent'}"></span><b><i class="dot" style="--c:${p.col || '#ecece0'}"></i>${esc(p.name)}</b>${s ? `<q>${esc(s)}</q>` : `<small>${esc(seat(p))}</small>`}${st(p)}</div>`; };
     const names = l => l.length > 2 ? `${l.length} ${ui.plural(l.length, 'игрока', 'игроков', 'игроков')}` : l.map(p => esc(p.name)).join(' и ');
     const foot = d.host ? `<div class="go"><button class="b p${others.length && !wait.length ? ' lit' : ''}" data-n="start" ${wait.length ? 'disabled' : ''}>Начать игру <kbd>Enter</kbd></button><p>${wait.length ? `Ждём: ${names(wait)}` : others.length ? 'Все готовы' : 'Можно начать и одному'}</p></div>`
       : `<div class="go"><button class="b ${d.ready ? 'on' : 'p'}" data-n="ready">${d.ready ? 'Готов ✓' : 'Готов'} <kbd>Пробел</kbd></button><p>${!d.ready ? 'Хозяин начнёт, когда готовы все' : wait.length ? `Ждём: ${names(wait)}` : 'Все готовы, ждём хозяина'}</p></div>`;
@@ -125,7 +126,7 @@ const Net = (() => {
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-n]'); if (!el || el.disabled) return; const k = el.dataset.n, val = el.dataset.v;
     if (k === 'close') { stop(); Pages.home(); }
-    else if (k === 'profile') Pages.profile('multi');
+    else if (k === 'profile') Passport.open('multi');
     else if (k === 'want') { const r = shown.find(x => x.id === val); if (!r) return; if (!r.locked) return void act('room/join', { id: val, pass: '' }).then(x => x.ok && enterRoom()); joining = joining === val ? null : val; const box = $('rooms'); box._h = ''; if (document.activeElement) document.activeElement.blur(); drawRooms(); const i = box.querySelector('input'); if (i) i.focus(); }
     else if (k === 'leave') leave();
     else if (k === 'year') act('lobby/settings', { y: +val });
@@ -138,7 +139,7 @@ const Net = (() => {
   // горячие клавиши комнат и лобби
   let esc1 = 0;
   document.addEventListener('keydown', e => {
-    if ($('net').hidden || !$('modal').hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if ($('net').hidden || $('net').dataset.page === 'profile' || !$('modal').hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const typing = /INPUT|SELECT|TEXTAREA/.test(e.target.tagName), press = sel => { const b = $('net').querySelector(sel); if (b && !b.disabled) { e.preventDefault(); b.click(); } };
     if (e.key === 'Escape') { if (typing) return e.target.blur(); if (screen === 'lobby' && Date.now() - esc1 > 3000) { esc1 = Date.now(); return ui.say('Нажми Esc ещё раз, чтобы выйти из комнаты'); } return press('[data-back]'); }
     if (typing || e.target.tagName === 'BUTTON') return;
@@ -161,6 +162,6 @@ const Net = (() => {
       if (room.cfg.way) { const l = Sim.wayAreas(room.cfg.y)[r]; if (!l) return no('Эта область слишком мала для такого старта'); if (!l.includes(d)) return no('Это центр области, его предстоит взять'); }
       Sound.play('select'); act('lobby/pick', room.cfg.way ? { d } : { region: r });
     },
-    get online() { return inGame; }, get players() { return room ? room.players : []; }
+    get online() { return inGame; }, get id() { return room && room.id; }, get players() { return room ? room.players : []; }
   };
 })();

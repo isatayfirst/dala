@@ -54,7 +54,7 @@ const Solo = (() => {
         const t0 = performance.now(), fast = first ? 1000 : 380 * f; while (!r.skip && performance.now() - t0 < fast) await hop(80);
         const t1 = performance.now(), slow = first ? 1900 : 1000 * f; for (let ms = 95; ms < (first ? 420 : 330) && !r.skip && performance.now() - t1 < slow; ms *= first ? 1.24 : 1.34) await hop(ms); first = false;
       }
-      lit.set(o.light(p.key), p.you ? GOLD : IVORY); View.spot(null); View.hold(lit); st.tags = [...st.tags, { ...p.tag, at: performance.now() }]; put(o.name(p.key), p.you ? `${p.n}, это ты` : p.n, 'stop'); if (!r.skip) Sound.play(p.rand ? 'strike' : 'select'); await wait(p.rand ? 420 + 380 * f : 420, r);
+      lit.set(o.light(p.key), p.you ? GOLD : p.col ? [1, 3, 5].map(i => parseInt(p.col.slice(i, i + 2), 16)).join() : IVORY); View.spot(null); View.hold(lit); st.tags = [...st.tags, { ...p.tag, at: performance.now() }]; put(o.name(p.key), p.you ? `${p.n}, это ты` : p.n, 'stop'); if (!r.skip) Sound.play(p.rand ? 'strike' : 'select'); await wait(p.rand ? 420 + 380 * f : 420, r);
     }
     const ready = o.load(); await wait(450, r);
     if (mine) { View.hold(new Map([[o.light(mine.key), GOLD]])); View.spot(o.light(mine.key)); st.tags = st.tags.filter(t => t.you); st.win = performance.now(); put(o.name(mine.key), 'Твоя земля', 'won'); Sound.play('strike'); await wait(1300, r); }

@@ -12,7 +12,7 @@ const GAME_AWAY = +process.env.GAME_AWAY || 20000;   // не отвечает в
 const DRAW_WAIT = 40000;                        // столько ждём тех, кто ещё смотрит жребий
 const ROOM_GONE = 15 * 60000;                   // в партии никого: комнату удаляем
 const MAX_ROOMS = 50;
-const FILES = { '/audio.js': 'audio.js', '/music/tracks.json': 'music/tracks.json', '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/laptop.css': 'laptop.css', '/phone.css': 'phone.css', '/data.js': 'data.js', '/events.js': 'events.js', '/district-focus.js': 'district-focus.js', '/revolt-text.js': 'revolt-text.js', '/startups.js': 'startups.js', '/districts.js': 'districts.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/kz.js': 'kz.js', '/bloc-name.js': 'bloc-name.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/live.js': 'live.js', '/solo.js': 'solo.js', '/howto.js': 'howto.js', '/ui.js': 'ui.js', '/icons.js': 'icons.js', '/map.json': 'map.json', '/view3d.js': 'view3d.js', '/view3d-kit.js': 'view3d-kit.js', '/vendor/three.module.min.js': 'vendor/three.module.min.js' };
+const FILES = { '/audio.js': 'audio.js', '/music/tracks.json': 'music/tracks.json', '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/laptop.css': 'laptop.css', '/phone.css': 'phone.css', '/data.js': 'data.js', '/events.js': 'events.js', '/district-focus.js': 'district-focus.js', '/revolt-text.js': 'revolt-text.js', '/startups.js': 'startups.js', '/districts.js': 'districts.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/kz.js': 'kz.js', '/bloc-name.js': 'bloc-name.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/passport.js': 'passport.js', '/live.js': 'live.js', '/solo.js': 'solo.js', '/howto.js': 'howto.js', '/ui.js': 'ui.js', '/icons.js': 'icons.js', '/map.json': 'map.json', '/view3d.js': 'view3d.js', '/view3d-kit.js': 'view3d-kit.js', '/vendor/three.module.min.js': 'vendor/three.module.min.js' };
 const TYPE = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
 
 const rooms = new Map(), where = new Map(); // where: игрок → номер комнаты
@@ -24,9 +24,9 @@ const fail = m => { throw new Fail(m); };
 
 function touch(room) { room.v++; room.json = null; const w = room.wait; room.wait = []; for (const f of w) f(); }
 function mine(pid) { const room = rooms.get(where.get(pid)); if (!room) fail('Ты не в комнате'); return [room, room.players.get(pid)]; }
-function addPlayer(room, pid, name) {
+function addPlayer(room, pid, name, col) {
   let n = name, i = 2; const taken = new Set([...room.players.values()].map(p => p.name)); while (taken.has(n)) n = `${name} ${i++}`;
-  room.players.set(pid, { pid, name: n, region: null, d: null, ready: false, say: null, seen: Date.now(), open: 0, away: false }); where.set(pid, room.id); touch(room);
+  room.players.set(pid, { pid, name: n, col: /^#[0-9a-f]{6}$/.test(col) ? col : null, region: null, d: null, ready: false, say: null, seen: Date.now(), open: 0, away: false }); where.set(pid, room.id); touch(room);
 }
 function note(room, text) { room.note = { id: ++room.noteId, text }; touch(room); }
 
@@ -48,7 +48,7 @@ function start(room) {
   for (const p of ps) if (!p.region) p.region = free.splice(crypto.randomInt(free.length), 1)[0];
   if (way) for (const p of ps) if (!p.d) p.d = A[p.region][crypto.randomInt(A[p.region].length)];
   room.S = Sim.create({ y: room.cfg.y, me: null, ...(way ? { way: ps.map(p => p.d) } : { hum: ps.map(p => p.region) }), diff: room.cfg.diff, seed: crypto.randomInt(1, 2 ** 31) });
-  room.lots = [...ps].sort((a, b) => rand.has(a) - rand.has(b)).map(p => ({ pid: p.pid, n: p.name, r: p.region, d: p.d, rand: rand.has(p) })); room.t0 = Date.now(); for (const p of ps) p.here = false; // общий жребий: у всех один порядок и одни победители
+  room.lots = [...ps].sort((a, b) => rand.has(a) - rand.has(b)).map(p => ({ pid: p.pid, n: p.name, col: p.col, r: p.region, d: p.d, rand: rand.has(p) })); room.t0 = Date.now(); for (const p of ps) p.here = false; // общий жребий: у всех один порядок и одни победители
   if (way) for (const p of ps) p.region = 'd' + p.d; // дальше игрок сидит в своём районе
   for (const p of ps) room.S.r[p.region].akim = p.name; // игрок сам аким своей области
   room.speed = 0; room.prev = 1; room.acc = 0; room.won = false;
@@ -61,7 +61,7 @@ const API = {
     if (rooms.size >= MAX_ROOMS) fail('Слишком много комнат на сервере');
     const title = clean(b.name, 32); if (!title) fail('Напиши название комнаты');
     const room = { id: crypto.randomBytes(5).toString('hex'), name: title, pass: String(b.pass ?? '').slice(0, 100), host: pid, players: new Map(), cfg: { y: 2026, diff: 1, way: 0 }, S: null, v: 1, wait: [], json: null, note: null, noteId: 0, speed: 0, prev: 1, acc: 0, sent: 0 };
-    rooms.set(room.id, room); addPlayer(room, pid, name);
+    rooms.set(room.id, room); addPlayer(room, pid, name, b.col);
   },
   'room/join'(pid, name, b) {
     if (where.has(pid)) fail('Ты уже в комнате');
@@ -69,7 +69,7 @@ const API = {
     if (room.S) fail('Игра уже началась');
     if (room.players.size >= seats(room.cfg).length) fail('Мест нет');
     if (room.pass !== String(b.pass ?? '').slice(0, 100)) fail('Неверный пароль');
-    addPlayer(room, pid, name);
+    addPlayer(room, pid, name, b.col);
   },
   'room/leave'(pid) { const [room] = mine(pid); drop(room, pid); },
   'lobby/pick'(pid, name, b) {
@@ -121,7 +121,7 @@ function view(room, pid) { // что видит один игрок
   if (!room) return '{"phase":"none"}';
   const p = room.players.get(pid), head = {
     v: room.v, phase: room.S ? 'game' : 'lobby', id: room.id, name: room.name, host: room.host === pid, cfg: room.cfg, you: p.region, ready: p.ready, speed: room.speed, note: room.note, lots: room.lots ? room.lots.map(({ pid: q, ...l }) => ({ ...l, you: q === pid })) : undefined,
-    players: [...room.players.values()].map(q => ({ name: q.name, region: q.region, d: q.d, ready: q.ready, away: q.away, say: q.say && { id: q.say.id, i: q.say.i }, host: q.pid === room.host, you: q === p }))
+    players: [...room.players.values()].map(q => ({ name: q.name, col: q.col, region: q.region, d: q.d, ready: q.ready, away: q.away, say: q.say && { id: q.say.id, i: q.say.i }, host: q.pid === room.host, you: q === p }))
   };
   const h = JSON.stringify(head); if (!room.S) return h;
   room.json = room.json || JSON.stringify({ ...room.S, marks: undefined, sec: undefined }); // общая часть одна на всех, метки союза и тайная помощь у каждого свои
