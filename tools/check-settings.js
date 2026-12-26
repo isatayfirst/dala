@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), { spawn } = require('child_process'), path = require('path');
 const PORT = 3979, URL0 = `http://localhost:${PORT}/`, shots = process.argv[2], bad = [], ok = (v, t) => { if (!v) bad.push(t); };
 function look() { // вылезшее из своей рамки или за край экрана
-  const out = [], body = document.querySelector('.setup .body'), wide = innerWidth > 860 && innerHeight > 500; if (wide && body.scrollHeight > body.clientHeight + 1) out.push('страница прокручивается');
+  const out = [], body = document.querySelector('.setup .body'), wide = innerWidth > 860 && innerHeight > 500; if (wide && body.scrollHeight > body.clientHeight + 1) out.push('страница прокручивается'); if (wide) { const r = document.querySelector('.sr').getBoundingClientRect(); if (r.left > innerWidth * .05 || innerWidth - r.right > innerWidth * .05) out.push('таблица не на всю ширину'); }
   for (const e of document.querySelectorAll('.setup .ph *,.opts h3,.sr,.sr *')) { const b = e.getBoundingClientRect(), n = e.textContent.trim().slice(0, 30); if (!b.width) continue; if (b.right > innerWidth + 1 || b.left < -1) out.push(`за краем: ${n}`); if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== 'inline') out.push(`не влезло: ${n}`); }
   return out;
 }
