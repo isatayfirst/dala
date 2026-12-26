@@ -19,11 +19,19 @@ const Pages = (() => {
       <nav class="menu">${items.map(([k, i, t, d, off], n) => `<button class="tile" data-m="${k}" ${off ? 'disabled' : ''}><kbd>${n + 1}</kbd>${ui.ic(i)}<b>${t}</b><small>${d}</small></button>`).join('')}</nav>`);
     $('net').className = 'home'; ui.relayout(); const first = $('net').querySelector('.tile:not([disabled])'); if (first && !ui.phone()) first.focus({ preventScroll: true });
   }
-  // ползунки музыки и эффектов: появляются, когда подключён audio.js
-  function sliders() {
-    const A = sound(); if (!A) return ''; const o = A.settings(), now = A.nowPlaying ? A.nowPlaying() : '', one = (k, t) => `<label><span>${t}</span><input type="range" min="0" max="100" value="${Math.round(o[k] * 100)}" data-s="${k}"></label>`;
-    return `<div class="vol">${one('music', 'Музыка')}${one('sfx', 'Эффекты')}<button class="b s" data-m="next">Другая мелодия</button>${now ? `<small class="mut">${esc(now)}</small>` : ''}</div>`;
+  // мини-плеер в окне паузы: что играет, три кнопки и громкость, которая раскрывается у значка звука
+  const PI = { prev: 'M7 5v14M19 5L9 12l10 7z', next: 'M17 5v14M5 5l10 7-10 7z', off: 'M4 9h4l5-4v14l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5' }, clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const pic = n => PI[n] ? `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PI[n]}"/></svg>` : ui.ic(n);
+  let loud = .5; // к какой громкости вернуться, когда музыку включат снова
+  function player() {
+    const A = sound(); if (!A) return ''; const o = A.settings(), n = A.now(), quiet = o.muted || !o.music, one = (k, t) => `<label><span>${t}</span><input type="range" min="0" max="100" value="${o.muted ? 0 : Math.round(o[k] * 100)}" data-s="${k}" style="--v:${o.muted ? 0 : Math.round(o[k] * 100)}%"><output>${o.muted ? 0 : Math.round(o[k] * 100)}%</output></label>`;
+    return `<section class="plr${n.on ? ' live' : ''}" id="plr" aria-label="Музыка"><i class="eq" aria-hidden="true"><u></u><u></u><u></u><u></u></i><p><b>${esc(n.title || 'Музыка не выбрана')}</b><small>${esc(n.composer || 'Нажми «продолжить»')}</small></p>
+      <div class="pbs"><button data-m="prev" aria-label="Предыдущая мелодия" title="Предыдущая">${pic('prev')}</button><button class="pp" data-m="toggle" aria-label="${n.on ? 'Пауза' : 'Продолжить'}" title="${n.on ? 'Пауза' : 'Продолжить'}">${pic(n.on ? 'pause' : 'play')}</button><button data-m="next" aria-label="Следующая мелодия" title="Следующая">${pic('next')}</button></div>
+      <div class="ptl"><span id="plr-at">${clock(n.at)}</span><i><u id="plr-bar" style="width:${n.len ? n.at / n.len * 100 : 0}%"></u></i><span id="plr-len">${n.len ? clock(n.len) : ''}</span></div>
+      <div class="pvl"><div class="vol">${one('music', 'Музыка')}${one('sfx', 'Эффекты')}</div><button data-m="quiet" aria-label="${quiet ? 'Включить музыку' : 'Выключить музыку'}" aria-pressed="${quiet}" title="${quiet ? 'Включить музыку' : 'Выключить музыку'}">${pic(quiet ? 'off' : 'snd')}</button></div></section>`;
   }
+  const drawPlayer = () => { const e = $('plr'); if (e && !$('modal').hidden) { ui.morph(e.parentElement, player()); for (const r of e.querySelectorAll('input')) r.value = r.getAttribute('value'); } };
+  setInterval(() => { const b = $('plr-bar'); if (!b || $('modal').hidden) return; const n = sound().now(); b.style.width = (n.len ? n.at / n.len * 100 : 0) + '%'; $('plr-at').textContent = clock(n.at); $('plr-len').textContent = n.len ? clock(n.len) : ''; }, 500);
   // Настройки: простая таблица, слева название, справа выбор
   const full = { can: () => !!document.fullscreenEnabled, on: () => !!document.fullscreenElement };
   full.set = v => {
@@ -48,7 +56,7 @@ const Pages = (() => {
   }
   const drawSettings = () => show('settings', settingsHtml()), settings = () => ui.turn(drawSettings);
   document.addEventListener('fullscreenchange', () => { if (onSettings()) drawSettings(); });
-  if (sound()) Sound.onTrack(() => { if (onSettings()) drawSettings(); }); // сменилась мелодия: в таблице новое название
+  if (sound()) Sound.onTrack(() => { if (onSettings()) drawSettings(); drawPlayer(); }); // сменилась мелодия: в таблице новое название
 
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-m]'); if (!el) return; const k = el.dataset.m, v = el.dataset.v;
@@ -59,15 +67,17 @@ const Pages = (() => {
     else if (k === 'profile') Passport.open();
     else if (k === 'settings') settings();
     else if (k === 'help') Howto.open();
-    else if (k === 'next') { sound().next(); if ($('modal').hidden) drawSettings(); }
+    else if (k === 'next') { sound().next(); if (onSettings()) drawSettings(); }
     else if (k === 'sound') { Sound.set({ muted: v !== '1' }); drawSettings(); }
     else if (k === 'full') full.set(v === '1');
-    else if (k === 'mute') { Sound.set({ muted: !Sound.settings().muted }); ui.redraw(); }
+    else if (k === 'prev') sound().prev();
+    else if (k === 'toggle') sound().toggle();
+    else if (k === 'quiet') { const o = Sound.settings(); if (o.muted || !o.music) Sound.set({ muted: false, music: loud }); else { loud = o.music; Sound.set({ music: 0 }); } drawPlayer(); }
     else if (k === 'opt') { ui.setOpt(el.dataset.k, +v); drawSettings(); }
   });
-  document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.s; if (!k) return; Sound.set({ [k]: e.target.value / 100 }); const out = e.target.nextElementSibling; if (out && out.tagName === 'OUTPUT') out.textContent = e.target.value + '%'; });
+  document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.s; if (!k) return; Sound.set({ [k]: e.target.value / 100, ...(e.target.closest('.plr') ? { muted: false } : {}) }); e.target.style.setProperty('--v', e.target.value + '%'); const out = e.target.nextElementSibling; if (out && out.tagName === 'OUTPUT') out.textContent = e.target.value + '%'; });
   // отпустил ползунок: музыка могла появиться или пропасть, обновляем строку «Мелодия»
-  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.s && onSettings()) drawSettings(); });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.s) { if (onSettings()) drawSettings(); drawPlayer(); } });
   // горячие клавиши меню и настройки партии
   document.addEventListener('keydown', e => {
     if (!$('modal').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -88,5 +98,5 @@ const Pages = (() => {
       else if (e.key === 'Escape') click($('start').querySelector('[data-back]'));
     }
   });
-  return { attach(x) { ui = x; }, home, sliders };
+  return { attach(x) { ui = x; }, home, player };
 })();

@@ -88,7 +88,8 @@ const Sound = (() => {
   }
 
   // ---------- музыка ----------
-  let tracks = [], el = null, cur = null, mood = 'menu', recent = [], ducked = 0, fading = 0, failed = 0;
+  let tracks = [], el = null, cur = null, mood = 'menu', recent = [], ducked = 0, fading = 0, failed = 0, held = false; // held — музыку остановил сам игрок
+  const past = []; // что играло до этой мелодии, для кнопки «предыдущая»
   const broken = new Set(); // файл не загрузился (например, главной темы нет на сайте): больше его не берём
   // menu — главное меню: только главная тема; в партии peace/war — только классика своего настроения (и треки с mood: any, если такие появятся)
   const fits = (t, m) => !broken.has(t.file) && (m === 'menu' ? !!t.menu : t.mood === m || t.mood === 'any');
@@ -100,14 +101,23 @@ const Sound = (() => {
     let fresh = pool.filter(t => !recent.includes(t.file)); if (!fresh.length) { recent = cur ? [cur.file] : []; fresh = pool.filter(t => t !== cur); }
     return fresh[Math.random() * fresh.length | 0] || pool[0];
   }
-  function start(t) {
-    if (!t) return; cur = t; recent.push(t.file); fading = 0;
-    el.src = 'music/' + t.file; el.volume = 0; el.play().catch(() => { }); listeners.forEach(f => f(t));
+  const on = () => !cfg.muted && cfg.music > 0, tell = () => listeners.forEach(f => f(cur));
+  function start(t, back) {
+    if (!t) return; if (cur && !back) { past.push(cur); if (past.length > 40) past.shift(); } cur = t; recent.push(t.file); fading = 0;
+    el.src = 'music/' + t.file; el.volume = 0; if (on() && !held) el.play().catch(() => { }); tell();
   }
-  const next = any => { if (el && !cfg.muted && cfg.music) start(pickNext(any === true)); };
+  const next = any => { if (el && (any === true || on())) start(pickNext(any === true)); };
+  function prev() { // первые секунды мелодии — назад к прошлой, дальше — эту сначала, как в обычных плеерах
+    if (!el) return; held = false; const t = el.currentTime > 5 ? null : past.pop(); if (t) start(t, 1); else { el.currentTime = 0; tell(); }
+  }
+  function toggle() { // пауза и продолжить; если звук был выключен, включаем
+    if (!el) return; if (on() && !held) held = true; else { held = false; if (!on()) { cfg.muted = false; if (!cfg.music) cfg.music = .5; keep(); } if (!cur) next(); }
+    tell();
+  }
   function tickVolume() {
     if (!el) return;
     if (cfg.muted || !cfg.music) { if (!el.paused) el.pause(); return; }
+    if (held) { if (!el.paused) { el.volume = clamp(el.volume - .06); if (!el.volume) el.pause(); } return; }
     if (!cur) return next();
     if (el.paused && !el.ended) el.play().catch(() => { });
     const want = fading ? 0 : target(), v = el.volume, step = .03;
@@ -124,14 +134,15 @@ const Sound = (() => {
     setInterval(tickVolume, 100);
     fetch('music/tracks.json').then(r => r.ok ? r.json() : []).then(l => { tracks = l; next(); }).catch(() => { });
   }
-  function unlock() { if (started) return; started = true; boot(); if (el && cur && el.paused) el.play().catch(() => { }); }
+  function unlock() { if (started) return; started = true; boot(); if (el && cur && el.paused && on() && !held) el.play().catch(() => { }); }
   if (typeof document !== 'undefined') setTimeout(boot, 0);
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, unlock, true);
   // обычные щелчки кнопок; действия игры озвучиваются отдельно
   addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return; play(b.dataset.a === 'tab' ? 'tab' : 'click'); }, true);
 
   return {
-    play, setMood, next: () => next(true),
+    play, setMood, next: () => { held = false; next(true); }, prev, toggle,
+    now: () => ({ title: cur ? cur.title : '', composer: cur ? cur.composer : '', on: !!cur && on() && !held, at: el && el.currentTime || 0, len: el && isFinite(el.duration) && el.duration || 0 }),
     settings: () => ({ ...cfg }),
     set(p) { if ('music' in p) cfg.music = clamp(p.music); if ('sfx' in p) cfg.sfx = clamp(p.sfx); if ('muted' in p) cfg.muted = !!p.muted; keep(); if (out) out.gain.value = cfg.sfx; },
     nowPlaying: () => cur && !cfg.muted && cfg.music ? `${cur.composer}: ${cur.title}` : '',

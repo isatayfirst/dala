@@ -41,7 +41,7 @@ div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + 
 #guide,#feed,#army{left:.5rem;right:.5rem;bottom:calc(var(--nav) + var(--safe) + .5rem)}#guide{justify-content:space-between}#army{flex-wrap:wrap}#toast{top:calc(var(--toph) + .8rem);left:1rem;right:1rem;margin:auto;width:fit-content;transform:translateY(-.8rem)}#toast.on{transform:none}
 /* окна */
 #modal{padding:.75rem;overflow-y:auto}.mo{width:100%}.mo>header{padding:.9rem 1.1rem}.mo>header h2{font-size:1.2rem}.mo .bd{padding:1rem}
-.mo.pause>header{padding:.8rem 1rem}.mo.pause .bd{padding:.75rem}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.tiles .p{grid-column:1/-1}.tiles .tile{height:4.9rem;padding:.55rem .75rem}.tiles .tile .i{width:1.25rem;height:1.25rem;position:absolute;right:.75rem;top:.7rem}.tiles .p{height:3.7rem!important}.tiles .tile:nth-child(4){display:none}.tiles .r{grid-column:1/-1;height:3.7rem!important}
+.mo.pause>header{padding:.8rem 1rem}.mo.pause .bd{padding:.75rem}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.tiles .p{grid-column:1/-1}.tiles .tile{height:4.9rem;padding:.55rem .75rem}.tiles .tile .i{width:1.25rem;height:1.25rem;position:absolute;right:.75rem;top:.7rem}.tiles .p{height:3.7rem!important}.plr{grid-template-columns:minmax(0,1fr) auto;gap:.5rem .7rem;padding:.7rem .8rem}.plr .eq{display:none}.ptl,.pvl{grid-column:1/-1}.pvl{display:flex;gap:.6rem;align-items:center}.pvl .vol{flex:1;gap:.3rem}.pvl .vol label{flex:1 1 100%}.pvl .vol span{width:4.4rem}.pvl .vol output{width:2.7rem;text-align:right}.pvl>button{order:-1}.tiles .r{grid-column:1/-1;height:3.7rem!important}
 .slots{display:grid;gap:.5rem}.sv{grid-template-columns:auto 1fr 1fr;padding:.5rem .6rem}.sv>i{grid-row:1/3}.sv p{grid-column:2/-1;font-size:.875rem}.sv p :is(b,small){display:inline!important}.sv small{margin-left:.5rem}.sv .b{padding:.2rem .5rem;font-size:.8125rem}.saves>h3 span{display:none}.crew{display:grid;gap:.4rem}
 #modal.docked{top:0;padding:0;place-items:end stretch;overflow:hidden}#modal.docked .mo{height:56vh;border-radius:1rem 1rem 0 0}#modal.docked .horn,#modal.docked .mo>header p{display:none}.docked .op{grid-template-columns:1fr 1fr;gap:.4rem}.docked .op button{padding:.5rem .7rem;font-size:.9rem}.docked .bd{gap:.4rem!important;font-size:.92rem!important}.pkok{position:sticky;bottom:-1rem;background:var(--deep);padding:.7rem 0 1rem;margin-bottom:-1rem}
 /* телефон боком: разделы слева, содержимое справа */
@@ -90,3 +90,11 @@ div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + 
 :is(#net,#start,.ghost):is(.come,.leave) :is(.hero>*,.tile,.ph,.left,.right,.line,.phr,.rl,.rnew,.keys,.wins,.kbx,.rul,.src,.dots,.road,.fx,.say,section,.bkw,.under,.mleg,.body),:is(#net,#start,.ghost):is(.come,.leave)::before{animation:none!important}
 :is(#net,#start).come{animation:ph-in .34s cubic-bezier(.16,.84,.3,1) .09s backwards}:is(#start,.ghost).leave{animation:ph-out .2s ease-in both}
 @keyframes ph-in{from{opacity:var(--op,0);translate:0 1.1rem}}@keyframes ph-out{from{opacity:var(--op,1)}to{opacity:0}}
+
+/* страницы раздела */
+.pgs{overflow-x:auto;min-height:3.25rem;scrollbar-width:none;position:sticky;top:0;z-index:2;background:var(--pan)}.pgs button{flex:1 0 auto;padding:.3rem .7rem;font-size:.84rem;white-space:nowrap}.ov .mets{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.6rem}:is(.thr,.all,.wars,.lrd,.arms) .ls{display:grid;gap:.45rem}
+.rw{display:grid;gap:.5rem;padding:.6rem 0}.arms .it.arm{display:flex;flex-wrap:wrap;gap:.45rem;padding:.5rem}.arms .it.arm .ln{flex:1 1 100%}.arms .it.arm select{width:auto;min-height:2.4rem}.wr1{grid-template-columns:minmax(0,1fr) 5.4rem minmax(0,1fr);padding:.6rem;gap:.2rem .4rem}.wr1 .sd{font-size:.8rem;overflow-wrap:anywhere}.met span{font-size:.8rem}.trm{grid-template-columns:4.6rem 1fr 3rem}.trm small{grid-column:1/-1}
+
+.bdr{grid-template-columns:1fr 1fr}
+.pol{grid-template-columns:1fr}.pol .acts{justify-content:flex-start}
+.hrow .seg button{padding-inline:.6rem}#panel[data-tab=dip] .pgs button{padding-inline:.45rem;font-size:.8rem}

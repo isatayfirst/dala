@@ -124,8 +124,8 @@ function view(room, pid) { // что видит один игрок
     players: [...room.players.values()].map(q => ({ name: q.name, col: q.col, region: q.region, d: q.d, ready: q.ready, away: q.away, say: q.say && { id: q.say.id, i: q.say.i }, host: q.pid === room.host, you: q === p }))
   };
   const h = JSON.stringify(head); if (!room.S) return h;
-  room.json = room.json || JSON.stringify({ ...room.S, marks: undefined, sec: undefined }); // общая часть одна на всех, метки союза и тайная помощь у каждого свои
-  return `${h.slice(0, -1)},"S":${room.json.slice(0, -1)},"marks":${JSON.stringify(Sim.marksFor(room.S, p.region))},"sec":${JSON.stringify(Sim.secFor(room.S, p.region))}}}`;
+  room.json = room.json || JSON.stringify({ ...room.S, marks: undefined, sec: undefined, hlp: undefined, of: undefined }); // общая часть одна на всех, метки союза и тайная помощь у каждого свои
+  return `${h.slice(0, -1)},"S":${room.json.slice(0, -1)},"hlp":${JSON.stringify(Sim.helpFor(room.S, p.region))},"of":${JSON.stringify(room.S.of.filter(o => !o.sec || o.a === p.region || o.b === p.region))},"marks":${JSON.stringify(Sim.marksFor(room.S, p.region))},"sec":${JSON.stringify(Sim.secFor(room.S, p.region))}}}`;
 }
 
 const list = () => [...rooms.values()].filter(r => !r.S && r.players.size < seats(r.cfg).length)

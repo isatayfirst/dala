@@ -17,8 +17,8 @@ const AI = (() => {
       }
       // у игрока: штаб области ведёт бригады вне армий, а у каждой армии свой приказ
       const arm = h && R.arm || {}, free = u => !u.g || !arm[u.g], orders = [[(!h || R.gen !== 'man') && (h ? R.gen : 'att'), free]];
-      for (const g in arm) if (arm[g].ord !== 'man') orders.push([arm[g].ord, u => u.g === +g]);
-      for (const [mode, pick] of orders) { if (!mode) continue; if (w) { if ((S.day + i) % 2 === 0) general(S, id, mode, pick); } else if ((S.day + i) % 12 === 0) guard(S, id, pick); }
+      for (const g in arm) if (arm[g].ord !== 'man') orders.push([arm[g].ord, u => u.g === +g, +g]);
+      for (const [mode, pick, g] of orders) { if (!mode) continue; if (w) { if ((S.day + i) % 2 === 0) general(S, id, mode, pick, g); } else if ((S.day + i) % 12 === 0) guard(S, id, pick); }
     });
   }
 
@@ -27,7 +27,7 @@ const AI = (() => {
     const R = S.r[id], f = R.f, w = X.enemies(S, id).length, mode = h ? R.adv : 1, res = h ? 60 : w ? 30 : 25;
     if (!h) finance(S, id, w);
     if (h && w) army(S, id, h, w, res); // в войну советник сначала собирает войска, потом строит
-    care(S, id, res);
+    care(S, id, res); if (!h) grow(S, id, res);
     for (let k = 0; k < 2 && R.q.length < X.slots(S, id) + 1; k++) {
       const soon = b => R.q.filter(p => p.b === b).length; let b = null;
       if (f.enS + soon('tec') * 6 + soon('green') * 4 < f.enD * 1.04) b = R.tech.energy >= 4 && R.money > 700 ? 'aes' : (R.tech.energy >= 1 && (R.eco < 50 || rnd(S) < .35) ? 'green' : 'tec');
@@ -43,6 +43,11 @@ const AI = (() => {
     }
     army(S, id, h, w, res);
     if (h && R.money > 350 && !w) business(S, id);
+  }
+  // места и специализация: выбирает раз и навсегда по земле и людям, расширяет самый тесный из ценных районов
+  function grow(S, id, res) {
+    const R = S.r[id], ds = X.own(S, id), free = ds.find(d => S.d[d].spec === undefined && X.used(S, d) >= 4); if (free) X.cmd(S, id, { t: 'spec', d: free, v: X.specHint(S, free) });
+    if (X.enemies(S, id).length || rnd(S) > .3) return; const d = ds.filter(d => X.slotsOf(S, d) - X.used(S, d) <= 1 && !X.extWhy(S, id, d)).sort((a, b) => X.value(b) - X.value(a))[0]; if (d && R.money > X.extCost(S, id, d) * 1.5 + res) X.cmd(S, id, { t: 'ext', d });
   }
   // районы: сначала обещанное, потом самый обделённый из тех, кто уже недоволен
   function care(S, id, res) {
@@ -65,7 +70,7 @@ const AI = (() => {
   function site(S, id, b) {
     const R = S.r[id]; let best = null, bs = -1e9;
     for (const d of X.own(S, id)) {
-      if (X.canBuild(S, id, d, b)) continue; const q = X.D0[d], x = S.d[d]; let s = x.loy * .05 - (x.b[b] || 0) * 2;
+      if (X.canBuild(S, id, d, b)) continue; const q = X.D0[d], x = S.d[d]; let s = x.loy * .05 - (x.b[b] || 0) * 2 + (X.suits(S, d, b) ? 4 : 0);
       if (b === 'farm') s += q.food * 4; else if (b === 'mine') s += (q.metal + q.uran * .7) * 4; else if (b === 'oil') s += q.oil * 4; else if (b === 'tec') s += q.coal * 5 + Math.min(4, x.pop / 200); else if (b === 'aqua') s += q.water; else if (b === 'base') s += (d === R.cap ? 4 : 0) + (X.M.nb[d].some(n => S.d[n].o !== id && !X.ally(S, id, S.d[n].o)) ? 3 : 0); else if (b === 'road') s += x.base * 30; else if (b === 'green') s += 1; else s += Math.min(8, x.pop / 60);
       s += rnd(S) * 1.5; if (s > bs) { bs = s; best = d; }
     }
@@ -83,8 +88,13 @@ const AI = (() => {
       if (R.money < X.cost(S, id, 'u', u) + (w ? 5 : res + 20)) u = 'inf'; if (R.money < X.cost(S, id, 'u', u) + (w ? 5 : res + 20)) return; if (!X.cmd(S, id, { t: 'recruit', u }).ok) return;
     }
   }
+  // тактика под положение: слабый обороняется, танковый идёт рывком, у кого пушки — осаждает; восстановление быстрее, пока идёт война и есть деньги
+  function warPlan(S, id) {
+    const R = S.r[id], en = X.enemies(S, id), us = X.unitsOf(S, id), n = us.length || 1, part = (...t) => us.filter(u => t.includes(u.t)).length / n; R.back = 30; R.fill = R.money > 220 ? 2 : R.money < 25 ? 0 : 1; if (S.diff < 1 || X.inWay(S, id)) return;
+    const foe = en.reduce((a, b) => a + X.strength(S, b), 0), k = X.strength(S, id) / Math.max(8, foe), v = !en.length ? R.tac || '' : k < .75 ? 'deep' : part('arm', 'air') > .34 && R.fuel > 60 ? 'blitz' : part('art') > .3 && k < 1.5 ? 'siege' : k > 1.8 ? 'wide' : 'pincer'; if (v !== (R.tac || '')) X.cmd(S, id, { t: 'tac', v });
+  }
   function plans(S, id) {
-    const R = S.r[id];
+    const R = S.r[id]; warPlan(S, id);
     if (!R.res) { const W = {}; for (const k in R.tech) if (R.tech[k] < 5) W[k] = 1.2 + (5 - R.tech[k]) * .4; if (W.mil) W.mil *= .7 + R.ai.aggr; if (W.energy && R.f.enR < 1) W.energy *= 2.5; if (W.agro && (R.f.waR < 1 || R.food < 60)) W.agro *= 2.5; if (Object.keys(W).length) X.cmd(S, id, { t: 'res', k: wpick(S, W) }); else if (S.diff >= 2 && R.money > 900 && !R.vic.projOn && S.day > (S.diff === 3 ? 11000 : 13500)) X.cmd(S, id, { t: 'proj' }); }
     if (!R.foc.cur) { const a = X.focusList(id).filter(F => !R.foc.done.includes(F.id) && (F.p || []).every(p => R.foc.done.includes(p))); if (a.length) { const W = {}; a.forEach(F => W[F.id] = F.own ? 3 : F.br === 'a' ? .5 + R.ai.aggr * 2 : F.br === 'b' ? .8 + R.ai.biz : F.br === 'n' ? .6 + R.ai.sci * 1.4 : F.br === 'd' ? .4 + R.ai.dip * 1.4 : 1.5); X.cmd(S, id, { t: 'focus', f: wpick(S, W) }); } }
     programs(S, id, X.enemies(S, id).length);
@@ -114,6 +124,12 @@ const AI = (() => {
       if (!tired) continue; const k = ws > .04 ? 'keep' : ws < -.25 ? 'keep' : 'white';
       if (X.consider(S, k, b, id).s > -4 || days > 600) { if (X.isHum(S, b)) { if (!cool('of', b)) { X.offer(S, k, id, b); R.cd['of' + b] = S.day + 45; } } else if (X.consider(S, k, id, b).s >= 0 || days > 800) X.deal(S, k, id, b); }
     }
+    // проигрываем сильно: предложить подчинение, пока есть что сохранить; сильно ведём — потребовать дани
+    for (const b of en) { if (cool('tr', b) || S.r[b].lord || R.lord || X.locked(S, id, b) || X.yieldWhy(S, id, b)) continue; const ws = X.warScore(S, id, b), k = X.blocStr(S, b) / Math.max(8, X.blocStr(S, id));
+      if ((ws < -.18 || k > 2.4) && k > 1.4 && rnd(S) < .5) { const t = X.fairTerms(S, id, b); if (X.termWhy(S, id, b, t, id).s >= 0) { go('yield', b, t); if (R.lord) return; } }
+      else if (X.isHum(S, b) && k < .6 && ws > .1 && rnd(S) < .3) go('demand', b, X.fairTerms(S, b, id)); }
+    // под покровительством: выкупиться, когда есть деньги, или восстать, когда сильнее
+    if (R.lord) { if (!X.lordWhy(S, id, 'buy') && R.money > X.ransom(S, id) * 1.6) X.cmd(S, id, { t: 'lord', k: 'buy' }); else if (!X.lordWhy(S, id, 'rise') && X.rel(S, id, R.lord) < 20 && X.strength(S, id) > X.blocStr(S, R.lord) * (1.25 - R.ai.aggr * .45) && rnd(S) < .3) X.cmd(S, id, { t: 'lord', k: 'rise' }); }
     // торговля, делегации, договоры
     const friend = al.filter(b => !en.includes(b)).sort((a, b) => X.rel(S, id, b) - X.rel(S, id, a));
     const ask = (k, b) => { if (X.isHum(S, b)) { if (!cool('of' + k, b)) { X.offer(S, k, id, b); R.cd['of' + k + b] = S.day + 150; } } else if (!cool(k, b)) go(k, b); };
@@ -124,6 +140,12 @@ const AI = (() => {
     if (room && !R.lord && R.infl > 35 && rnd(S) < .18 + R.ai.dip * .25 + (lead && lead !== id ? .2 : 0)) { const b = !X.inWay(S, id) && friend.find(q => !X.ally(S, id, q) && !X.inWay(S, q) && !S.r[q].bloc && !S.r[q].lord && X.rel(S, id, q) > 36); if (b) ask('ally', b); }
     // помощь союзнику
     for (const b of X.blocOf(S, id)) if (b !== id) for (const e of X.enemies(S, b)) if (!X.war(S, id, e) && !X.ally(S, id, e) && !X.pact(S, id, e) && !X.isHum(S, e) && rnd(S) < .12 && X.rel(S, id, b) > 30) X.cmd(S, id, { t: 'dip', k: 'war', b: e });
+    // помощь: попросить при нужде, поддержать союзника на войне или врага своего соперника
+    if (rnd(S) < .25) {
+      const need = R.food < 15 && R.f.food < R.f.foodD ? 'food' : R.fuel < 12 && en.length ? 'fuel' : R.money < 15 && R.f.net < 0 ? 'money' : '', pal = friend.find(b => X.rel(S, id, b) > 25 || X.ally(S, id, b)); if (need && pal && !cool('hq', pal)) { const n = Math.min(60, X.helpMax(S, pal, need)); if (n >= 15) X.cmd(S, id, { t: 'hlp', k: 'ask', b: pal, g: need, n, loan: +(X.rel(S, id, pal) < 45) }); }
+      if (!en.length && R.money > 150 && !cool('hs', '')) { const rv = R.rival, hot = b => X.enemies(S, b).length && !X.enemies(S, b).some(e => X.ally(S, id, e)), other = b => X.enemies(S, b).some(e => e === rv || (S.hlp || []).some(h => h.a === rv && h.b === e && !h.sec)); const b = al.find(b => hot(b) && X.ally(S, id, b)) || al.find(b => hot(b) && b !== rv && other(b) && X.rel(S, id, b) > -10);
+        if (b) { const n = Math.min(80, X.helpMax(S, id, 'money')); if (n >= 20) { X.cmd(S, id, { t: 'hlp', k: 'send', b, g: 'money', n, p: 'mil', sec: +(!X.ally(S, id, b) && rnd(S) < .6) }); R.cd.hs = S.day + 150; } } }
+    }
     // восстание у недруга: помочь деньгами
     if (R.money > 260 && !en.length && R.ai.aggr > .3) { const b = al.find(b => X.rebels(S, b) && X.judges(S, b).includes(id) && X.rel(S, id, S.r[b].by0) < -10 && !X.ally(S, id, S.r[b].by0) && !cool('aid', b)); if (b && rnd(S) < .06) go('aid', b); }
     // смена соперника
@@ -135,9 +157,9 @@ const AI = (() => {
     if (S.day < D.peace || en.length || R.infl < 45 || R.lord || R.happy < 38 || R.money < 20 || R.f.loy < (S.diff === 3 ? 50 : 62)) return;
     const my = X.blocStr(S, id); let best = null, bs = 0;
     for (const b of nb) {
-      if (X.ally(S, id, b) || X.locked(S, id, b) || X.pact(S, id, b) || X.truce(S, id, b) || X.rel(S, id, b) > (b === R.rival ? 25 : 10) + Math.min(30, S.day / 365)) continue;
+      if (X.ally(S, id, b) || S.r[b].lord === id || X.locked(S, id, b) || X.pact(S, id, b) || X.truce(S, id, b) || X.rel(S, id, b) > (b === R.rival ? 25 : 10) + Math.min(30, S.day / 365)) continue;
       const q = my / Math.max(15, X.blocStr(S, b)), hum = X.isHum(S, b), need = 1.42 - D.aggr * .12 - R.ai.aggr * .2 - Math.min(.35, S.day / 365 * .015); if (q < need) continue;
-      let s = (q - need + .25) * (1 + X.enemies(S, b).length * .6) * (1 - X.rel(S, id, b) / 120) * Math.sqrt(X.regVal(S, b) / 40); if (hum) { if (S.day < D.calm) continue; s *= D.hum; } if (b === lead) s *= 1.5; if (b === R.rival) s *= 1.6; if (s > bs) { bs = s; best = b; }
+      let s = (q - need + .25) * (1 + X.enemies(S, b).length * .6) * (1 - X.rel(S, id, b) / 120) * Math.sqrt(X.regVal(S, b) / 40); if (hum) { if (S.day < D.calm) continue; s *= D.hum; } if (b === lead) s *= 1.5; if (b === R.rival) s *= 1.6; const wu = X.unitsOf(S, b); if (S.r[b].exh > 6 || wu.length && wu.reduce((a, u) => a + u.s, 0) / wu.length < 65) s *= 1.5; /* ослаблен войной */ if (s > bs) { bs = s; best = b; }
     }
     if (best && rnd(S) < Math.min(.4, bs * .04 * D.aggr * (.4 + R.ai.aggr))) go('war', best);
   }
@@ -146,20 +168,33 @@ const AI = (() => {
   function near(S, id) { // районы, откуда видно врага
     const F = {}; for (const d in S.d) { const o = S.d[d].o; if (!X.ally(S, id, o)) continue; const e = X.M.nb[d].filter(n => X.war(S, id, S.d[n].o)); if (e.length) F[d] = e; } return F;
   }
-  function general(S, id, mode, pick = () => true) {
-    const F = near(S, id), by = {}, mine = X.unitsOf(S, id).filter(pick); for (const u of S.u) (by[u.d] = by[u.d] || []).push(u);
+  // Охрана центра: сильнейшие бригады штаба стоят в центре области и в наступление не идут. Если к центру подошёл враг, часть войск возвращается.
+  const guardN = (S, id) => { const R = S.r[id]; return R.guard !== undefined ? R.guard : X.isHum(S, id) ? 1 : X.unitsOf(S, id).length > 5 ? 2 : 1; };
+  function capGuard(S, id, pick) {
+    const R = S.r[id], c = R.cap; if (S.d[c].o !== id || S.r[id].way) return new Set(); const all = X.unitsOf(S, id).filter(pick), n = all.length < 3 ? 0 : Math.min(guardN(S, id), all.length - 2), pw = u => DATA.units[u.t].def * u.s * (1 + .04 * u.xp);
+    const near1 = X.M.nb[c].some(d => X.war(S, id, S.d[d].o) || S.u.some(u => u.d === d && X.war(S, id, u.o))) || S.d[c].bt, G = all.filter(u => u.gd); while (G.length > n) delete G.pop().gd;
+    if (n && G.length < n) for (const u of all.filter(u => !u.gd && !u.f && u.nl === undefined).sort((a, b) => pw(b) - pw(a)).slice(0, n - G.length)) { u.gd = 1; G.push(u); }
+    const back = near1 ? all.filter(u => !u.gd && !u.f && u.d !== c && u.s > 35).sort((a, b) => Math.hypot(X.M.c[a.d][0] - X.M.c[c][0], X.M.c[a.d][1] - X.M.c[c][1]) - Math.hypot(X.M.c[b.d][0] - X.M.c[c][0], X.M.c[b.d][1] - X.M.c[c][1])).slice(0, Math.max(0, 3 - all.filter(u => u.d === c).length)) : [];
+    for (const u of [...G, ...back]) { if (u.f) continue; const to = u.path[u.path.length - 1] || u.d; if (to === c) continue; const p = X.route(S, id, u.d, c, true); if (p) { u.path = p; u.p = 0; } }
+    return new Set([...G, ...back].map(u => u.id));
+  }
+  function hops(S, t) { const D = { [t]: 0 }, q = [t]; while (q.length) { const x = q.shift(); for (const n of X.M.nb[x]) if (D[n] === undefined) { D[n] = D[x] + 1; q.push(n); } } return D; }
+  function general(S, id, mode, pick = () => true, g = 0) {
+    const R = S.r[id], O = g && (R.arm || {})[g] || R, tac = O.tac === undefined ? R.tac || '' : O.tac, G = g ? new Set() : capGuard(S, id, pick), rest = Math.max(35, (R.back || 0) + 12);
+    if (O.aim && X.ally(S, id, S.d[O.aim].o)) delete O.aim; const H = O.aim ? hops(S, O.aim) : null;
+    const F = near(S, id), by = {}, mine = X.unitsOf(S, id).filter(u => pick(u) && !G.has(u.id)); for (const u of S.u) (by[u.d] = by[u.d] || []).push(u);
     const bad = t => (by[t] || []).filter(e => X.war(S, id, e.o)); const used = new Set();
     for (const u of mine) if (u.path.length) { const t = u.path[0], hot = X.war(S, id, S.d[t].o); if (hot && (u.org < 25 || (S.d[t].bt && S.d[t].ratio < .55))) { u.path = []; u.p = 0; } else if (hot) used.add(u.id); else if (S.day % 10 === 0 && !F[u.path[u.path.length - 1]]) { u.path = []; } else used.add(u.id); }
     // удары
     const T = {}; for (const d in F) if ((by[d] || []).some(u => u.o === id)) for (const t of F[d]) if (!X.wayShut(S, id, t)) (T[t] = T[t] || []).push(d);
     const L = Object.keys(T).map(t => {
-      const av = T[t].flatMap(d => by[d].filter(u => u.o === id && !used.has(u.id) && !u.r && u.org > 45 && u.s > 35)), df = bad(t), need = X.defend(S, df, t, .1), a = av.length ? X.attack(S, av, t).a : 0, back = S.d[t].pre && X.ally(S, id, S.d[t].pre);
-      return { t, av, df, need, k: a / need, v: (X.value(t) + (S.r[S.d[t].o].cap === t ? 12 : 0)) * (back ? 2.5 : 1) * (df.length ? 1 : 1.8), back };
-    }).filter(q => q.k > (mode === 'att' ? (S.diff >= 2 ? 1.12 : 1.2) : 1.35) && (mode === 'att' || q.back)).sort((a, b) => b.v * Math.min(2.5, b.k) - a.v * Math.min(2.5, a.k));
+      const av = T[t].flatMap(d => by[d].filter(u => u.o === id && pick(u) && !G.has(u.id) && !used.has(u.id) && !u.r && u.org > 45 && u.s > rest)), df = bad(t), need = X.defend(S, df, t, .1), a = av.length ? X.attack(S, av, t).a : 0, back = S.d[t].pre && X.ally(S, id, S.d[t].pre);
+      return { t, av, df, need, k: a / need, v: (X.value(t) + (S.r[S.d[t].o].cap === t ? 12 : 0)) * (back ? 2.5 : 1) * (df.length ? 1 : 1.8) * (H ? 1 + 4 / (1 + (H[t] === undefined ? 9 : H[t])) : 1) * (tac === 'pincer' && T[t].length > 1 ? 1.5 : 1), back };
+    }).filter(q => q.k > (mode === 'att' ? (S.diff >= 2 ? 1.12 : 1.2) + (tac === 'deep' ? .3 : tac === 'siege' ? .1 : 0) : 1.35) && (mode === 'att' || q.back)).sort((a, b) => b.v * Math.min(2.5, b.k) - a.v * Math.min(2.5, a.k));
     for (const q of L) {
       const s = []; for (const u of q.av.filter(u => !used.has(u.id)).sort((a, b) => DATA.units[b.t].att * b.s - DATA.units[a.t].att * a.s)) {
         // не оставлять фронт пустым, если рядом враг
-        const left = by[u.d].filter(z => z.o === id && !used.has(z.id) && !s.includes(z)).length, risk = F[u.d].some(e => e !== q.t && bad(e).length); if (left <= 1 && risk && !q.df.length) continue; s.push(u); if (X.attack(S, s, q.t).a > q.need * 1.9) break; }
+        const left = by[u.d].filter(z => z.o === id && !used.has(z.id) && !s.includes(z)).length, risk = F[u.d].some(e => e !== q.t && bad(e).length); if (left <= 1 && risk && !q.df.length) continue; s.push(u); if (X.attack(S, s, q.t).a > q.need * (tac === 'wide' ? 1.3 : tac === 'blitz' ? 2.3 : 1.9)) break; }
       if (!s.length || X.attack(S, s, q.t).a < q.need * 1.1) continue; for (const u of s) { u.path = [q.t]; u.p = 0; used.add(u.id); }
     }
     // оборона: ставим свободных туда, где тоньше всего
