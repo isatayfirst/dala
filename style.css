@@ -267,7 +267,7 @@ html.calm :is(*,*::before,*::after){animation:none!important;transition:none!imp
 #army .seg.pal{display:inline-flex;flex-wrap:wrap;gap:2px;background:rgba(0,0,0,.2);border-radius:.45rem;padding:2px}#army .seg.pal button{display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .55rem;border-radius:.35rem;font-size:.8rem;font-weight:600}#army .seg.pal button.on{background:var(--felt);color:var(--dark)}#army .seg.pal b{opacity:.7}
 #tip .dtip .plan span{display:inline-flex;align-items:center;gap:.3rem;flex-wrap:wrap}
 /* список районов и кнопка случайного выбора */
-.rnd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;align-items:stretch}.rnd select{width:100%;min-width:0}
+
 /* живая карта главной (live.js): титр области вместо названия игры, пока на ней стоит мышь */
 #live{position:absolute;inset:0;z-index:31;pointer-events:none}#live .card{position:absolute;opacity:0}.spot #live .card{opacity:1;pointer-events:auto}
 #live h2{font-family:var(--u);font-weight:800;letter-spacing:-.045em;line-height:1;text-shadow:0 .04em .3em rgba(6,16,20,.55)}#live h2 span{display:block;overflow:hidden;padding:.06em .06em .14em 0;margin-bottom:-.14em;white-space:nowrap}#live h2 b{display:inline-block;font-weight:800;animation:rise .55s cubic-bezier(.12,.8,.2,1) calc(.1s + var(--i)*.07s) backwards}
