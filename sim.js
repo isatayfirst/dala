@@ -261,8 +261,10 @@ const Sim = (() => {
   const cap = (S, id) => { let p = 0, b = 0; for (const d in S.d) if (S.d[d].o === id) { p += S.d[d].pop; b += S.d[d].b.base || 0; } return Math.min(40, waySent(S, id), Math.round(4 + Math.pow(p / 100, .62) * 1.15 + b * 2)); };
   const slots = (S, id) => 2 + gm(S.r[id], 'slot') + (won(S.r[id], 'b') ? AWARD.slot : 0) + (S.r[id].tech.ind >= 3 ? 1 : 0) + (S.r[id].f.pop > 2000 ? 1 : 0);
   const cost = (S, id, kind, k, d) => kind === 'b' ? Math.round(DATA.buildings[k].c * (1 + .4 * (d ? (S.d[d].b[k] || 0) : 0)) * (1 + (DATA.buildings[k].g || .06) * (((S.r[id].f.cnt || {})[k] || 0) + S.r[id].q.filter(p => p.b === k).length)) * Math.max(.6, 1 - gm(S.r[id], 'cheap'))) : Math.round(DATA.units[k].c * Math.max(.5, 1 - gm(S.r[id], 'army')));
-  const slotsOf = (S, d) => S.d[d].pop > 900 ? 16 : S.d[d].pop > 250 ? 12 : S.d[d].pop > 80 ? 9 : 7;
-  const used = (S, d) => Object.values(S.d[d].b).reduce((a, b) => a + b, 0);
+  // место в районе занимает вид здания, а не его уровень: повышать можно и там, где всё занято. Видов всего 12
+  const slotsOf = (S, d) => S.d[d].pop > 250 ? 12 : S.d[d].pop > 80 ? 9 : 7;
+  const used = (S, d) => Object.values(S.d[d].b).filter(n => n > 0).length;
+  const levels = (S, d) => Object.values(S.d[d].b).reduce((a, b) => a + b, 0); // сколько всего построено, с уровнями
 
   function canBuild(S, id, d, b) {
     const B = DATA.buildings[b], q = D0[d], x = S.d[d], R = S.r[id];
@@ -273,7 +275,7 @@ const Sim = (() => {
     if (B.need === 'oil' && !q.oil) return 'Нефти и газа здесь нет';
     if (B.need === 'water2' && q.water < 2) return 'Нужна большая вода';
     if (B.tech && R.tech[B.tech[0]] < B.tech[1]) return `Нужна технология «${DATA.tech[B.tech[0]].l[B.tech[1] - 1]}»`;
-    if (used(S, d) + R.q.filter(p => p.d === d).length >= slotsOf(S, d)) return 'В районе нет места';
+    if (!x.b[b]) { const plan = new Set(R.q.filter(p => p.d === d && !x.b[p.b]).map(p => p.b)); if (!plan.has(b) && used(S, d) + plan.size >= slotsOf(S, d)) return 'Нет места для нового здания'; }
     if (x.bt) return 'Здесь идёт бой';
     return '';
   }
@@ -348,11 +350,11 @@ const Sim = (() => {
     const R = S.r[id], c = R.cap, ok = d => S.d[d].o === id && !S.d[d].bt; if (ok(c)) return c; const l = own(S, id).filter(ok); if (!l.length) return own(S, id)[0];
     const at = M.c[c] || M.c[l[0]]; return l.sort((a, b) => (S.d[b].b.base || 0) - (S.d[a].b.base || 0) || Math.hypot(M.c[a][0] - at[0], M.c[a][1] - at[1]) - Math.hypot(M.c[b][0] - at[0], M.c[b][1] - at[1]))[0];
   }
-  const room = (S, d, b) => (S.d[d].b[b] || 0) < DATA.buildings[b].max && used(S, d) < slotsOf(S, d); // подарок помещается в район
+  const room = (S, d, b) => (S.d[d].b[b] || 0) < DATA.buildings[b].max && (S.d[d].b[b] > 0 || used(S, d) < slotsOf(S, d)); // подарок помещается в район
   function doneFocus(S, id, F) {
     const R = S.r[id];
     if (F.g) fx(S, id, F.g, 1);
-    if (F.b) { const d = F.b[0] === 'cap' ? R.cap : F.b[0]; if (S.d[d].o === id && room(S, d, F.b[1])) S.d[d].b[F.b[1]]++; else R.money += DATA.buildings[F.b[1]].c; } // места нет — деньгами
+    if (F.b) { const d = F.b[0] === 'cap' ? R.cap : F.b[0]; if (S.d[d].o === id && room(S, d, F.b[1])) S.d[d].b[F.b[1]] = (S.d[d].b[F.b[1]] || 0) + 1; else R.money += DATA.buildings[F.b[1]].c; } // места нет — деньгами
     if (F.u) for (let k = 0; k < F.u[1]; k++) { const c = muster(S, id); if (c) addUnit(S, id, F.u[0], c); }
     recompute(S, id); log(S, `${R.s}: готово «${F.n}»`, 'f', [id]);
     if (F.br && won(R, F.br)) { log(S, `${R.s}: ветка «${DATA.focusBranches.find(b => b[0] === F.br)[1]}» пройдена до конца. Награда: ${DATA.rewards[F.br].n.toLowerCase().replace('будущее', 'Будущее')}`, 'f', [id]); awards(S, id); }
@@ -971,7 +973,7 @@ const Sim = (() => {
   const life = (S, d) => { const x = S.d[d], n = needs(S, d), R = S.r[x.o], enR = R.f.enR === undefined ? 1 : R.f.enR; return clamp(.7 * (n.home * 27 + n.water * 25 + n.road * 18 + n.work * 20 + enR * 10) + .3 * Math.min(100, R.happy * 1.25) + steps(S, d).length * 4, 0, 100); };
   // чего люди ждут: с годами больше, а в слишком большой области до районов труднее дотянуться
   const expect = (S, o) => 50 + Math.min(14, S.day / 365 * .35) + clamp(((S.r[o].f.n || 0) - 20) * .7, 0, 34);
-  const dev = (S, d) => used(S, d) + steps(S, d).length;
+  const dev = (S, d) => levels(S, d) + steps(S, d).length;
   function strong(S, d) { const x = S.d[d], ds = own(S, x.o); if (d === S.r[x.o].cap || x.aut || x.pop < 60 || ds.length < 4) return false; const v = dev(S, d); return v >= 8 && v >= 1.6 * (ds.reduce((a, q) => a + dev(S, q), 0) - v) / (ds.length - 1); }
   function mood(S, d) { // сколько недовольства прибавится за год и почему
     const x = S.d[d], C = DATA.chars[charOf(S, d)], L = life(S, d), th = expect(S, x.o), alien = x.o !== x.c;
@@ -1160,7 +1162,7 @@ const Sim = (() => {
   const lowTime = b => b === 'fix' ? LOW.fixT : DATA.buildings[b].t, lowName = b => b === 'fix' ? 'Ремонт и пособия' : DATA.buildings[b].n;
   const lowGain = (S, id, b) => { const L = S.r[id].low; if (b === 'fix') return 6 * lowMul(L); const k = NEEDOF[b] || 'work'; return (needs(S, L.d)[k] < 1 ? 9 : 6) * lowMul(L); }; // сколько поддержки даст постройка
   // сила района: чем больше построено и накоплено, тем больше бригад будет у новой области
-  const lowForce = (S, id) => { const L = S.r[id].low, x = S.d[L.d]; return clamp(Math.round(4 * used(S, L.d) + 12 * (x.b.base || 0) + Math.min(20, x.pop / 25) + Math.min(20, L.money / 10)), 0, 100); };
+  const lowForce = (S, id) => { const L = S.r[id].low, x = S.d[L.d]; return clamp(Math.round(4 * levels(S, L.d) + 12 * (x.b.base || 0) + Math.min(20, x.pop / 25) + Math.min(20, L.money / 10)), 0, 100); };
   const lowBrig = (S, id) => LOW.brig + Math.min(2, Math.floor(lowForce(S, id) / 40));
   function caring(S, d, v) { const p = lowAt(S, d); if (p) S.r[p].low.care = Math.min(100, S.r[p].low.care + v); }
   // характер хозяина: живой игрок, заботливый, расчётливый или жёсткий
