@@ -365,8 +365,8 @@ const View = (() => {
     const pt = d => toS(...P.d[d].c), D = st.draw;
     if (!(D && D.edit)) for (const a of st.arrows || []) { const all = [a.base, ...a.path].filter(d => d && P.d[d]).map(pt), k = Math.max(0, Math.min(a.i, a.path.length - 1)); fat(all.slice(k), a.tac, TONE[a.tone], now, !!D); }
     if (!D) for (const a of st.arrows || []) { const [x, y] = pt(a.path[a.path.length - 1]); pill(a.st === 'pause' ? `${a.n} пауза` : a.st === 'wait' ? `${a.n} ждёт` : a.st === 'back' ? `${a.n} отход` : String(a.n), x, y - 20, TONE[a.tone]); }
-    if (!D) return; const L = D.mode === 'line' ? (D.plan || []) : D.path.length ? [{ path: D.path, F: D.F, tac: D.use }] : [], tn = c => c >= 65 ? 'good' : c >= 40 ? 'mid' : 'bad', wave = st.calm ? .5 : (Math.sin(now / 260) + 1) / 2;
-    if (D.mode === 'line') { for (const d of D.line) { const [x, y] = pt(d); cx.beginPath(); cx.arc(x, y, 13, 0, 7); cx.fillStyle = 'rgba(242,193,78,.55)'; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = INK; cx.stroke(); } }
+    if (!D) return; const L = D.mode === 'line' || D.mode === 'two' ? (D.plan || []) : D.path.length ? [{ path: D.path, F: D.F, tac: D.use }] : [], tn = c => c >= 65 ? 'good' : c >= 40 ? 'mid' : 'bad', wave = st.calm ? .5 : (Math.sin(now / 260) + 1) / 2;
+    if (D.mode === 'line' || D.mode === 'two') { for (const d of D.line) { const [x, y] = pt(d); cx.beginPath(); cx.arc(x, y, 13, 0, 7); cx.fillStyle = 'rgba(242,193,78,.55)'; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = INK; cx.stroke(); } }
     for (const q of L) {
       if (q.path.length === 1) { const [x, y] = pt(q.path[0]); cx.beginPath(); cx.arc(x, y, 9, 0, 7); cx.fillStyle = '#f2c14e'; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = INK; cx.stroke(); }
       fat(q.path.map(pt), q.tac, TONE[q.F ? tn(q.F.chance) : 'off'], now); if (!q.F) continue; const small = q.F.steps.length > 6 && cam.k < .8;

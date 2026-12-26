@@ -101,3 +101,4 @@ div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + 
 /* стрелы, охрана, победа, карта стройки */
 #army.wide{gap:.5rem;max-height:56vh;overflow-y:auto}.bpal{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}.bpal button{flex:0 0 3.7rem}.bpal .hotb{flex:0 0 auto;order:-1}.grd .six{grid-template-columns:repeat(3,minmax(0,1fr))}.grd .mets{grid-template-columns:1fr}.pst .cards{grid-template-columns:1fr 1fr}.rank2{overflow-x:auto}.gt{min-width:34rem}.c3{grid-template-columns:1fr}.ug{grid-template-columns:auto minmax(0,1fr)!important}.ug>.acts{grid-column:1/-1;grid-row:auto;display:flex}.ar1 header{flex-wrap:wrap}.dgo{margin-left:0}
 body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--nav) + var(--safe) + 1rem + var(--ah,0px))}
+#army .dr1 .seg{flex-wrap:wrap}
