@@ -140,6 +140,12 @@ const AI = (() => {
     if (room && !R.lord && R.infl > 35 && rnd(S) < .18 + R.ai.dip * .25 + (lead && lead !== id ? .2 : 0)) { const b = !X.inWay(S, id) && friend.find(q => !X.ally(S, id, q) && !X.inWay(S, q) && !S.r[q].bloc && !S.r[q].lord && X.rel(S, id, q) > 36); if (b) ask('ally', b); }
     // помощь союзнику
     for (const b of X.blocOf(S, id)) if (b !== id) for (const e of X.enemies(S, b)) if (!X.war(S, id, e) && !X.ally(S, id, e) && !X.pact(S, id, e) && !X.isHum(S, e) && rnd(S) < .12 && X.rel(S, id, b) > 30) X.cmd(S, id, { t: 'dip', k: 'war', b: e });
+    // помощь: попросить при нужде, поддержать союзника на войне или врага своего соперника
+    if (rnd(S) < .25) {
+      const need = R.food < 15 && R.f.food < R.f.foodD ? 'food' : R.fuel < 12 && en.length ? 'fuel' : R.money < 15 && R.f.net < 0 ? 'money' : '', pal = friend.find(b => X.rel(S, id, b) > 25 || X.ally(S, id, b)); if (need && pal && !cool('hq', pal)) { const n = Math.min(60, X.helpMax(S, pal, need)); if (n >= 15) X.cmd(S, id, { t: 'hlp', k: 'ask', b: pal, g: need, n, loan: +(X.rel(S, id, pal) < 45) }); }
+      if (!en.length && R.money > 150 && !cool('hs', '')) { const rv = R.rival, hot = b => X.enemies(S, b).length && !X.enemies(S, b).some(e => X.ally(S, id, e)), other = b => X.enemies(S, b).some(e => e === rv || (S.hlp || []).some(h => h.a === rv && h.b === e && !h.sec)); const b = al.find(b => hot(b) && X.ally(S, id, b)) || al.find(b => hot(b) && b !== rv && other(b) && X.rel(S, id, b) > -10);
+        if (b) { const n = Math.min(80, X.helpMax(S, id, 'money')); if (n >= 20) { X.cmd(S, id, { t: 'hlp', k: 'send', b, g: 'money', n, p: 'mil', sec: +(!X.ally(S, id, b) && rnd(S) < .6) }); R.cd.hs = S.day + 150; } } }
+    }
     // восстание у недруга: помочь деньгами
     if (R.money > 260 && !en.length && R.ai.aggr > .3) { const b = al.find(b => X.rebels(S, b) && X.judges(S, b).includes(id) && X.rel(S, id, S.r[b].by0) < -10 && !X.ally(S, id, S.r[b].by0) && !cool('aid', b)); if (b && rnd(S) < .06) go('aid', b); }
     // смена соперника
