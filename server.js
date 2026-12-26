@@ -47,7 +47,7 @@ function start(room) {
   for (const p of ps) if (p.region) free.splice(free.indexOf(p.region), 1);
   for (const p of ps) if (!p.region) p.region = free.splice(crypto.randomInt(free.length), 1)[0];
   if (way) for (const p of ps) if (!p.d) p.d = A[p.region][crypto.randomInt(A[p.region].length)];
-  room.S = Sim.create({ y: room.cfg.y, me: null, ...(way ? { way: ps.map(p => p.d) } : { hum: ps.map(p => p.region) }), diff: room.cfg.diff, seed: crypto.randomInt(1, 2 ** 31) });
+  room.S = Sim.create({ y: room.cfg.y, me: null, ...(way ? { way: ps.map(p => p.d) } : { hum: ps.map(p => p.region) }), diff: room.cfg.diff, ...(room.cfg.mode ? { mode: room.cfg.mode } : {}), seed: crypto.randomInt(1, 2 ** 31) });
   room.lots = [...ps].sort((a, b) => rand.has(a) - rand.has(b)).map(p => ({ pid: p.pid, n: p.name, col: p.col, r: p.region, d: p.d, rand: rand.has(p) })); room.t0 = Date.now(); for (const p of ps) p.here = false; // общий жребий: у всех один порядок и одни победители
   if (way) for (const p of ps) p.region = 'd' + p.d; // дальше игрок сидит в своём районе
   for (const p of ps) room.S.r[p.region].akim = p.name; // игрок сам аким своей области
@@ -60,7 +60,7 @@ const API = {
     if (where.has(pid)) fail('Ты уже в комнате');
     if (rooms.size >= MAX_ROOMS) fail('Слишком много комнат на сервере');
     const title = clean(b.name, 32); if (!title) fail('Напиши название комнаты');
-    const room = { id: crypto.randomBytes(5).toString('hex'), name: title, pass: String(b.pass ?? '').slice(0, 100), host: pid, players: new Map(), cfg: { y: 2026, diff: 1, way: 0 }, S: null, v: 1, wait: [], json: null, note: null, noteId: 0, speed: 0, prev: 1, acc: 0, sent: 0 };
+    const room = { id: crypto.randomBytes(5).toString('hex'), name: title, pass: String(b.pass ?? '').slice(0, 100), host: pid, players: new Map(), cfg: { y: 2026, diff: 1, way: 0, mode: '' }, S: null, v: 1, wait: [], json: null, note: null, noteId: 0, speed: 0, prev: 1, acc: 0, sent: 0 };
     rooms.set(room.id, room); addPlayer(room, pid, name, b.col);
   },
   'room/join'(pid, name, b) {
@@ -90,10 +90,10 @@ const API = {
   },
   'lobby/settings'(pid, name, b) {
     const [room] = mine(pid); if (room.S) fail('Игра уже идёт'); if (room.host !== pid) fail('Настройки меняет хозяин комнаты');
-    const y = b.y ?? room.cfg.y, diff = b.diff ?? room.cfg.diff, way = b.way ?? room.cfg.way;
-    if (!DATA.scenarios.some(s => s.y === y) || !DATA.difficulty.some(d => d.id === diff) || way !== 0 && way !== 1) fail('Неверные настройки');
+    const y = b.y ?? room.cfg.y, diff = b.diff ?? room.cfg.diff, way = b.way ?? room.cfg.way, mode = b.mode ?? room.cfg.mode;
+    if (!DATA.scenarios.some(s => s.y === y) || !DATA.difficulty.some(d => d.id === diff) || way !== 0 && way !== 1 || mode !== '' && mode !== 'conq') fail('Неверные настройки');
     const list = seats({ y, way }), same = way === room.cfg.way, A = way && Sim.wayAreas(y); if (room.players.size > list.length) fail(`В ${y} году только ${list.length} областей, а игроков ${room.players.size}`);
-    room.cfg = { y, diff, way }; const got = new Set(); for (const q of room.players.values()) { if (way && same && q.d) q.region = Sim.wayBase(y, q.d); /* в прошлые годы области были крупнее */ if (!same || q.region && (!list.includes(q.region) || way && (got.has(q.region) || !A[q.region].includes(q.d)))) q.region = q.d = null; if (q.region) got.add(q.region); q.ready = false; } touch(room);
+    room.cfg = { y, diff, way, mode }; const got = new Set(); for (const q of room.players.values()) { if (way && same && q.d) q.region = Sim.wayBase(y, q.d); /* в прошлые годы области были крупнее */ if (!same || q.region && (!list.includes(q.region) || way && (got.has(q.region) || !A[q.region].includes(q.d)))) q.region = q.d = null; if (q.region) got.add(q.region); q.ready = false; } touch(room);
   },
   'lobby/start'(pid) {
     const [room] = mine(pid); if (room.S) return; if (room.host !== pid) fail('Начинает игру хозяин комнаты');
@@ -124,12 +124,12 @@ function view(room, pid) { // что видит один игрок
     players: [...room.players.values()].map(q => ({ name: q.name, col: q.col, region: q.region, d: q.d, ready: q.ready, away: q.away, say: q.say && { id: q.say.id, i: q.say.i }, host: q.pid === room.host, you: q === p }))
   };
   const h = JSON.stringify(head); if (!room.S) return h;
-  room.json = room.json || JSON.stringify({ ...room.S, marks: undefined, sec: undefined, hlp: undefined, of: undefined }); // общая часть одна на всех, метки союза и тайная помощь у каждого свои
-  return `${h.slice(0, -1)},"S":${room.json.slice(0, -1)},"hlp":${JSON.stringify(Sim.helpFor(room.S, p.region))},"of":${JSON.stringify(room.S.of.filter(o => !o.sec || o.a === p.region || o.b === p.region))},"marks":${JSON.stringify(Sim.marksFor(room.S, p.region))},"sec":${JSON.stringify(Sim.secFor(room.S, p.region))}}}`;
+  room.json = room.json || JSON.stringify({ ...room.S, marks: undefined, sec: undefined, hlp: undefined, of: undefined, go: undefined }); // общая часть одна на всех; метки союза, тайная помощь и стрелы наступления у каждого свои
+  return `${h.slice(0, -1)},"S":${room.json.slice(0, -1)},"hlp":${JSON.stringify(Sim.helpFor(room.S, p.region))},"of":${JSON.stringify(room.S.of.filter(o => !o.sec || o.a === p.region || o.b === p.region))},"go":${JSON.stringify(room.S.go && room.S.go[p.region] ? { [p.region]: room.S.go[p.region] } : {})},"marks":${JSON.stringify(Sim.marksFor(room.S, p.region))},"sec":${JSON.stringify(Sim.secFor(room.S, p.region))}}}`;
 }
 
 const list = () => [...rooms.values()].filter(r => !r.S && r.players.size < seats(r.cfg).length)
-  .map(r => ({ id: r.id, name: r.name, host: (r.players.get(r.host) || {}).name, players: r.players.size, max: seats(r.cfg).length, y: r.cfg.y, way: r.cfg.way, locked: !!r.pass }));
+  .map(r => ({ id: r.id, name: r.name, host: (r.players.get(r.host) || {}).name, players: r.players.size, max: seats(r.cfg).length, y: r.cfg.y, way: r.cfg.way, mode: r.cfg.mode, locked: !!r.pass }));
 
 function send(req, res, code, body, type) {
   const head = { 'Content-Type': (type || 'application/json') + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };

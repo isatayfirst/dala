@@ -46,7 +46,7 @@ test('штаб оставляет охрану в центре и возвращ
 test('порог отхода: бригада уходит сама, а «никогда» держит до конца', () => {
   const S = game(); S.r.trk.back = 50; const r = fight(S, 9, 2, 60), left = r.b.filter(u => S.u.includes(u)); const S2 = game(); S2.r.trk.back = 0; const q = fight(S2, 9, 2, 60), left2 = q.b.filter(u => S2.u.includes(u)); A(left.length >= left2.length); A(!cmd(S, 'kyz', 'back', { v: 40 }).ok); A(cmd(S, 'kyz', 'back', { v: 30 }).ok);
 });
-test('тактики меняют силу и потери, сменить можно раз в 20 дней', () => {
+test('тактики меняют силу и потери, сменить можно раз в 5 дней', () => {
   const S = game(), [d, t] = front(S, 'kyz', 'trk'); S.u = S.u.filter(u => u.o !== 'kyz'); S.war[key('kyz', 'trk')] = S.day; const l = [...put(S, 'kyz', 'arm', d, 3), ...put(S, 'kyz', 'art', d, 4)], f = v => { S.r.kyz.tac = v; return Sim.attack(S, l, t); }, n = f(''), b = f('blitz'), g = f('siege'), w = f('wide'); A(b.a > n.a); A(g.a < n.a && g.sup > n.sup); A.equal(w.w, n.w + 2); delete S.r.kyz.tac;
   A(cmd(S, 'kyz', 'tac', { v: 'deep' }).ok); A(!cmd(S, 'kyz', 'tac', { v: 'siege' }).ok); A(!cmd(S, 'kyz', 'tac', { v: 'constructor' }).ok); A(!cmd(S, 'kyz', 'aim', { d: d }).ok); A(cmd(S, 'kyz', 'aim', { d: t }).ok); A.equal(S.r.kyz.aim, t);
 });

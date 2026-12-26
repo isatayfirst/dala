@@ -95,7 +95,7 @@ const AI = (() => {
   }
   function plans(S, id) {
     const R = S.r[id]; warPlan(S, id);
-    if (!R.res) { const W = {}; for (const k in R.tech) if (R.tech[k] < 5) W[k] = 1.2 + (5 - R.tech[k]) * .4; if (W.mil) W.mil *= .7 + R.ai.aggr; if (W.energy && R.f.enR < 1) W.energy *= 2.5; if (W.agro && (R.f.waR < 1 || R.food < 60)) W.agro *= 2.5; if (Object.keys(W).length) X.cmd(S, id, { t: 'res', k: wpick(S, W) }); else if (S.diff >= 2 && R.money > 900 && !R.vic.projOn && S.day > (S.diff === 3 ? 11000 : 13500)) X.cmd(S, id, { t: 'proj' }); }
+    if (!R.res) { const W = {}; for (const k in R.tech) if (R.tech[k] < 5) W[k] = 1.2 + (5 - R.tech[k]) * .4; if (W.mil) W.mil *= .7 + R.ai.aggr; if (W.energy && R.f.enR < 1) W.energy *= 2.5; if (W.agro && (R.f.waR < 1 || R.food < 60)) W.agro *= 2.5; if (Object.keys(W).length) X.cmd(S, id, { t: 'res', k: wpick(S, W) }); else if (S.diff >= 2 && !X.conq(S) && R.money > 900 && !R.vic.projOn && S.day > (S.diff === 3 ? 11000 : 13500)) X.cmd(S, id, { t: 'proj' }); }
     if (!R.foc.cur) { const a = X.focusList(id).filter(F => !R.foc.done.includes(F.id) && (F.p || []).every(p => R.foc.done.includes(p))); if (a.length) { const W = {}; a.forEach(F => W[F.id] = F.own ? 3 : F.br === 'a' ? .5 + R.ai.aggr * 2 : F.br === 'b' ? .8 + R.ai.biz : F.br === 'n' ? .6 + R.ai.sci * 1.4 : F.br === 'd' ? .4 + R.ai.dip * 1.4 : 1.5); X.cmd(S, id, { t: 'focus', f: wpick(S, W) }); } }
     programs(S, id, X.enemies(S, id).length);
     const P = (k, v) => { if (R.pol[k] !== v) X.cmd(S, id, { t: 'pol', k, v }); };
@@ -171,7 +171,7 @@ const AI = (() => {
   // Охрана центра: сильнейшие бригады штаба стоят в центре области и в наступление не идут. Если к центру подошёл враг, часть войск возвращается.
   const guardN = (S, id) => { const R = S.r[id]; return R.guard !== undefined ? R.guard : X.isHum(S, id) ? 1 : X.unitsOf(S, id).length > 5 ? 2 : 1; };
   function capGuard(S, id, pick) {
-    const R = S.r[id], c = R.cap; if (S.d[c].o !== id || S.r[id].way) return new Set(); const all = X.unitsOf(S, id).filter(pick), n = all.length < 3 ? 0 : Math.min(guardN(S, id), all.length - 2), pw = u => DATA.units[u.t].def * u.s * (1 + .04 * u.xp);
+    const R = S.r[id], c = R.cap; if (S.d[c].o !== id || S.r[id].way) return new Set(); const all = X.unitsOf(S, id).filter(u => pick(u) && !u.ar), n = all.length < 3 ? 0 : Math.min(guardN(S, id), all.length - 2), pw = u => DATA.units[u.t].def * u.s * (1 + .04 * u.xp);
     const near1 = X.M.nb[c].some(d => X.war(S, id, S.d[d].o) || S.u.some(u => u.d === d && X.war(S, id, u.o))) || S.d[c].bt, G = all.filter(u => u.gd); while (G.length > n) delete G.pop().gd;
     if (n && G.length < n) for (const u of all.filter(u => !u.gd && !u.f && u.nl === undefined).sort((a, b) => pw(b) - pw(a)).slice(0, n - G.length)) { u.gd = 1; G.push(u); }
     const back = near1 ? all.filter(u => !u.gd && !u.f && u.d !== c && u.s > 35).sort((a, b) => Math.hypot(X.M.c[a.d][0] - X.M.c[c][0], X.M.c[a.d][1] - X.M.c[c][1]) - Math.hypot(X.M.c[b.d][0] - X.M.c[c][0], X.M.c[b.d][1] - X.M.c[c][1])).slice(0, Math.max(0, 3 - all.filter(u => u.d === c).length)) : [];
@@ -180,15 +180,15 @@ const AI = (() => {
   }
   function hops(S, t) { const D = { [t]: 0 }, q = [t]; while (q.length) { const x = q.shift(); for (const n of X.M.nb[x]) if (D[n] === undefined) { D[n] = D[x] + 1; q.push(n); } } return D; }
   function general(S, id, mode, pick = () => true, g = 0) {
-    const R = S.r[id], O = g && (R.arm || {})[g] || R, tac = O.tac === undefined ? R.tac || '' : O.tac, G = g ? new Set() : capGuard(S, id, pick), rest = Math.max(35, (R.back || 0) + 12);
+    const R = S.r[id], O = g && (R.arm || {})[g] || R, tac = O.tac === undefined ? R.tac || '' : O.tac, G = R.gl !== undefined ? new Set(X.unitsOf(S, id).filter(u => u.gd).map(u => u.id)) : g ? new Set() : capGuard(S, id, pick), rest = Math.max(35, (R.back || 0) + 12);
     if (O.aim && X.ally(S, id, S.d[O.aim].o)) delete O.aim; const H = O.aim ? hops(S, O.aim) : null;
-    const F = near(S, id), by = {}, mine = X.unitsOf(S, id).filter(u => pick(u) && !G.has(u.id)); for (const u of S.u) (by[u.d] = by[u.d] || []).push(u);
+    const F = near(S, id), by = {}, mine = X.unitsOf(S, id).filter(u => pick(u) && !u.ar && !G.has(u.id)); for (const u of S.u) (by[u.d] = by[u.d] || []).push(u);
     const bad = t => (by[t] || []).filter(e => X.war(S, id, e.o)); const used = new Set();
     for (const u of mine) if (u.path.length) { const t = u.path[0], hot = X.war(S, id, S.d[t].o); if (hot && (u.org < 25 || (S.d[t].bt && S.d[t].ratio < .55))) { u.path = []; u.p = 0; } else if (hot) used.add(u.id); else if (S.day % 10 === 0 && !F[u.path[u.path.length - 1]]) { u.path = []; } else used.add(u.id); }
     // удары
     const T = {}; for (const d in F) if ((by[d] || []).some(u => u.o === id)) for (const t of F[d]) if (!X.wayShut(S, id, t)) (T[t] = T[t] || []).push(d);
     const L = Object.keys(T).map(t => {
-      const av = T[t].flatMap(d => by[d].filter(u => u.o === id && pick(u) && !G.has(u.id) && !used.has(u.id) && !u.r && u.org > 45 && u.s > rest)), df = bad(t), need = X.defend(S, df, t, .1), a = av.length ? X.attack(S, av, t).a : 0, back = S.d[t].pre && X.ally(S, id, S.d[t].pre);
+      const av = T[t].flatMap(d => by[d].filter(u => u.o === id && pick(u) && !u.ar && !G.has(u.id) && !used.has(u.id) && !u.r && u.org > 45 && u.s > rest)), df = bad(t), need = X.defend(S, df, t, .1), a = av.length ? X.attack(S, av, t).a : 0, back = S.d[t].pre && X.ally(S, id, S.d[t].pre);
       return { t, av, df, need, k: a / need, v: (X.value(t) + (S.r[S.d[t].o].cap === t ? 12 : 0)) * (back ? 2.5 : 1) * (df.length ? 1 : 1.8) * (H ? 1 + 4 / (1 + (H[t] === undefined ? 9 : H[t])) : 1) * (tac === 'pincer' && T[t].length > 1 ? 1.5 : 1), back };
     }).filter(q => q.k > (mode === 'att' ? (S.diff >= 2 ? 1.12 : 1.2) + (tac === 'deep' ? .3 : tac === 'siege' ? .1 : 0) : 1.35) && (mode === 'att' || q.back)).sort((a, b) => b.v * Math.min(2.5, b.k) - a.v * Math.min(2.5, a.k));
     for (const q of L) {
@@ -209,7 +209,7 @@ const AI = (() => {
     }
   }
   function guard(S, id, pick = () => true) { // мирное время: стоять у опасных границ
-    const R = S.r[id], us = X.unitsOf(S, id).filter(pick); if (!us.length) return; const B = {};
+    const R = S.r[id], us = X.unitsOf(S, id).filter(u => pick(u) && !u.ar && !(u.gd && R.gl !== undefined)); if (!us.length) return; const B = {};
     for (const d of X.own(S, id)) { let r = d === R.cap ? 1.5 : 0; for (const n of X.M.nb[d]) { const o = S.d[n].o; if (o === id || X.ally(S, id, o)) continue; r = Math.max(r, (X.pact(S, id, o) ? .3 : 1) * (1.2 - X.rel(S, id, o) / 80) * (1 + X.value(d) / 25)); } if (r > 0) B[d] = { r, h: 0 }; }
     for (const u of us) { const t = u.path.length ? u.path[u.path.length - 1] : u.d; if (B[t]) B[t].h++; }
     for (const u of us) { if (u.path.length) continue; const at = B[u.d]; if (at && at.h <= 1) continue; let b = null, bs = at ? at.r / at.h * 1.6 : 0; for (const d in B) { const s = B[d].r / (B[d].h + 1); if (s > bs) { bs = s; b = d; } } if (b) { const p = X.route(S, id, u.d, b); if (p && p.length) { u.path = p; if (at) at.h--; B[b].h++; } } }
