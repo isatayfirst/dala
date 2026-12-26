@@ -1,7 +1,7 @@
 // Проверка страницы «Настройки»: вёрстка на ноутбуке и телефоне, каждый параметр действует и запоминается, переходы с главной и обратно.
 // Запуск: node tools/check-settings.js [папка для снимков] (нужен playwright; сервер поднимает сама). Код выхода 1, если что-то не так.
 const { chromium } = require('playwright'), { spawn } = require('child_process'), path = require('path');
-const PORT = 3977, URL0 = `http://localhost:${PORT}/`, shots = process.argv[2], bad = [], ok = (v, t) => { if (!v) bad.push(t); };
+const PORT = 3979, URL0 = `http://localhost:${PORT}/`, shots = process.argv[2], bad = [], ok = (v, t) => { if (!v) bad.push(t); };
 function look() { // вылезшее из своей рамки или за край экрана
   const out = [], body = document.querySelector('.setup .body'), wide = innerWidth > 860 && innerHeight > 500; if (wide && body.scrollHeight > body.clientHeight + 1) out.push('страница прокручивается');
   for (const e of document.querySelectorAll('.setup .ph *,.set h3,.sr,.sr *')) { const b = e.getBoundingClientRect(), n = e.textContent.trim().slice(0, 30); if (!b.width) continue; if (b.right > innerWidth + 1 || b.left < -1) out.push(`за краем: ${n}`); if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).display !== 'inline') out.push(`не влезло: ${n}`); }
