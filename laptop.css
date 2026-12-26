@@ -167,3 +167,5 @@ div.go{margin-top:auto}
 .all .ls{display:grid;gap:.4rem}.pgw{display:grid;justify-content:center}.wars .ls,.lrd .ls{display:grid;gap:.4rem}.wm{padding:.6rem .8rem!important}
 .tmo{width:44rem!important}
 .hire .cd .pr{justify-self:end}
+/* карточки переговоров с длинными причинами: прокрутка вместо обрезки */
+#panel[data-tab=one] .acts2{overflow-y:auto}#panel[data-tab=one] .acts2 .cards{flex:none;grid-auto-rows:minmax(min-content,max-content)!important}#panel[data-tab=one] .acts2 .cd{overflow:visible}#panel[data-tab=one] .acts2 .cd :is(small,em){-webkit-line-clamp:unset;overflow:visible;white-space:normal}.grw{margin-bottom:.35rem;gap:.3rem}.grw .b{min-height:1.8rem;font-size:.78rem;padding:.1rem .5rem}
