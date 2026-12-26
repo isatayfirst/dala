@@ -176,6 +176,16 @@ body.split :is(#tabs,#panel,#card,#guide,#modes,#feed,#army){display:none!import
 .crew div{display:grid;grid-template-columns:auto 1fr;gap:.1rem .5rem;align-items:center;background:var(--card);border-radius:.5rem;padding:.4rem .7rem}.crew small{grid-column:2;color:var(--mut)}.crew b,.crew small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vol{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;align-items:center}.vol label{display:flex;gap:.7rem;align-items:center;flex:1 1 12rem}input[type=range]{flex:1;accent-color:var(--gold)}
 
+/* мини-плеер в паузе */
+.plr{position:relative;display:grid;align-items:center;background:linear-gradient(90deg,rgba(230,177,74,.13),transparent 45%),var(--card);border-radius:.7rem}
+.plr p{line-height:1.25}.plr p :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.plr p b{font:600 1.05rem/1.3 var(--u)}.plr p small{color:var(--mut);margin-top:.15rem}
+.plr button{display:grid;place-items:center;width:2.7rem;height:2.7rem;border-radius:50%;color:var(--ink);transition:background .15s,transform .15s}.plr button:hover{background:var(--card2)}.plr button:active{transform:scale(.93)}.plr button .i{width:1.35rem;height:1.35rem;margin:0}
+.pbs{display:flex;align-items:center;gap:.5rem}.plr .pp{width:3.4rem;height:3.4rem;background:var(--gold);color:var(--dark)}.plr .pp:hover{background:#f4c564}
+.ptl{display:grid;grid-template-columns:2.6rem 1fr 2.6rem;gap:.7rem;align-items:center;font-size:.8rem;color:var(--mut)}.ptl span:last-child{text-align:right}.ptl i{height:.25rem;border-radius:1rem;background:rgba(238,243,240,.16);overflow:hidden}.ptl u{display:block;height:100%;border-radius:1rem;background:var(--gold)}
+.plr .eq{display:flex;align-items:flex-end;justify-content:center;gap:.2rem;width:3.4rem;height:3.4rem;padding:.9rem .75rem;border-radius:.6rem;background:var(--deep)}.eq u{flex:1;height:100%;border-radius:.15rem;background:var(--gold);transform:scaleY(.2);transform-origin:bottom}
+.live .eq u{animation:eq 1.1s ease-in-out infinite alternate}.live .eq u:nth-child(2){animation-duration:.8s}.live .eq u:nth-child(3){animation-duration:1.4s}.live .eq u:nth-child(4){animation-duration:.95s}@keyframes eq{to{transform:scaleY(1)}}
+@media(prefers-reduced-motion:reduce){.live .eq u{animation:none;transform:scaleY(.6)}}
+
 /* страницы меню */
 #net,#start{position:absolute;inset:0;z-index:30}
 .ghost{position:absolute;inset:0;z-index:30;pointer-events:none}
