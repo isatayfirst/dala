@@ -124,27 +124,27 @@
   }
   // партия прямо с главной: мир готовится заранее, вернувшаяся функция открывает его, когда камера долетела
   function quick(r) { Object.assign(cfg, { r, way: 0, rand: false }); const s = Sim.create({ y: cfg.y, me: r, diff: cfg.diff, seed: seed() }); return () => launch(s, 'region', 1300); }
-  function enter(my) { swapEnd(); Live.stop(); View.st.stage = false; me = my || S.hum[0]; R = S.r[me]; $('net').hidden = true; screen = 'game'; place = null; sel = null; who = null; logSeen = S.log.length; ofSeen = new Set(S.of.filter(o => o.b === me).map(o => o.id)); ofEdit = null; ofPage = coPage = 0; coF.regs.clear(); coRegs = false; lastMonth = -1; shownHeir = new Set(); markSeen = new Set(Sim.marksFor(S, me).map(m => m.id)); nws = []; shownRise = new Set(Object.keys(S.r).filter(r => S.r[r].rose !== undefined).map(r => r + S.r[r].rose)); shownWon = R.won !== undefined; shownWin = !!S.win; shownLost = !R.alive; dead = !R.alive; shownPick = -1; secSeen = new Set(Sim.secFor(S, me).map(x => x.id)); document.body.className = Net.online ? 'game online' : 'game'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes']) $(i).hidden = false; document.documentElement.style.setProperty('--me', DATA.regions[me].col); View.st.pick = null; View.st.units.clear(); View.st.sel = null; View.st.mode = 'pol'; View.set(S, me); shift = 0; layout(); toHome(); $('feed').innerHTML = ''; tabsDraw(); modes(); }
+  function enter(my) { swapEnd(); Howto.stop(); Live.stop(); View.st.stage = false; me = my || S.hum[0]; R = S.r[me]; $('net').hidden = true; screen = 'game'; place = null; sel = null; who = null; logSeen = S.log.length; ofSeen = new Set(S.of.filter(o => o.b === me).map(o => o.id)); ofEdit = null; ofPage = coPage = 0; coF.regs.clear(); coRegs = false; lastMonth = -1; shownHeir = new Set(); markSeen = new Set(Sim.marksFor(S, me).map(m => m.id)); nws = []; shownRise = new Set(Object.keys(S.r).filter(r => S.r[r].rose !== undefined).map(r => r + S.r[r].rose)); shownWon = R.won !== undefined; shownWin = !!S.win; shownLost = !R.alive; dead = !R.alive; shownPick = -1; secSeen = new Set(Sim.secFor(S, me).map(x => x.id)); document.body.className = Net.online ? 'game online' : 'game'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes']) $(i).hidden = false; document.documentElement.style.setProperty('--me', DATA.regions[me].col); View.st.pick = null; View.st.units.clear(); View.st.sel = null; View.st.mode = 'pol'; View.set(S, me); shift = 0; layout(); toHome(); $('feed').innerHTML = ''; tabsDraw(); modes(); }
   // Главная и «Одиночная игра» сменяют друг друга без склейки: карта остаётся и едет на новое место,
   // детали одной страницы разъезжаются к своим краям, детали другой приезжают (класс leave и come в style.css).
   // Главная, список комнат и комната живут в одном слое #net, поэтому уходящая страница остаётся на время ухода слепком (.ghost).
   const SWAP = 900, SETTLE = 1150; let swapT = 0, ghost = null;
   function swapEnd() { clearTimeout(swapT); swapT = 0; if (ghost) { ghost.remove(); ghost = null; } for (const e of [$('net'), $('start')]) { if (e.classList.contains('leave')) e.hidden = true; e.classList.remove('leave', 'come', 'bare'); } }
   function swap(out, into) { out.hidden = false; out.classList.add('leave'); if (into) into.classList.add('come'); swapT = setTimeout(swapEnd, SETTLE); }
-  const LIVELY = /^(home|rooms|lobby)$/, face = () => $('net').className.split(' ')[0];
+  const LIVELY = /^(home|rooms|lobby|howto)$/, face = () => $('net').className.split(' ')[0];
   function cast() { // слепок того, что сейчас на экране
-    const n = $('net'), g = n.cloneNode(true); g.removeAttribute('id'); for (const e of g.querySelectorAll('[id]')) e.removeAttribute('id'); const a = n.querySelectorAll('select'), b = g.querySelectorAll('select'); a.forEach((e, i) => b[i].value = e.value); g.classList.remove('come'); g.classList.add('ghost'); g.classList.toggle('bare', document.body.classList.contains('spot')); g.inert = true; return g;
+    const n = $('net'), g = n.cloneNode(true); g.removeAttribute('id'); for (const e of g.querySelectorAll('[id]')) e.removeAttribute('id'); const a = n.querySelectorAll('select'), b = g.querySelectorAll('select'); a.forEach((e, i) => b[i].value = e.value); g.classList.remove('come'); g.classList.add('ghost'); g.classList.toggle('bare', document.body.classList.contains('spot')); g.inert = true; const c = n.querySelector('.fx'); if (c) g.querySelector('.fx').getContext('2d').drawImage(c, 0, 0); return g;
   }
   function turn(build) { // сменить страницу: старая разъезжается, новая приезжает, карта сама едет на своё место
-    const was = screen, move = !calm() && !phone(), from = { ...View.cam }; if (move) swapEnd(); const old = move && was === 'net' && !$('net').hidden && LIVELY.test(face()) ? cast() : null, kind = face(); build(); if (!move || !LIVELY.test(face()) || old && kind === face()) return;
-    if (was === 'start') swap($('start'), $('net')); else if (old) { $('net').after(old); ghost = old; swap(old, $('net')); } else { if (was !== 'net') return; return swap0(); }
+    const was = screen, move = !calm() && !phone(), from = { ...View.cam }, road = $('net').querySelector('.road'), down0 = road ? road.scrollTop : 0; if (move) swapEnd(); const old = move && was === 'net' && !$('net').hidden && LIVELY.test(face()) ? cast() : null, kind = face(); build(); if (!move || !LIVELY.test(face()) || old && kind === face()) return;
+    if (was === 'start') swap($('start'), $('net')); else if (old) { $('net').after(old); ghost = old; const d = old.querySelector('.road'); if (d) d.scrollTop = down0; swap(old, $('net')); } else { if (was !== 'net') return; return swap0(); }
     View.touch(); View.travel(from, SWAP);
   }
   function swap0() { $('net').classList.add('come'); swapT = setTimeout(swapEnd, SETTLE); } // уходить нечему: новая страница просто приезжает
   function leaveNet() { swapEnd(); if (!calm() && !phone()) { ghost = cast(); $('net').after(ghost); swap(ghost); } $('net').hidden = true; }
   function toStart() {
-    swapEnd(); const net = $('net'), smooth = screen === 'net' && !net.hidden && net.className === 'home' && !calm() && !phone(), from = { ...View.cam }, lit = document.body.classList.contains('spot');
-    Live.stop(smooth); Sound.setMood('menu'); View.st.stage = true; View.st.deep = .5; screen = 'start'; speed = 0; S = null; tab = null; net.hidden = true; $('tip').hidden = true; document.body.className = 'start'; $('start').hidden = false; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = '';
+    swapEnd(); const net = $('net'), smooth = screen === 'net' && !net.hidden && /^(home|howto)$/.test(face()) && !calm() && !phone(), from = { ...View.cam }, lit = document.body.classList.contains('spot');
+    Howto.stop(); Live.stop(smooth); Sound.setMood('menu'); View.st.stage = true; View.st.deep = .5; screen = 'start'; speed = 0; S = null; tab = null; net.hidden = true; $('tip').hidden = true; document.body.className = 'start'; $('start').hidden = false; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = '';
     cfg.rand = true; /* пока человек сам не выбрал, область и район случайные */ if (smooth) { swap(net, $('start')); net.classList.toggle('bare', lit); }
     preview(); relayout(); if (smooth) View.travel(from, SWAP);
   }
@@ -182,7 +182,7 @@
   const calm = () => !opt.anim || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // ---------- по сети ----------
-  function showNet() { swapEnd(); Live.stop(); View.st.stage = false; View.st.deep = undefined; View.st.tags = null; View.hold(null); $('tip').hidden = true; if (screen !== 'net') { screen = 'net'; S = null; speed = 0; tab = null; document.body.className = 'start'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; layout(); showMap(cfg.y, null); View.fit(); } $('net').hidden = false; }
+  function showNet() { swapEnd(); Howto.stop(); Live.stop(); View.st.stage = false; View.st.deep = undefined; View.st.tags = null; View.hold(null); $('tip').hidden = true; if (screen !== 'net') { screen = 'net'; S = null; speed = 0; tab = null; document.body.className = 'start'; $('start').hidden = true; for (const i of ['top', 'tabs', 'modes', 'panel', 'card', 'army', 'guide', 'modal']) $(i).hidden = true; $('feed').innerHTML = ''; layout(); showMap(cfg.y, null); View.fit(); } $('net').hidden = false; }
   function table(deep) { View.st.stage = true; View.st.deep = deep; } // тёмный стол под страной: список комнат и комната
   function remote(next, my, sp, first, soft) { // новое состояние мира с сервера; soft — сразу после общего жребия
     S = next; speed = sp; if (sp) prev = sp;
@@ -793,7 +793,7 @@
     const d = Math.min(.1, (now - lt) / 1000 || 0); lt = now;
     if (screen === 'game' && S && speed && !Net.online && $('modal').hidden) { acc += d * RATE[speed]; let n = 0; const t0 = performance.now(); while (acc >= 1 && n < 8) { Sim.tick(S); acc -= 1; n++; if (R.alive && S.ev.some(e => e.r === me) || S.of.some(o => o.b === me && o.t === 'fall') || mySplit() || (S.ask || []).some(a => a.r === me) || (S.win && !shownWin) || Sim.seat(S, me) !== me || (!S.r[me].alive && (!shownLost || canPick() && shownPick !== Sim.lowDay(S, me) || !R.low && Sim.heirs(S, me).some(r => !shownHeir.has(r)))) || dead && S.r[me].alive) { acc = 0; break; } if (performance.now() - t0 > 14) { acc = Math.min(acc, 1); break; } }
       if (n) { if (S.dirty) { S.dirty = 0; View.rebuild(); } else if (S.day % 4 === 0) View.vis(); View.touch(1); const m = Math.floor(S.day / 30); if (m !== lastMonth) { if (lastMonth >= 0 && (R.alive || R.low)) save('auto'); lastMonth = m; } if (now - lq > 120) { top(); lq = now; } } }
-    if (screen === 'game' && now - lp > 480) { paint(); lp = now; } View.draw(now); requestAnimationFrame(frame);
+    if (screen === 'game' && now - lp > 480) { paint(); lp = now; } Howto.frame(now); View.draw(now); requestAnimationFrame(frame);
   }
   async function boot(d) {
     try { Object.assign(opt, JSON.parse(store.get('opt') || '{}')); } catch { }
@@ -805,8 +805,10 @@
     if (document.fonts && document.fonts.ready) { const go = () => View.fonts(); document.fonts.ready.then(go); document.fonts.load('800 20px "Golos Text"', 'АҚ').then(go, go); } requestAnimationFrame(frame);
     addEventListener('resize', () => { $('tip').hidden = true; layout(); if (screen !== 'game') { swapEnd(); Live.stop(); View.fit(); if (screen === 'start') aim(1); } paint(1); });
   }
-  Net.attach({ relayout, phone, calm, morph, say, showNet, remote, toStart, turn, table, roomDraw, stageMap, yearNow: () => preY, homeMap() { if (preY !== cfg.y) stageMap(cfg.y, cfg.diff); }, lots, infoRand, infoRegion, infoWay, posterHtml, posterVal, wayOptions, regionOptions, plural });
-  Pages.attach({ turn, relayout, ic, phone, redraw: () => menu(), showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
+  const homeMap = () => { if (preY !== cfg.y) stageMap(cfg.y, cfg.diff); };
+  Net.attach({ relayout, phone, calm, morph, say, showNet, remote, toStart, turn, table, roomDraw, stageMap, yearNow: () => preY, homeMap, lots, infoRand, infoRegion, infoWay, posterHtml, posterVal, wayOptions, regionOptions, plural });
+  Howto.attach({ turn, table, phone, popT, ic, showNet, toStart, yearMap(y) { if (preY !== y) stageMap(y, cfg.diff); } });
+  Pages.attach({ turn, homeMap, relayout, ic, phone, redraw: () => menu(), showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
   Live.attach({ phone, popT, quick, cfg: () => cfg });
   window.game = { get S() { return S; }, set speed(v) { speed = v; }, View };
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ S: screen === 'game' && !Net.online ? S : null, cfg, tab })); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);

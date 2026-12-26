@@ -388,6 +388,7 @@ async function build() {
   }
   const v3 = new THREE.Vector3(), ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -TOP), hitP = new THREE.Vector3(), ndc = new THREE.Vector2();
   const api = {
+    el: gl,
     toS(x, y, h = 0) { sync(); v3.set(x, TOP + h, y).project(camera); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
     toW(sx, sy) { sync(); ndc.set(sx / W * 2 - 1, -(sy / H) * 2 + 1); ray.setFromCamera(ndc, camera); if (ray.ray.intersectPlane(plane, hitP)) return [hitP.x, hitP.z]; return [A.cam.x, A.cam.y - 4000]; },
     fore() { return Math.cos(tilt(A.cam.k)); },

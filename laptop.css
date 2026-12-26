@@ -14,7 +14,6 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 .split2{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .ppl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;align-content:start;overflow-y:auto}.pp{padding:1.2rem 1rem 1rem}.pp i{width:5rem;height:5rem;font-size:2.2rem}
 .three{grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;grid-template-rows:minmax(0,24rem)}.setc{padding:2rem}.setc>.i{width:3.6rem;height:3.6rem;margin-bottom:.8rem}.setc .vol label{flex:1 0 100%}.setc .vol label span{width:5rem}.setc .seg button{min-height:3rem;font-size:1.05rem}
-.helpg{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1.15fr)}.helpg .ways{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto 1fr;gap:0 1rem}.helpg .ways>h3{grid-column:1/-1}.helpg .wy{grid-template-columns:1fr;padding:1.2rem 1.4rem}.helpg .src p+p{margin-top:.8rem}.helpg .src p{color:var(--mut)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 2.4rem;flex:1;align-content:space-evenly}.grid3 .kv{border:0;align-items:center}
 .rl .ls{flex:1;overflow-y:auto}#rooms:not(:has(.none)){align-content:start}.room>button{grid-template-columns:minmax(0,1fr) auto auto auto;min-height:3.9rem}.off{place-self:center;width:44rem}.off p{font-size:1.1rem}
 /* верхняя полоса */
@@ -133,3 +132,14 @@ div.go{margin-top:auto}
 .lobby:is(#net,.ghost) .left{top:7.6rem;bottom:1.8rem;padding:0;background:none;display:flex;flex-direction:column;gap:.9rem;pointer-events:none}.cx{padding:1rem 1.1rem;pointer-events:auto}.set{display:grid;gap:.9rem;flex:none}.set .seg button{min-height:2.4rem}.set .riv .seg button{min-height:2.8rem}
 .crewx{display:flex;flex-direction:column;min-height:0;flex:0 1 auto}.crewx h3{margin-bottom:.7rem;flex:none}.prs{display:grid;gap:.35rem;grid-auto-rows:minmax(1.4rem,2.3rem);min-height:0;flex:0 1 auto}.prs.two{grid-template-columns:1fr 1fr;gap:.25rem .3rem;grid-auto-rows:minmax(1.15rem,2.1rem)}.prs.two .pr{grid-template-columns:auto minmax(0,1fr) auto;gap:.4rem;padding:0 .5rem;font-size:.86rem}.prs.two :is(small,em){display:none}.prs.two .ok{display:block;font-size:0}.prs.two .ok::after{content:"✓";font-size:.9rem}.prs.two q{grid-column:2/4;grid-row:1;background:var(--card);z-index:1}.crewx .note{margin-top:.7rem;flex:none}
 .room b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.lobby:is(#net,.ghost) .nt{font-size:calc(var(--nt)*1rem);margin-top:.6rem}.phr{position:absolute;left:27.5rem;right:27.5rem;top:1.7rem;display:flex;justify-content:center;gap:.4rem}.phr button{padding:.5rem .85rem;font-size:.86rem}
+/* «Как играть», динамический вид: текст сбоку, карта на свободной стороне */
+.howto .ph{height:4.4rem}.howto .ph .seg button{padding:.25rem .9rem;min-height:2rem}
+.say{width:31rem}.left .pin{justify-content:flex-start;padding-left:4rem}.right .pin{justify-content:flex-end;padding-right:6rem}.full .pin,.low .pin,.mid .pin{justify-content:center}.low .pin{align-items:flex-end;padding-bottom:1.6rem}
+.say h2{font-size:3.4rem}.say>p{font-size:1.2rem;line-height:1.5;margin-top:1.2rem}.mid .say{width:66rem}.mid h2{font-size:5.6rem}.mid .say>p{font-size:1.35rem;width:36rem;margin-inline:auto}
+.full .say{width:70rem}.low .say{width:60rem}.low h2{font-size:3.6rem}.low .acts{margin:1.2rem 0 1.3rem}.low .acts .b{font-size:1.15rem;padding:.9rem 2.4rem}
+.dots{right:1.6rem}
+.kb{width:62rem}.kb>div{height:3.55rem}.full .kb{margin:0 auto}.full .kx{justify-content:center}
+/* статический вид: один экран без прокрутки */
+.sheet{height:calc(100% - 4.4rem);display:grid;grid-template-columns:minmax(0,1fr) 27rem;grid-template-rows:minmax(0,1fr) auto auto;gap:1rem;padding:.8rem 2rem .9rem}.sheet .wins{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;min-height:0}.sheet .bx{padding:.9rem 1.3rem 1rem}.sheet .src{grid-column:1/-1}
+.sheet .kb{width:100%}.sheet .kb>div{height:3.1rem}.wn{padding:1rem 1.4rem}
+@media(max-aspect-ratio:3/2){.wn{padding:1rem}.wn strong{font-size:2.1rem}.key small{font-size:.58rem}}

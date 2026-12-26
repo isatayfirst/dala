@@ -1,4 +1,4 @@
-// Страницы меню: главная, профиль, настройки, «Как играть». Рисуются в тот же слой, что и мультиплеер.
+// Страницы меню: главная, профиль, настройки. Рисуются в тот же слой, что и мультиплеер.
 const Profiles = (() => {
   const list = () => { try { return JSON.parse(localStorage.getItem('dala.profiles')) || []; } catch { return []; } };
   const save = l => { try { localStorage.setItem('dala.profiles', JSON.stringify(l)); } catch { } };
@@ -26,7 +26,7 @@ const Pages = (() => {
   const home = () => ui.turn(drawHome);
   function drawHome() {
     if (typeof Sound !== 'undefined') Sound.setMood('menu');
-    after = null; forget = null;
+    after = null; forget = null; ui.homeMap();
     const me = Profiles.current(), sv = ui.autosave();
     const items = [['resume', 'play', 'Продолжить', sv ? esc(sv) : 'Сохранений нет', !sv], ['single', 'region', 'Одиночная игра', 'Ты против ИИ'], ['multi', 'users', 'Мультиплеер', 'Игра с друзьями'], ['profile', 'user', 'Профиль', me ? esc(me.name) : 'Не выбран'], ['settings', 'gear', 'Настройки', 'Звук и подсказки'], ['help', 'help', 'Как играть', 'Победа и клавиши']];
     show('home', `<div class="hero"><h1>Дала</h1><p class="sub">Битва областей</p><div class="orn"></div><p class="lead">Возьми свою область и объедини степь: войной, деньгами, миром или наукой.</p></div>
@@ -49,12 +49,6 @@ const Pages = (() => {
     const o = ui.opt(), A = sound(), card = (i, t, d, seg, x = '') => `<div class="setc">${ui.ic(i)}<b>${t}</b><p>${d}</p>${x}<div class="seg">${seg}</div></div>`, tg = k => `<button data-m="opt" data-k="${k}" data-v="1" class="${o[k] ? 'on' : ''}">Вкл</button><button data-m="opt" data-k="${k}" data-v="0" class="${o[k] ? '' : 'on'}">Выкл</button>`;
     show('settings', page('Настройки', card('snd', 'Звук', A ? 'Музыка и эффекты в игре.' : 'Домбра на событиях и нажатиях.', A ? `<button data-m="mute" data-v="0" class="${A.settings().muted ? '' : 'on'}">Вкл</button><button data-m="mute" data-v="1" class="${A.settings().muted ? 'on' : ''}">Выкл</button>` : tg('snd'), sliders()) + card('win', 'Первые шаги', 'Подсказка в углу карты: что сделать дальше.', tg('guide')) + card('region', 'Анимация карты', 'Плавные перелёты и мигание боёв.', tg('anim')) + card('build', 'Объёмная карта', 'Войлочная 3D-карта со зданиями и фигурками. На слабом компьютере выключи: будет плоская.', tg('g3d')), 'three'));
   }
-  function help() {
-    const way = (i, t, d) => `<div class="wy">${ui.ic(i)}<b>${t}</b><p>${d}</p></div>`, key = (k, t) => `<div class="kv"><span>${t}</span><kbd>${k}</kbd></div>`;
-    show('help', page('Как играть', bx('ways', 'Четыре пути к победе', way('army', 'Войной', 'Объединить страну или набрать три четверти населения.') + way('money', 'Деньгами', 'Собрать половину долей в предприятиях страны и удержать три года.') + way('dip', 'Миром', 'После десятого года прожить три года без войн, в договорах со всеми, с хорошим бытом и природой.') + way('sci', 'Наукой', 'Изучить всё и закончить проект «Будущее».'))
-      + bx('hk', 'Клавиши', `<div class="grid3">${key('Пробел', 'Пауза')}${key('1–5', 'Скорость')}${key('Esc', 'Закрыть, меню')}${key('Стрелки', 'Двигать карту')}${key('+ −', 'Масштаб')}${key('C', 'Моя область')}${key('Q', 'Область')}${key('R', 'Районы')}${key('B', 'Стройка')}${key('A', 'Армия')}${key('F', 'Развитие')}${key('N', 'Наука')}${key('D', 'Соседи')}${key('M', 'Рынок')}${key('S', 'Агенты')}${key('V', 'Победа')}${key('L', 'Лента')}${key('H', 'Все клавиши')}${key('Shift', 'Рамка: армии')}</div>`)
-      + bx('src', 'Откуда данные', '<p>Население: переписи 1999, 2009 и 2021 годов, 2026 год с оценкой по части областей. ВРП за 2024 год: Бюро национальной статистики. Акимы: Википедия, декабрь 2026. Границы районов: geoBoundaries, реки и озёра: Natural Earth. Часть больших районов разделена для игры.</p><p>Войны, решения и всё после 2026 года выдуманы.</p>'), 'helpg'));
-  }
 
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-m]'); if (!el) return; const k = el.dataset.m, v = el.dataset.v;
@@ -66,7 +60,7 @@ const Pages = (() => {
     else if (k === 'use') { Profiles.pick(v); forget = null; chosen(); }
     else if (k === 'forget') { if (forget !== v) forget = v; else { Profiles.remove(v); forget = null; } profile(); }
     else if (k === 'settings') settings();
-    else if (k === 'help') help();
+    else if (k === 'help') Howto.open();
     else if (k === 'next') { sound().next(); if ($('modal').hidden) settings(); }
     else if (k === 'mute') { const A = sound(); A.set({ muted: v === undefined ? !A.settings().muted : v === '1' }); if ($('modal').hidden) settings(); else ui.redraw(); }
     else if (k === 'opt') { ui.setOpt(el.dataset.k, +v); settings(); }
@@ -75,14 +69,14 @@ const Pages = (() => {
   // горячие клавиши меню и настройки партии
   document.addEventListener('keydown', e => {
     if (!$('modal').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
-    const net = !$('net').hidden && !$('net').classList.contains('leave'), kind = net ? $('net').className.replace(' come', '') : !$('start').hidden ? 'start' : '';
+    const net = !$('net').hidden && !$('net').classList.contains('leave'), kind = net ? $('net').className.split(' ')[0] : !$('start').hidden ? 'start' : '';
     const click = b => { if (b) { e.preventDefault(); b.click(); } };
     if (kind === 'home') {
       const all = [...$('net').querySelectorAll('.tile')], items = all.filter(b => !b.disabled), at = items.indexOf(document.activeElement), n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
       const fwd = e.key === 'ArrowDown' || e.key === 'ArrowRight'; if (fwd || e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); items[(at + (fwd ? 1 : -1) + items.length) % items.length].focus(); }
       else if (n) { if (all[n[1] - 1] && !all[n[1] - 1].disabled) click(all[n[1] - 1]); }
       else if (e.key === 'Enter' && at < 0) click(items[0]);
-    } else if (kind === 'page' && e.key === 'Escape' && /^(profile|settings|help)$/.test($('net').dataset.page)) click($('net').querySelector('[data-back]'));
+    } else if (/^(page|howto)$/.test(kind) && e.key === 'Escape' && /^(profile|settings|howto)$/.test($('net').dataset.page)) click($('net').querySelector('[data-back]'));
     else if (kind === 'start') {
       if (e.target.tagName === 'SELECT') return;
       const years = [...$('years').children], n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);

@@ -200,7 +200,7 @@ const View = (() => {
   function vis() { own.vis = {}; if (!S.u || !me) return; const R = S.r[me]; for (const o in S.r) { if (o === me || Sim.ally(S, me, o) || Sim.war(S, me, o) || (R.intel[o] || 0) > S.day || !R.alive) own.vis[o] = 1; } own.near = new Set(); for (const d in S.d) if (S.d[d].o === me) for (const n of Sim.M.nb[d]) own.near.add(n); }
   const sees = u => own.vis[u.o] || own.near.has(u.d);
   function fillOf(id) {
-    const d = S.d[id];
+    const d = S.d[id]; if (st.paint && st.paint[d.o]) return st.paint[d.o]; // страница «Как играть» красит области сама
     if (st.mode === 'loy' && d.loy !== undefined) return mix('#b3202e', '#2f7d6b', Math.max(0, Math.min(1, d.loy / 90)));
     if (st.mode === 'res') { const q = Sim.D0[id]; const m = [['oil', '#3a3440'], ['metal', '#a9683f'], ['coal', '#5a5f68'], ['uran', '#7f9a35'], ['food', '#d8b54e']].map(([k, c]) => [k === 'food' ? q.food * .62 : q[k], c]).sort((a, b) => b[0] - a[0])[0]; return m[0] ? mix('#e9e7de', m[1], .25 + m[0] * .25) : '#e2dfd5'; }
     if (st.mode === 'pop') return mix('#eceae1', '#9c2f45', Math.min(1, Math.pow(d.pop / 1500, .42)));
@@ -381,6 +381,10 @@ const View = (() => {
   const inBox = (a, b, c, d) => stacks.filter(s => s.g.o === me && s.x > Math.min(a, c) && s.x < Math.max(a, c) && s.y > Math.min(b, d) && s.y < Math.max(b, d)).flatMap(s => s.g.us.map(u => u.id));
   // связь с 3D-слоем: он читает мир и состояние карты отсюда, а камеру cam двигает этот файл
   const g3 = { get S() { return S; }, get me() { return me; }, get ver() { return ver; }, get size() { return [W, H, dpr]; }, cam, st, flash, fillOf: id => fillOf(id), sees: u => sees(u), seen: o => !!own.vis[o], isNight, light: () => Math.max(dawn, lampK * .62), dawn: () => dawn, stage: () => stage, dip: () => !!dip() };
+  function shot() { // снимок карты без подписей, при полном свете: из него «Как играть» вырезает области
+    const c = document.createElement('canvas'), x = c.getContext('2d'), was = dawn; c.width = W * dpr; c.height = H * dpr; dawn = 1;
+    if (G) { G.render(performance.now(), 0); x.drawImage(G.el, 0, 0, c.width, c.height); } else { const l = layer(); base(l, cam); x.drawImage(l.c, -edge() * dpr, -edge() * dpr); } dawn = was; return c;
+  }
   function use3D(g) { G = g; if (G) G.resize(W, H, dpr); dirty = true; }
-  return { frame, spot, hold, closeUp, whole, glide, dawn: setDawn, travel(from, ms) { Object.assign(cam, from); glide(whole(), ms, 'soft'); }, cityOf: d => (P.city.find(c => c.d === d) || { p: P.d[d].c }).p, use3D, g3, blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); glyphs.clear(); fits.clear(); own.at = null; dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
+  return { frame, shot, rings: outline, spot, hold, closeUp, whole, glide, dawn: setDawn, travel(from, ms) { Object.assign(cam, from); glide(whole(), ms, 'soft'); }, cityOf: d => (P.city.find(c => c.d === d) || { p: P.d[d].c }).p, use3D, g3, blocCol, init, draw, rebuild, vis, fit, focusOn, reveal, nudge, zoom, pan, slide, halt, hit, toW, toS, stackAt, inBox, cam, st, setIcons, names(n) { const c = P.city.find(c => c.d === 'astana'); if (c.n !== n) { c.n = n; Sim.D0.astana.n = n; dirty = true; } }, set(s, m) { S = s; me = m; rebuild(); }, fonts() { stamps.clear(); glyphs.clear(); fits.clear(); own.at = null; dirty = true; }, touch(s) { if (s) soft = true; else dirty = true; }, pad(p) { pad = p; }, get size() { return [W, H]; }, col, mix };
 })();
