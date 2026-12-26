@@ -90,3 +90,7 @@ div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + 
 :is(#net,#start,.ghost):is(.come,.leave) :is(.hero>*,.tile,.ph,.left,.right,.line,.phr,.rl,.rnew,.keys,.wins,.kbx,.rul,.src,.dots,.road,.fx,.say,section,.bkw,.under,.mleg,.body),:is(#net,#start,.ghost):is(.come,.leave)::before{animation:none!important}
 :is(#net,#start).come{animation:ph-in .34s cubic-bezier(.16,.84,.3,1) .09s backwards}:is(#start,.ghost).leave{animation:ph-out .2s ease-in both}
 @keyframes ph-in{from{opacity:var(--op,0);translate:0 1.1rem}}@keyframes ph-out{from{opacity:var(--op,1)}to{opacity:0}}
+
+/* страницы раздела */
+.pgs{overflow-x:auto;min-height:3.25rem;scrollbar-width:none;position:sticky;top:0;z-index:2;background:var(--pan)}.pgs button{flex:1 0 auto;padding:.3rem .7rem;font-size:.84rem;white-space:nowrap}.ov .mets{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.6rem}:is(.thr,.all,.wars,.lrd,.arms) .ls{display:grid;gap:.45rem}
+.rw{display:grid;gap:.5rem;padding:.6rem 0}.arms .it.arm{display:flex;flex-wrap:wrap;gap:.45rem;padding:.5rem}.arms .it.arm .ln{flex:1 1 100%}.arms .it.arm select{width:auto;min-height:2.4rem}.wr1{grid-template-columns:minmax(0,1fr) 5.4rem minmax(0,1fr);padding:.6rem;gap:.2rem .4rem}.wr1 .sd{font-size:.8rem;overflow-wrap:anywhere}.met span{font-size:.8rem}.trm{grid-template-columns:4.6rem 1fr 3rem}.trm small{grid-column:1/-1}
