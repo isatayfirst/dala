@@ -1,0 +1,83 @@
+/* «Агенты»: чемоданчик радиста (src/ui/wire.js). Кожаный футляр, в нём крашеная панель прибора:
+   янтарная шкала, экран, прибор со стрелкой, клавиши и две катушки. Больше нигде в игре этих материалов нет. */
+#panel[data-tab=spy]{--w:43rem;--plate:#a9ad8a;--edge:#6d7156;--soot:#1d2118;--amber:#f3b84e;--rust:#a92b1f;background:#5d3a26}
+#panel[data-tab=spy] .bd{position:relative;margin:.55rem;padding:.75rem .85rem;gap:.6rem;border-radius:.7rem;color:var(--soot);background:radial-gradient(rgba(255,255,255,.1) 30%,transparent 32%) 0 0/.34rem .34rem,linear-gradient(#b3b795,#9a9e7b);box-shadow:inset 0 0 0 .14rem #c9ccae,inset 0 0 0 .22rem var(--edge),0 0 0 .16rem #38210f,0 .2rem .5rem .1rem rgba(0,0,0,.4)}
+/* шов по коже футляра */
+#panel[data-tab=spy]::after{content:"";position:absolute;inset:3.18rem .2rem .2rem;border:.1rem dashed #c9945f;border-radius:.85rem;pointer-events:none}
+
+/* шкала приёмника: названия областей вместо городов, красная риска стоит у выбранной */
+.wt-d{border-radius:.5rem;padding:.62rem .5rem;color:#33200a;background:repeating-linear-gradient(90deg,#33200a 0 .08rem,transparent .08rem .62rem) .5rem 0/calc(100% - 1rem) .26rem no-repeat,repeating-linear-gradient(90deg,#33200a 0 .08rem,transparent .08rem .62rem) .5rem 100%/calc(100% - 1rem) .26rem no-repeat,radial-gradient(75% 130% at 50% 45%,#ffd986,#f0b046 62%,#d08a2c);box-shadow:inset 0 0 0 .16rem #2b2a1e,inset 0 .2rem .8rem rgba(120,60,0,.5),0 .08rem 0 #cfd2b4}
+.wt-d>div{display:grid;gap:.12rem .2rem}
+.wt-d button{position:relative;display:flex;align-items:center;gap:.4rem;min-height:1.62rem;padding:0 .4rem 0 .55rem;border-radius:.25rem;font-size:.82rem;font-weight:600;line-height:1.1}
+.wt-d button>:first-child{flex:none;box-shadow:0 0 0 .09rem #33200a}
+.wt-d button span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wt-d button:hover{background:rgba(70,35,0,.16)}
+.wt-d button.on{background:#33200a;color:#ffd986}
+.wt-d button.on::before{content:"";position:absolute;left:0;top:-.14rem;bottom:-.14rem;width:.2rem;border-radius:.1rem;background:#e0301e;box-shadow:0 0 .4rem #ff5a3c}
+.wt-d.no{display:grid;place-items:center;font-weight:600}
+
+/* экран: контур цели, метка слабого района, луч */
+.wt-s{display:grid;gap:.6rem;align-items:center}
+.wt-e{position:relative;overflow:hidden;border-radius:.9rem;background:radial-gradient(#1f5a45,#0f3328 78%);box-shadow:0 0 0 .22rem #2b2a1e,0 0 0 .3rem #cfd2b4;color:#c9ffe2}
+.wt-e::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(160,255,210,.13) 0 1px,transparent 1px 12.5%),repeating-linear-gradient(rgba(160,255,210,.13) 0 1px,transparent 1px 25%)}
+.wt-e svg{position:absolute;inset:0;width:100%;height:100%}
+.wt-e path{fill:rgba(140,255,200,.2);stroke:#a5ffd2;stroke-width:1.6;stroke-linejoin:round}
+.wt-e circle{fill:#ffe08a}.wt-e .hot circle{fill:#ff7a5c}.wt-e .w{fill:none!important;stroke:#ffe08a;stroke-width:1.4;animation:wtPing 2s ease-out infinite}.wt-e .hot .w{stroke:#ff7a5c}
+.wt-e>i{position:absolute;top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,transparent,rgba(160,255,210,.22));border-right:1px solid rgba(190,255,225,.55);animation:wtSweep 4.5s linear infinite}
+.wt-e>b{position:absolute;left:.6rem;bottom:.35rem;font:600 .82rem/1.1 var(--u);text-shadow:0 0 .3rem #0f3328,0 0 .3rem #0f3328,0 0 .3rem #0f3328}
+#panel .wt-s dl{display:grid;margin:0;gap:.32rem;margin:0;font-size:.86rem;line-height:1.2}
+#panel .wt-s dl div{display:grid;gap:0}#panel .wt-s dt{font-size:.78rem;color:#3f4430}#panel .wt-s dd{font-weight:700;white-space:normal}
+@keyframes wtSweep{from{transform:translateX(-100%)}to{transform:translateX(460%)}}
+@keyframes wtPing{from{r:4px;opacity:1}to{r:17px;opacity:0}}
+
+/* приказ: стрелка показывает шанс */
+.wt-o{display:grid;gap:.4rem .8rem;align-items:center}
+.wt-m{position:relative;border-radius:.5rem;padding:.25rem .3rem 0;background:linear-gradient(#ffe9b4,#eec577);box-shadow:inset 0 0 0 .14rem #2b2a1e,0 .08rem 0 #cfd2b4;text-align:center}
+.wt-m svg{display:block;width:100%}.wt-m path{fill:none;stroke:#33200a;stroke-width:1.2}.wt-m .z{stroke:#c9402b;stroke-width:4}.wt-m .z.g{stroke:#4c8a3f}
+.wt-m .n{stroke:#c02416;stroke-width:2;stroke-linecap:round;transform-origin:60px 66px;transition:transform .7s cubic-bezier(.3,1.5,.5,1)}.wt-m circle{fill:#2b2a1e}
+.wt-m b{font:700 1rem/1 var(--u);color:#33200a}.wt-m small{margin-left:.3rem;font-size:.76rem;color:#5a3a10}
+.wt-t h3{font:600 .98rem/1.15 var(--u);margin-bottom:.25rem;color:inherit}.wt-t p{font-size:.88rem;line-height:1.25}.wt-t small{display:block;margin-top:.25rem;font-size:.86rem;font-weight:700}
+.wt-go{grid-column:1/-1;min-height:2.3rem;padding:.2rem .8rem;border-radius:.5rem;text-align:center;font-weight:700;font-size:.95rem;line-height:1.15;color:#fff;background:linear-gradient(#cf3f2c,#a4281a);box-shadow:0 .2rem 0 #641409,0 .22rem 0 .1rem #2b2a1e;transition:translate .1s,box-shadow .1s,background-color .15s}
+.wt-go:hover:not(:disabled){background:linear-gradient(#e14d38,#b52f1f)}.wt-go:active:not(:disabled){translate:0 .14rem;box-shadow:0 .06rem 0 #641409,0 .08rem 0 .1rem #2b2a1e}
+.wt-go:disabled{color:#3a2a1c;background:#c3b38c;box-shadow:0 0 0 .1rem #6b6046}
+
+/* клавиши, как у старого магнитофона: нажатая утоплена, над ней горит лампа */
+.wt-k{display:grid;gap:.3rem;padding:.35rem;border-radius:.5rem;background:#2b2a1e}
+.wt-k button{position:relative;display:grid;justify-items:center;align-content:center;gap:.18rem;padding:.6rem .25rem .35rem;border-radius:.3rem .3rem .45rem .45rem;text-align:center;line-height:1.1;color:#2a2214;background:linear-gradient(#f0e2bd,#d9c592);box-shadow:inset 0 .1rem 0 #fff3d2,inset 0 -.32rem 0 #b49b63;transition:translate .12s,box-shadow .12s}
+.wt-k button>i{position:absolute;top:.26rem;left:50%;width:1.3rem;height:.2rem;margin-left:-.65rem;border-radius:.1rem;background:#8d7a4d}
+.wt-k .i{width:1.35rem;height:1.35rem}.wt-k b{font-size:.8rem;font-weight:700}.wt-k small{font-size:.86rem;font-weight:600}
+.wt-k button:hover{background:linear-gradient(#fbf0d0,#e6d4a5)}
+.wt-k .on{translate:0 .12rem;background:linear-gradient(#ffcf6b,#eba93a);box-shadow:inset 0 .16rem .3rem rgba(90,45,0,.45)}.wt-k .on:hover{background:linear-gradient(#ffcf6b,#eba93a)}
+.wt-k .on>i{background:#ff4a2e;box-shadow:0 0 .5rem .1rem #ff6a45}
+.wt-k .dim:not(.on){color:#5a4d33;background:linear-gradient(#cdc09c,#b9a97c);box-shadow:inset 0 -.32rem 0 #94814f}
+
+/* катушки: плёнка перематывается с левой на правую, пока группа работает; --f — сколько плёнки на катушке */
+.wt-g{display:grid;gap:.35rem .6rem}
+.wt-g>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.7rem;align-items:center;padding:.4rem .7rem .4rem .5rem;border-radius:.5rem;color:#f1ead6;background:linear-gradient(#4a3527,#3a281c);box-shadow:inset 0 0 0 .12rem #2b2a1e,0 .08rem 0 #cfd2b4}
+.wt-p{position:relative;display:flex;gap:.35rem}
+.wt-r{position:relative;display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;background:radial-gradient(circle,#1c0f08 calc((.32 + .6*var(--f))*1.5rem),#a7a08c calc((.32 + .6*var(--f))*1.5rem + .05rem));box-shadow:0 0 0 .1rem #d8d2bd}
+.wt-r u{width:1.05rem;height:1.05rem;border-radius:50%;background:radial-gradient(circle,#2b2a1e 22%,transparent 24%),conic-gradient(#e9e3cf 0 40deg,#8b8570 40deg 120deg,#e9e3cf 120deg 160deg,#8b8570 160deg 240deg,#e9e3cf 240deg 280deg,#8b8570 280deg)}
+.run .wt-r u{animation:wtSpin 3s linear infinite}@keyframes wtSpin{to{rotate:-360deg}}
+.wt-p s{position:absolute;left:1.5rem;right:1.5rem;bottom:-.16rem;height:.12rem;background:#c98f5a}
+.wt-l{display:grid;gap:.05rem;line-height:1.2;font-size:.86rem}.wt-l b{font-size:.92rem}.wt-l small{color:var(--amber);font-weight:700;font-size:.84rem}
+.wt-g>p{grid-column:1/-1;font-size:.8rem;line-height:1.2;color:#2f3424}
+
+@media(min-width:861px) and (min-height:501px){
+  #panel[data-tab=spy] .bd{grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:1rem}
+  #panel[data-tab=spy] .bd:has(.wt-d.no){grid-template-rows:minmax(0,1fr) auto}
+  .wt-d,.wt-k,.wt-g{grid-column:1/-1}
+  .wt-d>div{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .wt-s{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:.8rem;padding-left:.3rem}.wt-e{height:100%;min-height:7.5rem;max-height:17rem}
+  .wt-o{grid-template-columns:6.8rem minmax(0,1fr);align-content:center}
+  .wt-k{grid-template-columns:repeat(6,minmax(0,1fr))}.wt-k button{min-height:5.7rem}
+  .wt-g{grid-template-columns:1fr 1fr}
+}
+@media(max-width:860px),(max-height:500px){
+  #panel[data-tab=spy]::after{display:none}
+  #panel[data-tab=spy] .bd{margin:.4rem;padding:.7rem;grid-template-columns:1fr}
+  .wt-d>div{grid-template-columns:1fr 1fr}.wt-d button{min-height:2.5rem;font-size:.875rem}
+  .wt-s{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:.8rem;padding:.2rem}.wt-e{height:8.5rem}
+  .wt-o{grid-template-columns:7rem minmax(0,1fr)}.wt-go{min-height:2.9rem}
+  .wt-k{grid-template-columns:repeat(3,minmax(0,1fr))}.wt-k button{min-height:5.8rem}
+  .wt-k{order:1}.wt-o{order:2}.wt-g{order:3}
+}
