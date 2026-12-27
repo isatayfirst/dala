@@ -105,6 +105,7 @@ const News = (() => {
     return `<nav class="gz-strip">${cell('Первое место', r => Sim.score(S, r))}${cell('Сильнейшая армия', r => Sim.strength(S, r), v => u.n0(v))}${cell('Больше всех земель', r => Sim.own(S, r).length, v => `${u.n0(v)} ${u.plural(v, 'район', 'района', 'районов')}`)}</nav>`;
   }
 
+  const neg = t => String(t).replace(/^-/, '−');
   // ---------- инфографика номера: сегодняшние цифры ----------
   const ranks = () => { const S = u.S; return Sim.alive(S).slice().sort((a, b) => Sim.score(S, b) - Sim.score(S, a)); };
   const bars = rows => `<ol class="gz-rank">${rows.map(([p, r, v, max]) => `<li class="${r === u.me ? 'on' : ''}"><i>${p}</i><span>${u.esc(rname(r))}</span><em style="--v:${Math.max(2, v / max * 100)}%"></em><b>${u.n0(v)}</b></li>`).join('')}</ol>`;
@@ -123,7 +124,7 @@ const News = (() => {
   function ours() {
     const d = Yearly.current(u.S, u.me); if (!d) return '';
     const L = [['Людей', 'pop', 'popT'], ['Доход в день', 'net', 'n1'], ['В казне, млрд ₸', 'money', 'n0'], ['Бригад', 'units', 'n0']];
-    return `<section class="gz-box gz-ours"><h3>Наша область с начала года</h3><div class="gz-nums">${L.map(([n, k, f]) => { const v = d.z[k] - d.a[k], t = u[f](Math.abs(v)), mv = /[1-9]/.test(t); return `<p><span>${n}</span><b>${u[f](d.z[k])}</b><small class="${mv ? v > 0 ? 'up' : 'down' : ''}">${mv ? `${v > 0 ? '+' : '−'}${t}` : 'без изменений'}</small></p>`; }).join('')}</div></section>`;
+    return `<section class="gz-box gz-ours"><h3>Наша область с начала года</h3><div class="gz-nums">${L.map(([n, k, f]) => { const v = d.z[k] - d.a[k], t = u[f](Math.abs(v)), mv = /[1-9]/.test(t); return `<p><span>${n}</span><b>${neg(u[f](d.z[k]))}</b><small class="${mv ? v > 0 ? 'up' : 'down' : ''}">${mv ? `${v > 0 ? '+' : '−'}${t}` : 'без изменений'}</small></p>`; }).join('')}</div></section>`;
   }
   function near(n) {
     const S = u.S, me = u.me, o = ranks(), l = Sim.neighbours(S, me).filter(r => S.r[r].alive && DATA.regions[r]).slice(0, n); if (!l.length || !S.r[me].alive) return '';
@@ -192,7 +193,7 @@ const News = (() => {
     const names = l => l.slice(0, 3).map(r => u.esc(rname(r))).join(', ') + (l.length > 3 ? ` и ещё ${l.length - 3}` : '');
     const table = ROWS.map(([n, k, f]) => {
       const a = d.a[k], z = d.z[k], v = z - a, diff = u[f](Math.abs(v)), moved = /[1-9]/.test(diff), V = [all[0].a[k] || 0, ...all.map(x => x.z[k] || 0)], lo = Math.min(...V), hi = Math.max(...V), flat = hi - lo < 1e-9, q = flat ? V.map(() => .5) : V.map(x => (x - lo) / (hi - lo)), x = (at + 1) / (V.length - 1) * 100;
-      return `<tr><th>${n}</th><td class="gz-spark"><div><svg viewBox="0 -3 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts(q, 0, 1)}"/></svg><i style="left:${x}%;top:${((33 - q[at + 1] * 30) / 36 * 100).toFixed(1)}%"></i></div></td><td>${u[f](a)}</td><td><b>${u[f](z)}</b></td><td class="${!moved ? '' : v > 0 ? 'up' : 'down'}">${moved ? `${v > 0 ? '+' : '−'}${diff}` : 'ровно'}</td></tr>`; }).join('');
+      return `<tr><th>${n}</th><td class="gz-spark"><div><svg viewBox="0 -3 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts(q, 0, 1)}"/></svg><i style="left:${x}%;top:${((33 - q[at + 1] * 30) / 36 * 100).toFixed(1)}%"></i></div></td><td>${neg(u[f](a))}</td><td><b>${neg(u[f](z))}</b></td><td class="${!moved ? '' : v > 0 ? 'up' : 'down'}">${moved ? `${v > 0 ? '+' : '−'}${diff}` : 'ровно'}</td></tr>`; }).join('');
     const max = Math.max(...d.top.map(t => t[2] || 0), 1), five = bars(d.top.map(([r, p, s]) => [p, r, s || 0, max]));
     const events = d.ev.length ? `<ul class="gz-time">${d.ev.slice(-4).map(e => `<li><small>${date(e.d).replace(/ \d{4}$/, '')}</small><span>${u.esc(e.t)}</span></li>`).join('')}</ul>` : '<p class="gz-deck">Год прошёл спокойно.</p>';
     const race = [d.down.length ? `Мы обошли: ${names(d.down)}.` : '', d.up.length ? `Обошли нас: ${names(d.up)}.` : ''].filter(Boolean).join(' ') || 'Соседи по таблице остались прежними.';
