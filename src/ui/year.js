@@ -2,7 +2,7 @@
 // поэтому в игре по сети каждый видит свои итоги, а сервер ничего нового не присылает. Время не останавливают.
 const Yearly = (() => {
   const SHOW = 40000, MAJOR = /^(Война|Восстание)!|присоединена|Победа|проект «Будущее»|новую область|независимост/;
-  let base = null, data = null, until = 0, seen = -1, past = null; // past: итоги прошедших лет для раздела «Лента»
+  let base = null, data = null, until = 0, seen = -1, past = null; // past: итоги прошедших лет для спецвыпусков газеты
   const year = S => +Sim.iso(S).slice(0, 4);
   function snap(S, me) {
     const R = S.r[me], f = R.f || {}, al = Sim.alive(S);
@@ -29,7 +29,7 @@ const Yearly = (() => {
       up: both.filter(r => at(was, r) > at(was, me) && at(is, r) < at(is, me)), // были позади, стали впереди
       down: both.filter(r => at(was, r) < at(was, me) && at(is, r) > at(is, me)),
       ev: base.ev.slice().sort((x, y) => y.w - x.w || y.d - x.d).slice(0, 5).sort((x, y) => x.d - y.d),
-      top: [...is.slice(0, 5).map((r, i) => [r, i + 1]), ...(at(is, me) >= 5 ? [[me, at(is, me) + 1]] : [])]
+      top: [...is.slice(0, 5).map((r, i) => [r, i + 1]), ...(at(is, me) >= 5 ? [[me, at(is, me) + 1]] : [])].map(([r, p]) => [r, p, Sim.score(S, r)])
     };
   }
   function tick(S, me, on) {
@@ -52,12 +52,12 @@ const Yearly = (() => {
       .map(([n, k, f]) => { const x = d.a[k], y = d.z[k], rel = (y - x) / Math.max(Math.abs(x), k === 'tech' || k === 'focus' || k === 'n' || k === 'units' ? 1 : 10); return { n, f, v: y - x, rel }; })
       .filter(r => /[1-9]/.test(r.f(Math.abs(r.v)))).sort((a, b) => Math.abs(b.rel) - Math.abs(a.rel)).slice(0, 4);
     const names = l => l.slice(0, 3).map(r => h.esc(S.r[r].s)).join(', ') + (l.length > 3 ? ` и ещё ${l.length - 3}` : '');
-    return `<div class="yr" style="--c:var(--gold)"><p class="yt"><b>Итоги ${d.y} года</b>${d.partial ? `<small>с ${h.date(d.since)}</small>` : ''}<button class="x" data-a="yearx" aria-label="Закрыть">${h.x}</button></p>
+    return `<div class="yr" style="--c:var(--gold)"><p class="yk">Дала · спецвыпуск</p><p class="yt"><b>Итоги ${d.y} года</b>${d.partial ? `<small>с ${h.date(d.since)}</small>` : ''}<button class="x" data-a="yearx" aria-label="Закрыть">${h.x}</button></p>
       <p>Место <b>${d.place}</b> из ${d.of}${d.was !== d.place ? ` <span class="${d.place < d.was ? 'good' : 'bad'}">(было ${d.was})</span>` : ''}</p>
       ${rows.length ? `<p class="ych">${rows.map(r => `<span>${r.n} <b class="${r.v > 0 ? 'good' : 'bad'}">${r.v > 0 ? '+' : '−'}${r.f(Math.abs(r.v))}</b></span>`).join('')}</p>` : ''}
       ${d.up.length ? `<p class="bad">Обошли нас: ${names(d.up)}</p>` : ''}${d.down.length ? `<p class="good">Мы обошли: ${names(d.down)}</p>` : ''}
       ${d.ev.length ? `<ul>${d.ev.slice().sort((a, b) => b.w - a.w).slice(0, 3).sort((a, b) => a.d - b.d).map(e => `<li>${h.esc(e.t)}</li>`).join('')}</ul>` : ''}
-      <div class="row"><button class="b s p" data-a="yearopen">Подробнее в ленте</button><button class="b s" data-a="yearoff">Не показывать итоги</button></div></div>`;
+      <div class="row"><button class="b s p" data-a="yearopen">Читать спецвыпуск</button><button class="b s" data-a="yearoff">Не показывать итоги</button></div></div>`;
   }
   // идущий год: от снимка на начало года до сегодняшнего дня
   const current = (S, me) => { const R = S.r[me]; if (!base || base.me !== me || !R || !R.alive || !R.f) return null; collect(S, me); return sum(S, me, base.from); };

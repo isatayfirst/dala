@@ -8,7 +8,7 @@ const SIZES = [[1280, 720], [1366, 650], [1536, 730], [1920, 945], [1920, 1080]]
 
 // что видно плохо внутри root
 function look(root) {
-  const bad = new Set(), name = e => (e.closest('.bx') || e).className.replace('bx ', '') + ': ' + e.textContent.trim().slice(0, 32), box = 'button,.bx,.co,.gd,.it,.wy,.nb,.kv,li,.mo,#panel,#card,#top';
+  const bad = new Set(), name = e => ((e.closest('.bx') || e).getAttribute('class') || '').replace('bx ', '') + ': ' + e.textContent.trim().slice(0, 32), box = 'button,.bx,.co,.gd,.it,.wy,.nb,.kv,li,.mo,#panel,#card,#top';
   for (const top of document.querySelectorAll(root)) {
     if (top.hidden) continue; const W = document.createTreeWalker(top, 4); let n;
     while ((n = W.nextNode())) { // каждая строка текста должна помещаться во все рамки вокруг неё
