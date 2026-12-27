@@ -97,6 +97,7 @@ const Sim = (() => {
     for (const id in S.r) { const nb = neighbours(S, id); if (!isHum(S, id) && nb.length) { let q = pick(S, nb); if (isHum(S, q) && Object.values(S.r).some(x => x.rival === q) && nb.length > 1) q = pick(S, nb.filter(x => x !== q)); S.r[id].rival = q; addRel(S, id, q, -18); } spread(S, id); }
     if (way) for (const d of way) wayStart(S, String(d));
     log(S, `${sc.y} год: игра началась`, 'i');
+    sample(S);
     return S;
   }
 
@@ -599,12 +600,12 @@ const Sim = (() => {
   }
   // ---------- стрелы наступления ----------
   // S.go[область] = [{ id, path — районы по порядку, i — какой берём, base — откуда вышли, tac, rule, back, st, ph, t0, n — сколько бригад было, fail, m — что сказать игроку }]
-  // rule: go — идти дальше, wait — ждать меня, rest — отдохнуть до 80%. st: go, pause, wait — ждёт игрока, back — отходит. ph: gather — собираемся, hit — бьём.
+  // rule: go — идти дальше, wait — ждать меня, rest — отдохнуть до 80%. st: go, pause, wait — ждёт игрока, back — отходит, done — цель взята, игрок решает: закрепиться или идти дальше (через ask дней закрепляется сама). ph: gather — собираемся, hit — бьём.
   // Стрелы одной операции: op — общий номер, dl — через сколько дней после общего сбора бить, d0 — день, когда собрались все. keep — сколько бригад оставлять в каждом взятом районе.
   // fn — обманка: шумит у границы fd дней (ph: noise), делает короткие вылазки и отходит. bl[область] = 0 — эта область ИИ не поверила.
   // Кроме u.ar бывает занято: u.mu — бригада в сборе (S.mu), u.hd — осталась охранять взятый район.
   // Бригада стрелы помечена u.ar. Чужим стрелы не видны: сервер отдаёт S.go только хозяину (server.js, view).
-  const GO = { max: 9, len: 40, rest: 80, wait: 25, sync: 40, restMax: 90, fail: 3 }, RULES = ['go', 'wait', 'rest'];
+  const GO = { max: 9, len: 40, rest: 80, wait: 25, sync: 40, restMax: 90, fail: 3, ask: 10 }, RULES = ['go', 'wait', 'rest'];
   const FEINT = { days: [10, 20, 30], jab: 5, low: 75, loud: 2.2, quiet: .3, trust: [.95, .85, .7, .55] }, DELAY = 30, KEEP2 = 2, busy = u => !!(u.ar || u.mu || u.hd);
   const arrows = (S, id) => (S.go || {})[id] || [];
   const isPath = (S, p) => Array.isArray(p) && p.length > 0 && p.length <= GO.len && p.every(d => typeof d === 'string' && Object.prototype.hasOwnProperty.call(S.d, d)) && new Set(p).size === p.length;
@@ -638,7 +639,7 @@ const Sim = (() => {
   // Прогноз всей стрелы: по шагу на каждый район, на копиях. Враг считается там, где стоит сейчас; отступившие встречаются на следующем шаге.
   function outlook(S, id, ids, p, o = {}) {
     const mine = new Set(ids), { base, path } = goTrim(S, id, p); let A = S.u.filter(u => u.o === id && mine.has(u.id)).map(u => ({ ...u, path: [], ...(o.tac !== undefined ? { tk: o.tac } : {}), ...(o.back !== undefined ? { bk: o.back } : {}) })); if (!A.length || !path.length) return null;
-    const s0 = A.reduce((a, u) => a + u.s, 0), steps = [], met = new Set(); let days = Math.round(Math.max(...A.map(u => M.nb[path[0]].includes(u.d) ? 0 : hike(S, u, base)))), late = [], stop = false;
+    const s0 = A.reduce((a, u) => a + u.s, 0), steps = [], met = new Set(), walk = Math.round(Math.max(...A.map(u => M.nb[path[0]].includes(u.d) ? 0 : hike(S, u, base)))); let days = walk, late = [], stop = false;
     for (const u of A) if (!M.nb[path[0]].includes(u.d)) u.d = base; let prev = base;
     for (const t of path) {
       if (stop) { steps.push({ d: t, off: 1 }); continue; }
@@ -650,7 +651,23 @@ const Sim = (() => {
       if (o.rule === 'rest' && t !== path[path.length - 1]) { const k = Math.min(GO.restMax, Math.ceil(Math.max(0, ...A.map(u => Math.max((GO.rest - u.org) / EASE.org, (GO.rest - u.s) / EASE.s))))); days += k; for (const u of A) { u.org = Math.min(100, u.org + EASE.org * k); u.s = Math.min(100, u.s + EASE.s * k); } } else for (const u of A) u.org = Math.min(100, u.org + 12);
     }
     const F = steps.filter(x => x.chance !== undefined), bad = F.find(x => !x.win) || F.slice().sort((a, b) => a.chance - b.chance)[0];
-    return { base, steps, days, win: !stop, chance: Math.round(100 * F.reduce((a, x) => a * x.chance / 100, 1)), loss: F.reduce((a, x) => 1 - (1 - a) * (1 - x.loss), 0), bad };
+    return { base, walk, steps, days, win: !stop, chance: Math.round(100 * F.reduce((a, x) => a * x.chance / 100, 1)), loss: F.reduce((a, x) => 1 - (1 - a) * (1 - x.loss), 0), bad };
+  }
+  // Что сказать игроку о приказе, одинаково при наведении, щелчке, стреле и уже идущем наступлении. F — прогноз (outlook), ids — кто идёт.
+  // days — весь путь или, если задержат, дни до препятствия; stop — где задержат; tone — силы на самом трудном шаге;
+  // race — враг может дойти до места сбора раньше, чем там встанет достаточно наших; home — сколько бригад не занято наступлением и остаётся.
+  function brief(S, id, ids, F) {
+    if (!F) return null; const mine = new Set(ids), us = S.u.filter(u => mine.has(u.id)), all = F.steps.filter(x => x.chance !== undefined), bad = all.find(x => !x.win), low = Math.min(...all.map(x => x.chance)), first = all[0].d;
+    const here = us.filter(u => M.nb[first].includes(u.d) || hike(S, u, F.base) < 3).length + S.u.filter(u => u.o === id && !mine.has(u.id) && u.d === F.base && !u.path.length).length;
+    const race = F.walk >= 3 && F.base && S.u.filter(u => war(S, id, u.o) && route(S, u.o, u.d, F.base) && hike(S, u, F.base) < F.walk).length > here;
+    let days = F.days; if (bad) { days = F.walk; for (const x of F.steps) { if (x === bad) break; days += x.days || 0; } }
+    return { days: Math.max(1, Math.round(days)), stop: bad ? bad.d : null, tone: bad ? 'bad' : low >= 85 ? 'good' : 'mid', race: race ? F.base : null, walk: F.walk, home: S.u.filter(u => u.o === id && !mine.has(u.id) && !u.ar && !u.mu && !u.hd).length };
+  }
+  // Что сейчас делает стрела: где собирается, сколько бригад подошло и кого ждём дольше всех
+  function arrowNow(S, id, a) {
+    const us = S.u.filter(u => u.o === id && u.ar === a.id), i = Math.min(a.i, a.path.length - 1), t = a.path[i], prev = i ? a.path[i - 1] : a.base, stage = prev && ally(S, id, S.d[prev].o) ? prev : M.nb[t].find(d => ally(S, id, S.d[d].o)) || null;
+    const left = us.filter(u => !(M.nb[t].includes(u.d) && ally(S, id, S.d[u.d].o))).map(u => ({ t: u.t, days: stage ? Math.max(1, Math.ceil(hike(S, u, stage) - (u.path.length ? u.p * M.dist[u.d][u.path[0]] / speed(S, u, u.path[0]) : 0))) : 0 })).sort((x, y) => y.days - x.days);
+    return { t, stage, n: us.length, at: us.length - left.length, last: left[0] || null, held: !!(stage && S.d[stage].bt), bt: !!S.d[t].bt };
   }
   // Маршрут к цели: fast — быстрее всего, care — в обход войск, городов и баз. От бригад us или, если их нет, от любой нашей границы.
   // skip — первый путь, если ищем второй: по нему идти дорого, а в цель с той же стороны нельзя.
@@ -727,10 +744,14 @@ const Sim = (() => {
   function leave(S, u) { const a = u.ar && arrowOf(S, u); if (a) a.n = Math.max(1, a.n - 1); delete u.ar; } // ушла по приказу: стрела не считает её потерей
   function join(S, id, u, k) { if (u.ar !== k) leave(S, u); u.ar = k; delete u.gd; delete u.mu; delete u.hd; if (!u.f) { u.path = []; u.p = 0; } } // бригада переходит в стрелу; прежняя не считает её потерей
   function feign(S, id, a, fd) { a.fn = 1; a.fd = fd || a.fd || FEINT.days[1]; a.bl = {}; for (const e of enemies(S, id)) if (!isHum(S, e)) a.bl[e] = +(rnd(S) < FEINT.trust[S.diff]); }
+  // закрепиться: одна-две бригады остаются охраной взятого района, остальные свободны и стоят там же
+  function settle(S, id, a) {
+    const us = S.u.filter(u => u.o === id && u.ar === a.id), t = a.path[Math.min(a.i, a.path.length - 1)], in1 = us.filter(u => u.d === t), l = us.length < 2 ? us : keepers(in1.length > 1 ? in1 : us, KEEP2); goFree(S, id, a); for (const u of l) u.hd = t; return [t, l.length, us.length - l.length];
+  }
   function goCmd(S, id, c) {
     const L = arrows(S, id), tacNo = (us, p) => { const e = c.tac ? tacWhy(S, id, us, p, c.tac) : ''; return e && `Эта тактика сейчас не подойдёт. ${e}`; };
     if (c.k === 'op' || c.k === 'new') { // операция — одна или несколько стрел сразу; проверяем все, потом начинаем
-      const Q = c.k === 'op' ? c.arr : [c], seen = new Set(), P = []; if (L.length + Q.length > GO.max) return no(`Больше ${GO.max} стрел сразу нельзя`);
+      const Q = c.k === 'op' ? c.arr : [c], seen = new Set(), P = []; if (L.filter(x => x.st !== 'done').length + Q.length > GO.max) return no(`Больше ${GO.max} стрел сразу нельзя`);
       for (const q of Q) { const us = S.u.filter(u => u.o === id && q.ids.includes(u.id) && !seen.has(u.id)); if (!us.length) return no('Выбери бригады'); for (const u of us) seen.add(u.id); const e = goWhy(S, id, q.path) || !q.fn && q.tac && (e => e && `Эта тактика сейчас не подойдёт. ${e}`)(tacWhy(S, id, us, q.path, q.tac, Q.filter(x => x !== q && !x.fn).map(x => x.path[x.path.length - 1]))); if (e) return no(e); P.push({ q, us }); }
       const op = S.oid, N = P.map(({ q, us }) => { const t = goTrim(S, id, q.path), a = { id: S.oid++, ...t, i: 0, tac: q.fn ? '' : q.tac || '', rule: q.rule || 'go', back: q.back === undefined ? 30 : q.back, st: 'go', ph: 'gather', t0: S.day, n: us.length, fail: 0, op, dl: q.dl || 0, keep: q.keep || 0 }; if (q.fn) { a.path = a.path.slice(0, 1); feign(S, id, a, q.fd); } return { a, us }; });
       S.go = S.go || {}; for (const { a, us } of N) {
@@ -742,6 +763,7 @@ const Sim = (() => {
     const a = L.find(a => a.id === c.id); if (!a) return no('Этого наступления уже нет'); const us = S.u.filter(u => u.o === id && u.ar === a.id), halt = () => { for (const u of us) { u.path = []; u.p = 0; } };
     if (c.k === 'add') { const l = S.u.filter(u => u.o === id && c.ids.includes(u.id) && u.ar !== a.id); if (!l.length) return no('Выбери бригады'); for (const u of l) join(S, id, u, a.id); tidyMu(S, id); a.n = us.length + l.length; S.go[id] = L.filter(x => x === a || S.u.some(u => u.o === id && u.ar === x.id)); if (a.st === 'pause' && a.fail) Object.assign(a, { st: 'go', ph: 'gather', t0: S.day, fail: 0, m: '' }); /* застряла — свежие силы пробуют снова */ return yes(`Подкрепление отправлено: ${l.length}`); }
     if (c.k === 'drop') { halt(); goFree(S, id, a); return yes('Наступление отменено'); }
+    if (c.k === 'hold') { if (a.st !== 'done' && a.st !== 'wait') return no('Сначала нужно взять район'); const [t, k, f] = settle(S, id, a); return yes(`${D0[t].n}: в охране ${k} бр.${f ? `, свободны ${f}` : ''}`); }
     if (c.k === 'pause') { halt(); a.st = 'pause'; a.m = ''; return yes('Наступление на паузе'); }
     if (c.k === 'run') { a.st = 'go'; a.ph = 'gather'; a.t0 = S.day; a.fail = 0; a.go1 = 1; delete a.ns; delete a.rs; a.m = ''; a.n = us.length; march(S, id, a); return yes('Наступление продолжается'); }
     if (c.k === 'back') { halt(); a.st = 'back'; a.m = ''; march(S, id, a); return yes('Отходим'); }
@@ -756,11 +778,15 @@ const Sim = (() => {
     let us = S.u.filter(u => u.o === id && u.ar === a.id); const T = D0[a.path[a.path.length - 1]].n, hum = isHum(S, id), tell = (m, k) => { a.m = m; if (hum) log(S, `Наступление на ${T}: ${m}`, k || 'w', [id]); }, send = (u, d) => { if (u.f || u.d === d || u.path[u.path.length - 1] === d) return; const p = route(S, id, u.d, d, true) || route(S, id, u.d, d); if (p) { u.path = p; u.p = 0; } }, halt = () => { for (const u of us) { u.path = []; u.p = 0; } };
     if (!us.length) { goFree(S, id, a); if (hum) log(S, `Наступление на ${T} сорвалось: бригад не осталось`, 'w', [id]); return; }
     if (a.st === 'back') { const back = [...a.path.slice(0, Math.max(0, a.i - 1)).reverse(), a.base, S.r[id].cap].find(d => d && ally(S, id, S.d[d].o)); if (!back || us.every(u => u.d === back)) { if (a.fn) { goFree(S, id, a); if (hum) log(S, `Обманка у района ${T} закончена: бригад свободно ${us.length}`, 'v', [id]); return; } a.st = 'pause'; a.m = a.m || 'отошли и ждём приказа'; return; } for (const u of us) send(u, back); return; }
+    if (a.st === 'done') { // цель взята: бригады держат район и ждут решения игрока
+      const t = a.path[a.path.length - 1]; if (!ally(S, id, S.d[t].o)) { goFree(S, id, a); if (hum) log(S, `Не удержали: ${T}`, 'w', [id]); return; } if (!enemies(S, id).length) return goFree(S, id, a);
+      if (S.day - a.dn >= GO.ask) { const [, k] = settle(S, id, a); if (hum) log(S, `Закрепились: ${T}, в охране ${k} бр.`, 'i', [id]); return; } for (const u of us) send(u, t); return;
+    }
     if (a.st !== 'go') return;
     while (a.i < a.path.length && ally(S, id, S.d[a.path[a.i]].o) && !foeAt(S, id, a.path[a.i])) { // район уже наш: подтянуться и решить, что дальше
       const t = a.path[a.i], last = a.i === a.path.length - 1; for (const u of us) send(u, t); if (!us.some(u => u.d === t)) return;
       if (a.hot === t && a.keep && a.kd !== t) { a.kd = t; const l = keepers(us, a.keep); for (const u of l) { delete u.ar; u.hd = t; } us = us.filter(u => !l.includes(u)); a.n = Math.max(1, a.n - l.length); }
-      if (last) { goFree(S, id, a); if (hum) log(S, `Цель взята: ${T}`, 'v', [id]); return; }
+      if (last) { if (hum && S.r[id].gen === 'man') { a.st = 'done'; a.dn = S.day; a.m = ''; } else goFree(S, id, a); if (hum) log(S, `Цель взята: ${T}`, 'v', [id]); return; }
       if (a.hot === t && !a.go1) { // только что взяли с боем
         if (a.rule === 'wait') { a.st = 'wait'; tell(`взят ${D0[t].n}, ждём приказа`, 'v'); return; }
         if (a.rule === 'rest') { a.rs = a.rs || S.day; const m = k => us.reduce((s, u) => s + u[k], 0) / us.length; if ((m('s') < GO.rest || m('org') < GO.rest) && S.day - a.rs < GO.restMax) { a.m = `отдыхаем до ${GO.rest}%`; return; } }
@@ -1174,7 +1200,7 @@ const Sim = (() => {
       const lead = leader(S); if (lead && lead !== a && lead !== b && !ally(S, lead, b)) add('Боятся лидера', 14); if (trade(S, a, b)) add('Торгуем', 6); if (R.bloc) add('Уже в союзе', -200); if (R.lord) add('Есть покровитель', -200); if (blocFull(S, a, b)) add('В союзе нет мест', -200); if (S.r[a].bloc && S.bloc[S.r[a].bloc].m.some(q => war(S, q, b))) add('Воюют с союзом', -200);
     }
     if (t === 'white' || t === 'keep' || t === 'pay' || t === 'goal') {
-      const w = warScore(S, a, b), days = S.day - (S.war[key(a, b)] || S.day);
+      const w = warScore(S, a, b), days = S.day - (S.war[key(a, b)] ?? S.day); // война могла начаться в день 0
       if (lie) add('Вы нарушили слово', -28); add('Усталость от войны', R.exh * 1.4); add('Ход войны', t === 'white' ? w * 70 - 0 : w * 45); add('Силы', clamp((blocStr(S, a) / Math.max(10, blocStr(S, b)) - 1) * 25, -30, 35)); add('Рано мириться', days < 60 ? -25 : 0);
       if (t === 'white' && w > 0) add('Вернут земли', 30); if (t === 'keep') { const gain = -w; add(w > 0 ? 'Теряют земли' : 'Сохранят занятое', w > 0 ? -w * 60 - 4 : gain * 50); } if (t === 'pay') add('Платить не хотят', -18); if (t === 'goal') { const P = planOf(S, a, b), v = P ? P.ds.reduce((q, d) => q + value(d), 0) / Math.max(1, S.r[b].v0 || regVal(S, b)) : 1; add('Отдают районы цели', -v * 70 - 4); if (P && P.goal === 'pay') add('Цель — только выкуп', 12); } if (enemies(S, b).length > 1) add('Другие враги', 12); add('Упорство', -12 * R.ai.aggr - 6);
     }
@@ -1254,7 +1280,7 @@ const Sim = (() => {
       case 'move': return Array.isArray(c.ids) && has(S.d, c.d);
       case 'ext': return has(S.d, c.d);
       case 'spec': return has(S.d, c.d) && (c.v === '' || has(SPEC, c.v));
-      case 'go': { const one = q => !!q && typeof q === 'object' && Array.isArray(q.ids) && isPath(S, q.path) && goSet(q); return c.k === 'new' ? one(c) : c.k === 'op' ? Array.isArray(c.arr) && c.arr.length > 0 && c.arr.length <= GO.max && c.arr.every(one) : c.k === 'add' ? int(c.id, 1, S.oid) && Array.isArray(c.ids) : ['set', 'pause', 'run', 'drop', 'back'].includes(c.k) && int(c.id, 1, S.oid) && goSet(c) && (c.path === undefined || isPath(S, c.path)); }
+      case 'go': { const one = q => !!q && typeof q === 'object' && Array.isArray(q.ids) && isPath(S, q.path) && goSet(q); return c.k === 'new' ? one(c) : c.k === 'op' ? Array.isArray(c.arr) && c.arr.length > 0 && c.arr.length <= GO.max && c.arr.every(one) : c.k === 'add' ? int(c.id, 1, S.oid) && Array.isArray(c.ids) : ['set', 'pause', 'run', 'drop', 'back', 'hold'].includes(c.k) && int(c.id, 1, S.oid) && goSet(c) && (c.path === undefined || isPath(S, c.path)); }
       case 'mu': return c.k === 'drop' ? int(c.id, 1, S.oid) : c.k === 'new' && other(c.b) && !!c.n && typeof c.n === 'object' && !Array.isArray(c.n) && Object.keys(c.n).every(k => has(DATA.units, k) && int(c.n[k], 0, 999)) && (c.at === undefined || Array.isArray(c.at) && c.at.length < 60 && c.at.every(d => typeof d === 'string' && has(S.d, d)));
       case 'hd': return true;
       case 'gl': return GLS.includes(c.v);
@@ -2029,6 +2055,17 @@ const Sim = (() => {
     if (!S.win && S.day >= NEED.years * 365) { const b = alive(S).sort((x, y) => score(S, y) - score(S, x))[0]; S.win = { w: 'score', id: b, m: [b], d: S.day }; }
   }
 
+  // ---------- история для графиков в конце партии ----------
+  // Раз в квартал по каждой области: очки, жители, доход, сила. Когда точек набирается много, оставляем каждую вторую,
+  // чтобы долгая партия не раздувала сохранение и пересылку по сети.
+  function sample(S) {
+    const H = S.ser || (S.ser = { step: 90, t: [], v: {} }), n = H.t.length;
+    if (n && H.t[n - 1] === S.day) return;
+    for (const id in S.r) { const R = S.r[id], l = H.v[id] || (H.v[id] = Array(n).fill(null)); l.push(R.alive && R.f ? [score(S, id), Math.round(R.f.pop || 0), Math.round((R.f.net || 0) * 100) / 100, Math.round(strength(S, id))] : null); }
+    H.t.push(S.day);
+    if (H.t.length >= 60) { const thin = l => l.filter((_, i) => i % 2 === (l.length - 1) % 2); H.t = thin(H.t); for (const id in H.v) H.v[id] = thin(H.v[id]); H.step *= 2; }
+  }
+
   // ---------- игрок отошёл или вернулся ----------
   function setHuman(S, id, on) {
     const R = S.r[id]; if (!R || isHum(S, id) === !!on) return;
@@ -2056,8 +2093,9 @@ const Sim = (() => {
     if (S.marks && S.marks.length) S.marks = S.marks.filter(m => markLive(S, m));
     if (S.day % 10 === 0) victory(S);
     if (typeof AI !== 'undefined') AI.tick(S);
+    const H = S.ser; if (!H || S.day - H.t[H.t.length - 1] >= H.step || S.win && S.win.d === S.day) sample(S);
   }
-  const API = { MKE, MKX, mkF, mkPrep, BRK, liar, bound, soon, invited, conq, need, ways: ways4, CAPS, capsOf, payers, khanNeed, arrows, arrowOf, GO, goWhy, goTrim, tacWhy, tacHint, outlook, aimPath, flankPlan, frontPlan, feintPlan, freeUnits, hike, busy, musters, musterWhy, musterPlan, musterIds, edge, loud, baits, spotFor, foesNear, FEINT, KEEP2, guardPlan, GLS, explain, HP, HPUR, isHelp, helpSend, helpFor, helpWorth, helpMax, helpWhy, helpMind, helpT, EXT, slotParts, extCost, extWhy, extBar, SPEC, SPK, suits, maxOf, specHint, specWhy, LOSS, FILL, FILLK, TAC, TACCD, tacK, terms, subs, termT, ransom, lordWhy, FREEDOM, TERMMAX, fairTerms, termWhy, yieldWhy, release, WAY, wayAreas, wayBase, wayHard, wayNeed, wayShut, wayRise, wayPull, wayNear, wooWhy, wooGain, inWay, locked, lockedT, LOW, FATE, fateOn, tribOn, lowAt, isLowOffer, lowDay, lowList, lowInc, lowCost, lowTime, lowName, lowWhy, lowRate, lowGain, lowForce, lowBrig, lowAskWhy, lowRiseWhy, lowCalmWhy, lowFireWhy, lowProbeWhy, lowSendWhy, hostKind, secFor, seat, unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, focusShut, focusReady, docWhy, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, defendX, planOf, planShare, callWhy, GOALS, forecast, battleInfo, WIDTH, widthOf, dig, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor, suCan, suStep, suBusy, growCost, growWhy };
+  const API = { MKE, MKX, mkF, mkPrep, BRK, liar, bound, soon, invited, conq, need, ways: ways4, CAPS, capsOf, payers, khanNeed, arrows, arrowOf, GO, goWhy, goTrim, tacWhy, tacHint, outlook, brief, arrowNow, aimPath, flankPlan, frontPlan, feintPlan, freeUnits, hike, busy, musters, musterWhy, musterPlan, musterIds, edge, loud, baits, spotFor, foesNear, FEINT, KEEP2, guardPlan, GLS, explain, HP, HPUR, isHelp, helpSend, helpFor, helpWorth, helpMax, helpWhy, helpMind, helpT, EXT, slotParts, extCost, extWhy, extBar, SPEC, SPK, suits, maxOf, specHint, specWhy, LOSS, FILL, FILLK, TAC, TACCD, tacK, terms, subs, termT, ransom, lordWhy, FREEDOM, TERMMAX, fairTerms, termWhy, yieldWhy, release, WAY, wayAreas, wayBase, wayHard, wayNeed, wayShut, wayRise, wayPull, wayNear, wooWhy, wooGain, inWay, locked, lockedT, LOW, FATE, fateOn, tribOn, lowAt, isLowOffer, lowDay, lowList, lowInc, lowCost, lowTime, lowName, lowWhy, lowRate, lowGain, lowForce, lowBrig, lowAskWhy, lowRiseWhy, lowCalmWhy, lowFireWhy, lowProbeWhy, lowSendWhy, hostKind, secFor, seat, unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, focusShut, focusReady, docWhy, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, defendX, planOf, planShare, callWhy, GOALS, forecast, battleInfo, WIDTH, widthOf, dig, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor, suCan, suStep, suBusy, growCost, growWhy };
   return API;
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

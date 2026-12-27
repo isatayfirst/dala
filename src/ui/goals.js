@@ -49,7 +49,8 @@ const Goals = (() => {
       const c3 = now === 'caps' ? `<div class="c3">${Sim.CAPS.map(d => { const o = S.d[d].o, g = S.u.filter(x => x.d === d && !Sim.war(S, x.o, o)).length; return `<button class="it" data-a="dis" data-v="${d}"><b>${u.esc(Sim.D0[d].n)}</b><small>${u.sw(o)} ${o === me ? 'наш' : u.esc(S.r[o].s)}, бригад: ${g}</small></button>`; }).join('')}</div>` : '';
       b = u.bx('goal1', WAY[now][2], `<div class="gl1">${u.ic(WAY[now][0])}<p>${d}</p><strong>${t}</strong>${u.bar(v, 1)}</div>${c3}${x}`) + u.bx('rank2', 'Все области на этом пути', table(now, al));
     }
-    return [now === 'task' ? 'Задания' : 'Как победить', nav + b, head];
+    const end = S.win && (now === 'over' || now === 'task') ? '<button class="b p endb" data-a="ending">Итоги партии</button>' : '';
+    return [now === 'task' ? 'Задания' : 'Как победить', nav + end + b, head];
   }
   const LAST = { dom: 'Страна объединена', econ: 'Победа на рынке', peace: 'Победа миром', tech: 'Победа наукой', caps: 'Три столицы в одних руках', khan: 'Великий хан всей степи', score: 'Время вышло' };
   return { attach(x) { u = x; }, panel, state, WAY, LAST, A: { glp(d) { pg += +d.v; u.paint(1); }, mis(d) { u.go({ t: 'mis', k: d.k, i: +d.v }); } }, reset() { pg = 0; } };

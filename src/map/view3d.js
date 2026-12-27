@@ -256,11 +256,11 @@ async function build() {
   const prevCol = {}, tmp = new THREE.Color(), seenFlash = {}; let colorKey = '', colorAt = 0;
   function colors(now, force) {
     const S = A.S, st = A.st; if (!S || !S.d) return; if (!force && now - colorAt < 180) return; colorAt = now;
-    const SP = st.split, me = A.me, key = [A.ver, st.mode, st.pick, st.hover, st.place ? Object.keys(st.place).join() : '', SP ? [...SP.pool].join() + '/' + [...SP.mine].join() + SP.other + SP.hover : '', st.plan ? [...st.plan.pool].join() + '/' + Object.entries(st.plan.give).join() : '', Object.keys(A.flash).join(), A.isNight()].join('|') + ids.map(id => A.fillOf(id)).join();
+    const SP = st.split, me = A.me, key = [A.ver, st.mode, st.pick, st.hover, st.place ? Object.keys(st.place).join() : '', SP ? [...SP.pool].join() + '/' + [...SP.mine].join() + SP.other + SP.hover : '', st.plan ? [...st.plan.pool].join() + '/' + Object.entries(st.plan.give).join() : '', Object.keys(A.flash).join(), (st.stop || []).join(), A.isNight()].join('|') + ids.map(id => A.fillOf(id)).join();
     if (key === colorKey) return; colorKey = key; const tt = performance.now() / 1000;
     for (const id of ids) {
       const q = D[id], d = S.d[id], o = q.i * 4; if (!d) continue; let fill = A.fillOf(id), dim = 0, light = 0;
-      if (st.place && !st.place[id]) dim = .62; if (st.pick && d.o !== st.pick) dim = .5;
+      if (st.stop && st.stop.includes(id)) fill = '#d1323f'; if (st.place && !st.place[id]) dim = .62; if (st.pick && d.o !== st.pick) dim = .5;
       if (SP) { if (!SP.pool.has(id)) dim = .66; else { const mine = SP.mine.has(id); fill = mine ? V.col(me) : SP.other ? V.col(SP.other) : '#f7f6f1'; dim = mine ? 0 : SP.other ? .35 : .1; if (id === SP.hover) light = 1.6; } }
       const PL = st.plan; if (PL) { if (!PL.pool.has(id)) dim = .66; else { const w = PL.give[id]; fill = w ? V.col(w) : '#f7f6f1'; dim = w ? 0 : .12; if (id === st.hover) light = 1.6; } }
       if (id === st.hover) light = Math.max(light, 1);
