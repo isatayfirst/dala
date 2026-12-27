@@ -116,6 +116,7 @@ const Sim = (() => {
     if (!swap.length) return;
     const fix = t => swap.reduce((x, [a, b]) => x.replaceAll(a, b), t);
     for (const l of S.log) l.t = fix(l.t); for (const h of S.hist) h[1] = fix(h[1]); for (const b in S.bloc) S.bloc[b].n = fix(S.bloc[b].n);
+    for (const d of [S.yb, ...(S.yh ? S.yh.l : [])]) for (const e of (d && d.ev) || []) e.t = fix(e.t);
   }
 
   function recompute(S, only) {
