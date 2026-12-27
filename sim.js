@@ -893,6 +893,8 @@ const Sim = (() => {
     let w = Object.keys(sc).filter(k => S.r[k].alive && k !== x).sort((a, b) => sc[b] - sc[a])[0] || who;
     w = team(S, x, w)[0]; // судьбу побеждённых решает начавший войну
     if (isHum(S, w) && !isHum(S, x)) { S.of.push({ id: S.oid++, t: 'fall', a: x, b: w, e: S.day + FALLDAYS }); log(S, `${R.s} область капитулировала`, 'v', [x, w]); endWars(S, x); R.out = w; return; }
+    // ИИ, идущий к «Великому хану», не присоединяет побеждённых, а берёт в данники: пока есть место в союзе — вассалом (через него можно идти дальше), потом договором
+    if (conq(S) && !isHum(S, w) && S.r[w].quest === 'khan' && !S.r[w].lord && !R.way && !inWay(S, w)) return blocWhy(S, w, x) ? submit(S, x, w, { m: 20, f: 10, u: 5 }) : vassal(S, x, w);
     const P = planOf(S, w, x); if (P && P.a === w && P.goal === 'vassal' && !blocWhy(S, w, x)) return vassal(S, x, w); // цель войны — вассал
     annex(S, x, w);
   }
@@ -971,7 +973,7 @@ const Sim = (() => {
   function fairTerms(S, x, w) { const k = clamp(blocStr(S, w) / Math.max(8, blocStr(S, x)), .3, 6), ws = war(S, x, w) ? warScore(S, w, x) : 0, m = clamp(Math.round((10 + (k - 1) * 11 + ws * 60) / 5) * 5, 5, 50) + (liar(S, x) ? 10 : 0); return { m, f: Math.max(0, m - 10), u: Math.max(0, m - 15) }; }
   function termWhy(S, x, w, t, by) { // согласна ли область by на договор: x подчиняется w на условиях t
     const why = [], add = (n, v) => { v = Math.round(v); if (v) why.push([n, v]); }, q = weight(t), fair = weight(fairTerms(S, x, w)), k = blocStr(S, w) / Math.max(8, blocStr(S, x)), R = S.r[by], ai = R.ai || { aggr: .5 };
-    if (by === x) { add('Силы сторон', clamp((k - 1.7) * 26, -70, 45)); add('Размер дани', (fair - q) * 1.1); add('Ход войны', war(S, x, w) ? warScore(S, w, x) * 70 : -12); add('Усталость от войны', R.exh * .8); add('Гордость', -8 - ai.aggr * 14); if (liar(S, w)) add('Нарушили слово', -14); add('Другие враги', enemies(S, x).length > 1 ? 10 : 0); }
+    if (by === x) { add('Силы сторон', clamp((k - 1.7) * 26, -70, 45)); add('Размер дани', (fair - q) * 1.1); add('Ход войны', war(S, x, w) ? warScore(S, w, x) * 70 : -12); add('Усталость от войны', R.exh * .8); add('Гордость', -8 - ai.aggr * 14); if (liar(S, w)) add('Нарушили слово', -14); add('Другие враги', enemies(S, x).length > 1 ? 10 : 0); if (R.quest && !isHum(S, by) && subs(S, x).length) add('Есть свои данники', -45); }
     else { add('Размер дани', (q - fair) * 1.6); add('Мир вместо потерь', 10 + R.exh * .8); add('Ход войны', -Math.max(0, warScore(S, w, x)) * 40); add('Хотят всё сразу', -ai.aggr * 16); if (liar(S, x)) add('Нарушили слово', -14); add('Другие враги', enemies(S, w).length > 1 ? 14 : 0); add('Силы сторон', clamp((1.3 - k) * 20, -14, 24)); }
     return { s: why.reduce((a, b) => a + b[1], 0), why };
   }
@@ -1138,6 +1140,7 @@ const Sim = (() => {
   // согласится ли область b на предложение a: счёт и причины
   function consider(S, t, a, b, x) {
     const R = S.r[b], why = [], add = (n, v) => { v = Math.round(v); if (v) why.push([n, v]); }, r = rel(S, a, b), diff = S.diff;
+    if (R.quest && (t === 'pact' || t === 'ally') && !isHum(S, b)) add('Идут за своей победой', -70);
     add(Neigh.label(S, b, a) && `${Neigh.label(S, b, a)}: ${Neigh.why(S, b, a)}`, Neigh.label(S, b, a) ? Neigh.mind(S, b, a) * .7 : 0);
     const th = S.r[a].threat, lie = liar(S, a); if (lie && ['trade', 'pact', 'ally'].includes(t)) add('Вы нарушили слово', -20);
     if (t === 'trade' || t === 'pact' || t === 'ally') add('Ваша репутация', gm(S.r[a], 'charm'));
