@@ -97,6 +97,7 @@ const Sim = (() => {
     for (const id in S.r) { const nb = neighbours(S, id); if (!isHum(S, id) && nb.length) { let q = pick(S, nb); if (isHum(S, q) && Object.values(S.r).some(x => x.rival === q) && nb.length > 1) q = pick(S, nb.filter(x => x !== q)); S.r[id].rival = q; addRel(S, id, q, -18); } spread(S, id); }
     if (way) for (const d of way) wayStart(S, String(d));
     log(S, `${sc.y} год: игра началась`, 'i');
+    sample(S);
     return S;
   }
 
@@ -2029,6 +2030,17 @@ const Sim = (() => {
     if (!S.win && S.day >= NEED.years * 365) { const b = alive(S).sort((x, y) => score(S, y) - score(S, x))[0]; S.win = { w: 'score', id: b, m: [b], d: S.day }; }
   }
 
+  // ---------- история для графиков в конце партии ----------
+  // Раз в квартал по каждой области: очки, жители, доход, сила. Когда точек набирается много, оставляем каждую вторую,
+  // чтобы долгая партия не раздувала сохранение и пересылку по сети.
+  function sample(S) {
+    const H = S.ser || (S.ser = { step: 90, t: [], v: {} }), n = H.t.length;
+    if (n && H.t[n - 1] === S.day) return;
+    for (const id in S.r) { const R = S.r[id], l = H.v[id] || (H.v[id] = Array(n).fill(null)); l.push(R.alive && R.f ? [score(S, id), Math.round(R.f.pop || 0), Math.round((R.f.net || 0) * 100) / 100, Math.round(strength(S, id))] : null); }
+    H.t.push(S.day);
+    if (H.t.length >= 60) { const thin = l => l.filter((_, i) => i % 2 === (l.length - 1) % 2); H.t = thin(H.t); for (const id in H.v) H.v[id] = thin(H.v[id]); H.step *= 2; }
+  }
+
   // ---------- игрок отошёл или вернулся ----------
   function setHuman(S, id, on) {
     const R = S.r[id]; if (!R || isHum(S, id) === !!on) return;
@@ -2056,6 +2068,7 @@ const Sim = (() => {
     if (S.marks && S.marks.length) S.marks = S.marks.filter(m => markLive(S, m));
     if (S.day % 10 === 0) victory(S);
     if (typeof AI !== 'undefined') AI.tick(S);
+    const H = S.ser; if (!H || S.day - H.t[H.t.length - 1] >= H.step || S.win && S.win.d === S.day) sample(S);
   }
   const API = { MKE, MKX, mkF, mkPrep, BRK, liar, bound, soon, invited, conq, need, ways: ways4, CAPS, capsOf, payers, khanNeed, arrows, arrowOf, GO, goWhy, goTrim, tacWhy, tacHint, outlook, aimPath, flankPlan, frontPlan, feintPlan, freeUnits, hike, busy, musters, musterWhy, musterPlan, musterIds, edge, loud, baits, spotFor, foesNear, FEINT, KEEP2, guardPlan, GLS, explain, HP, HPUR, isHelp, helpSend, helpFor, helpWorth, helpMax, helpWhy, helpMind, helpT, EXT, slotParts, extCost, extWhy, extBar, SPEC, SPK, suits, maxOf, specHint, specWhy, LOSS, FILL, FILLK, TAC, TACCD, tacK, terms, subs, termT, ransom, lordWhy, FREEDOM, TERMMAX, fairTerms, termWhy, yieldWhy, release, WAY, wayAreas, wayBase, wayHard, wayNeed, wayShut, wayRise, wayPull, wayNear, wooWhy, wooGain, inWay, locked, lockedT, LOW, FATE, fateOn, tribOn, lowAt, isLowOffer, lowDay, lowList, lowInc, lowCost, lowTime, lowName, lowWhy, lowRate, lowGain, lowForce, lowBrig, lowAskWhy, lowRiseWhy, lowCalmWhy, lowFireWhy, lowProbeWhy, lowSendWhy, hostKind, secFor, seat, unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, focusShut, focusReady, docWhy, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, defendX, planOf, planShare, callWhy, GOALS, forecast, battleInfo, WIDTH, widthOf, dig, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor, suCan, suStep, suBusy, growCost, growWhy };
   return API;
