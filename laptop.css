@@ -208,3 +208,11 @@ html.home-2 .menu .tile small,html.home-2 .menu .tile kbd{display:none}
 #panel .hwl{grid-template-columns:1fr 1fr;gap:.45rem}#panel .hwl li{align-content:start;background:var(--card);border-radius:.5rem;padding:.5rem .7rem}
 #panel .queue .ls>.slot:last-child:nth-child(odd){grid-column:1/-1}
 #panel[data-tab=one] .acts2 .cards{gap:.25rem}#panel[data-tab=one] .acts2 .cd{padding-block:.14rem;row-gap:0}#panel[data-tab=one] .acts2 .cd :is(small,em){line-height:1.14}
+
+/* газета: широкое окно от полосы разделов до правого края, без прокрутки */
+#panel[data-tab=log]{width:min(86rem,calc(100% - var(--rail) - 1.2rem));height:calc(100% - var(--toph) - 1.2rem)}
+#panel[data-tab=log] .bd{display:block;padding:.6rem 1.1rem .5rem}
+.gz-page{grid-template-columns:minmax(0,1.55fr) minmax(0,4fr);grid-template-rows:minmax(0,1fr)}.gz-page.one{grid-template-columns:1fr}.gz-main>.gz-faces{flex:1}
+.gz-cols{grid-template-columns:repeat(4,minmax(0,1fr))}.gz-col:last-child{padding-right:0}
+.gz-year{grid-template-columns:minmax(0,1.2fr) minmax(0,1.25fr) minmax(0,.8fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hl hl hl" "gr tb ev"}
+@media(max-height:680px){.gz-mast h1{font-size:2.4rem}.gz-mast h1 small{display:none}}

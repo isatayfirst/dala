@@ -127,4 +127,12 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 #panel .cards:has(>.of1){grid-template-columns:1fr}#panel .of{min-height:2.3rem}
 @media(max-width:380px){.menu .tile b{font-size:.74rem}}
 
-@media(max-width:860px),(max-height:500px){.nwb{grid-template-columns:1fr}.nwl button{padding:.35rem .45rem}.nwl b{font-size:.82rem}}
+
+
+/* газета на телефоне: весь экран, одна колонка, листается пальцем */
+#panel[data-tab=log]{left:0;right:0;width:auto;top:var(--toph);bottom:calc(var(--nav) + var(--safe));border-radius:0}
+#panel[data-tab=log] .bd{display:block;padding:.6rem .7rem}
+.gz{height:auto}#panel .gz h2{width:100%;flex:none;order:0}.gz-mast{grid-template-columns:1fr auto;gap:.3rem}.gz-mast h1{grid-row:1;grid-column:1/-1;font-size:2.2rem}.gz-mast>p{grid-row:2}.gz-mast>nav{grid-row:2}
+.gz-page,.gz-cols,.gz-year{grid-template-columns:minmax(0,1fr)}.gz-face>div{min-height:9rem;flex:none}
+.gz-col{padding:0 0 .6rem;border:0}.gz-col>div{grid-template-rows:none}.gz-note{min-height:2.8rem}
+.gz-year{grid-template-areas:"hl" "tb" "gr" "ev"}.gz-tab{border:0;padding:0}.gz-bars{height:5.5rem}.gz-graphs>div:last-child{grid-template-rows:none}.gz-tab td.gz-delta{width:3rem}.gz-events .gz-faces{display:none}
