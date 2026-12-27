@@ -23,9 +23,11 @@ const Desk = (() => {
   const signs = r => { const { S, me } = u, l = []; if (Sim.war(S, me, r)) l.push(['army', 'war', 'Война']); else if (Sim.soon(S, me, r) || Sim.soon(S, r, me)) l.push(['army', 'war', 'Скоро война']); if (Sim.ally(S, me, r)) l.push(['users', 'al', S.r[r].lord === me ? 'Вассал' : 'Союз']); if (Sim.pact(S, me, r)) l.push(['dip', '', 'Мирный договор']); if (Sim.trade(S, me, r)) l.push(['market', '', 'Торговля']); if (Sim.sanc(S, r, me) || Sim.sanc(S, me, r)) l.push(['x', 'war', 'Санкции']); return l.slice(0, 3); };
   function roster(cur) {
     const { S, me } = u, al = others(), nb = Sim.neighbours(S, me), of = new Map(); for (const o of mine()) if (o.a !== me) of.set(o.a, (of.get(o.a) || 0) + 1);
-    const row = r => { const v = rel(r), n = of.get(r), c = live(r); return `<button class="rr${r === cur ? ' on' : ''}" data-a="who" data-v="${r}" ${r === cur ? 'aria-current="true"' : ''} title="${nm(r)}${c ? `, игрок ${u.esc(c.name)}` : ''}">${mark(r)}<b>${u.esc(u.brief(S.r[r].s))}</b>${n ? `<em title="Ждёт ответа">${n}</em>` : ''}<span class="sgn">${signs(r).map(([i, c, t]) => `<i class="${c}" title="${t}">${u.ic(i)}</i>`).join('')}</span><span class="vl ${cls(v)}">${u.sg(v, u.n0)}</span></button>`; };
-    const near = al.filter(r => nb.includes(r)), far = al.filter(r => !nb.includes(r));
-    return `<nav class="rstr${al.length > 20 ? ' many' : ''}" aria-label="Области">${near.length ? `<h3>Граничат с нами</h3>${near.map(row).join('')}` : ''}${far.length ? `<h3>Остальные</h3>${far.map(row).join('')}` : ''}</nav>`;
+    const row = r => { const v = rel(r), n = of.get(r), c = live(r); return `<button class="rr${r === cur ? ' on' : ''}${c ? ' hu' : ''}" data-a="who" data-v="${r}" ${r === cur ? 'aria-current="true"' : ''} title="${nm(r)}${c ? `, игрок ${u.esc(c.name)}` : ''}">${mark(r)}<b>${u.esc(u.brief(S.r[r].s))}${c ? `<small>${u.esc(c.name)}</small>` : ''}</b>${n ? `<em title="Ждёт ответа">${n}</em>` : ''}<span class="sgn">${signs(r).map(([i, c, t]) => `<i class="${c}" title="${t}">${u.ic(i)}</i>`).join('')}</span><span class="vl ${cls(v)}">${u.sg(v, u.n0)}</span></button>`; };
+    // живой игрок-сосед стоит только среди соседей, остальные живые — отдельной группой; среди соседей живые первыми
+    const hum = r => Sim.isHum(S, r), near = al.filter(r => nb.includes(r)).sort((a, b) => hum(b) - hum(a)), far = al.filter(r => !nb.includes(r));
+    const part = (n, l) => l.length ? `<h3>${n}</h3>${l.map(row).join('')}` : '';
+    return `<nav class="rstr${al.length > 20 ? ' many' : ''}" aria-label="Области">${part('Граничат с нами', near)}${part('Реальные игроки', far.filter(hum))}${part('Остальные', far.filter(r => !hum(r)))}</nav>`;
   }
 
   // ---------- дело области ----------

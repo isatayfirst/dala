@@ -10,6 +10,7 @@
 .rr>em{background:var(--gold);color:var(--dark);border-radius:1rem;font-size:.76rem;font-weight:700;line-height:1.25rem;min-width:1.25rem;text-align:center}
 .rr .vl{font-weight:600;min-width:2.1rem;text-align:right}.sgn{display:flex;gap:.15rem;color:var(--mut)}.sgn i{display:grid}.sgn .i{width:1.05rem;height:1.05rem}.sgn .war{color:var(--bad)}.sgn .al{color:var(--good)}
 .rr.on{background:var(--felt);color:var(--dark)}.rr.on .good{color:#1f7a4d}.rr.on .bad,.rr.on .sgn .war{color:#b02a37}.rr.on :is(.mut,.sgn){color:#4c6166}.rr.on .sgn .al{color:#1f7a4d}.rr.on .mk path{stroke:rgba(29,43,47,.5)}
+.rr b small{display:block;font-size:.74rem;font-weight:500;line-height:1.05;color:var(--mut);overflow:hidden;text-overflow:ellipsis}.rr.hu>b{line-height:1.1}.rr.on b small{color:#4c6166}
 /* дело: удостоверение сверху, закладки, стол */
 .file{display:flex;flex-direction:column;min-height:0}
 .cvr{background:linear-gradient(rgba(255,255,255,.3),rgba(255,255,255,0) 45%),color-mix(in srgb,var(--c) 9%,var(--pap));color:var(--pi);border-radius:.75rem;border-left:.4rem solid var(--c)}
@@ -55,8 +56,8 @@
 @media (min-width:861px) and (min-height:501px){
   #panel[data-tab=desk]{--w:58rem;--h:43rem}
   #panel[data-tab=desk] .bd{grid-template-columns:15.6rem minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:.55rem;padding:.6rem}
-  [data-tab=desk] .pgs{grid-column:1/-1}
-  .rstr{display:flex;flex-direction:column;min-height:0;padding:.35rem;overflow-y:auto}.rstr h3{flex:none;padding:.3rem .5rem .15rem}.rstr .rr{flex:0 1 2.25rem;min-height:1.5rem}.rstr .rr .mk{height:min(1.7rem,100%)}.rstr.many .rr{font-size:.86rem;min-height:1.28rem}
+  [data-tab=desk] .pgs{grid-column:1/-1;display:flex}[data-tab=desk] .pgs button{flex:1 1 auto;white-space:nowrap}
+  .rstr{display:flex;flex-direction:column;min-height:0;padding:.35rem;overflow-y:auto}.rstr h3{flex:none;padding:.3rem .5rem .15rem}.rstr .rr{flex:0 1 2.25rem;min-height:1.5rem}.rstr .rr .mk{height:min(1.7rem,100%)}.rstr .rr.hu{flex:none;height:2.15rem}.rstr.many .rr{font-size:.86rem;min-height:1.28rem}
   .mn{min-height:0;display:flex;flex-direction:column;border-radius:.75rem;background:radial-gradient(120% 100% at 50% 0,#22474f,#102a30)}.mn>*{flex:1;min-height:0}
   .cvr{display:grid;grid-template-columns:auto minmax(0,1fr) 12.2rem;gap:.3rem 1rem;padding:.6rem .9rem .55rem .9rem;flex:none}.cvr>:is(.mk,.fp){grid-row:1/5;margin:.2rem;align-self:center}
   .cvr .rel{grid-column:3;grid-row:1}.cvr .frc{grid-column:3;grid-row:2}.cvr .ttl{grid-column:2;grid-row:1/3}.cvr dl{grid-column:2/4;grid-row:3}.cvr .chips{grid-column:2/4;grid-row:4;gap:.25rem}

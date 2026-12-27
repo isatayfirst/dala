@@ -35,6 +35,8 @@ const SIZES = [[1280, 720], [1366, 650], [1536, 730], [1920, 945], [2560, 1080]]
         await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok(await p.isHidden('#modal'), 'Esc не закрывает корочку');
       }
     }
+    // живой игрок в списке: сосед только среди соседей, дальний в своей группе
+    for (const [p, r] of [[a, 'akt'], [g, 'trk']]) { const q = await p.evaluate(r => { const L = [...document.querySelectorAll('.rstr > *')], at = L.map((e, i) => e.dataset.v === r ? i : -1).filter(i => i >= 0); let h = ''; for (const e of L.slice(0, at[0] + 1)) if (e.matches('h3')) h = e.textContent; return { n: at.length, h, near: Sim.neighbours(game.S, game.S.me || (r === 'akt' ? 'trk' : 'akt')).includes(r) }; }, r); ok(q.n === 1 && q.h === (q.near ? 'Граничат с нами' : 'Реальные игроки'), `группа живого игрока ${r}: ${JSON.stringify(q)}`); }
     // ИИ: всё как было
     await a.click('#panel [data-a=who][data-v=kos]').catch(() => { }); await a.waitForTimeout(500); ok(!await a.$('#panel .fp'), 'корочка у ИИ');
     // телефон: перезаход того же игрока
