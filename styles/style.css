@@ -79,10 +79,10 @@ h3{font:600 .95rem/1.25 var(--u)}
 .tools{display:flex;gap:.8rem;align-items:center}.tools .seg{flex:1}.pager{display:flex;gap:.6rem;align-items:center;white-space:nowrap}.pager span{min-width:4.2em;text-align:center}
 .tg button{display:flex;align-items:center;gap:.5rem;padding:.35rem .6rem;border-radius:.45rem;background:var(--card);font-weight:500;font-size:.9rem;line-height:1.1}.tg span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tg button:hover{background:var(--card2)}.tg button.on{background:var(--felt);color:var(--dark);font-weight:600}
 /* наука */
-.tc ol{display:grid;gap:.4rem}.tc>p{font-size:.875rem;line-height:1.3}
-.tc li{position:relative;padding:.45rem .7rem .45rem 2.1rem;border-radius:.5rem;background:rgba(0,0,0,.18);color:var(--mut);display:grid;align-content:center;gap:.1rem}.tc li b{font-weight:600;line-height:1.2}.tc li small{font-size:.8rem}
-.tc li::before{content:"";position:absolute;left:.75rem;top:50%;width:.7rem;height:.7rem;margin-top:-.35rem;transform:rotate(45deg);border-radius:.15rem;box-shadow:inset 0 0 0 2px #557a81}
-.tc li.f{background:var(--card);color:var(--ink)}.tc li.f::before{background:var(--gold);box-shadow:none}.tc li.nx,.tc li.cur{background:var(--card2);color:var(--ink)}.tc li.nx::before,.tc li.cur::before{box-shadow:inset 0 0 0 2px var(--gold)}.tc li.cur{box-shadow:0 0 0 2px var(--gold)}.tc p.b{background:none}
+
+
+
+
 /* победа, лента */
 .wy{display:grid;grid-template-columns:auto 1fr auto;gap:.5rem .8rem;align-items:center;background:var(--card);border-radius:.6rem;padding:1rem 1.1rem;align-content:center}.wy>.i{width:2.2rem;height:2.2rem;color:var(--gold)}.wy>b{font:600 1.05rem/1.2 var(--u)}.wy strong{font:600 1.3rem/1 var(--u)}.wy p{grid-column:1/-1;color:var(--mut);font-size:.95rem;line-height:1.35}.wy .b{grid-column:1/-1}
 table{width:100%;border-collapse:collapse}td,th{padding:.1rem .4rem;text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{font-weight:500;color:var(--mut);font-size:.875rem}tr+tr td{border-top:1px solid var(--line)}tr.me td{background:var(--felt);color:var(--dark);font-weight:700}
@@ -123,7 +123,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:.1rem .4rem;text-align:r
 .nd.cur i{color:#ffd98a}.nd.cur i::before{background:linear-gradient(#173840,#173840) padding-box,conic-gradient(from -45deg,#ffd98a calc(var(--p)*1%),#43636a 0) border-box;border:4px solid transparent;box-shadow:none;animation:fpulse 1.6s ease-in-out infinite}
 .nd.shut{cursor:default;color:#7f9396;opacity:.45}.nd.shut b{text-decoration:line-through}
 .tree>.or{position:absolute;left:71%;top:56%;transform:translate(-50%,-50%);font-style:normal;font-weight:700;font-size:.8rem;color:#ffd98a;pointer-events:auto}
-.doc .two2{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.doc .ch:disabled:not(.on){opacity:.55}
+
 .nd.lock{cursor:default;color:#b3c3c4}.nd.lock small{opacity:.6}
 #tip:has(.ftip){width:19.375rem;padding:0;overflow:hidden;background:#fffdf7;color:var(--ink);box-shadow:0 0 0 2px #e6b14a,0 0.875rem 2.125rem rgba(0,0,0,.45)}
 .ftip{animation:ftip .18s ease-out}
@@ -256,7 +256,7 @@ html.calm :is(*,*::before,*::after){animation:none!important;transition:none!imp
 #tip .dtip .g span.mut{background:none;padding:0;color:var(--mut)}
 #tip .dtip .i{width:1.05rem;height:1.05rem;vertical-align:0;color:#9a6b12}
 #tip .dtip .lv i{background:rgba(20,40,45,.16)}#tip .dtip .lv i.f{background:#c48a1c}
-.su .want{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;font-size:.82rem;color:var(--mut)}.su .want{margin-bottom:.5rem}.su .chips span{display:inline-flex;align-items:center;gap:.45rem}.su .chips i{font-style:normal;color:var(--mut)}
+
 .lm{display:grid;grid-template-columns:1fr auto;gap:.25rem .6rem;align-items:baseline}.lm b{font-size:1.15rem;font-weight:600}.lm .meter,.lm small{grid-column:1/-1}.lm small{font-size:.78rem;line-height:1.25;color:var(--mut)}.lm>span{font-weight:600;font-size:.92rem}
 .lbl .bl i.good{font-style:normal;font-size:.82rem}.lbl .bl b{min-width:2rem;text-align:right}.lbl .bl button:disabled{opacity:.5}.lbl .bl button .lv{margin-left:.35rem;vertical-align:middle}
 /* режим «из района»: соседние районы и что сделает область */
