@@ -23,6 +23,12 @@ test('контракт: дороже рынка при обвале, один р
   assert(S.r.kos.money > T.r.kos.money, `${S.r.kos.money} ${T.r.kos.money}`);
 });
 test('старое сохранение без прогноза играет дальше', () => { const S = game(); run(S, 40); delete S.mx; delete S.mkh; run(S, 80); assert(S.mx.next > S.day); assert(S.mkh.length >= 1); });
+test('авто не продаёт купленное, а свои излишки сверх порога продаёт', () => {
+  const S = game(); run(S, 1); const R = S.r.kos; R.money = 5000; R.fuel = 100;
+  for (let i = 0; i < 20; i++) Sim.cmd(S, 'kos', { t: 'deal', g: 'fuel', n: 100 });
+  run(S, 61); assert(R.fuel > 1800, `${R.fuel}`);
+  R.food = 2000; delete R.hold.food; run(S, 121); assert(R.food < 600, `${R.food}`);
+});
 test('купить и сразу продать: убыток; скупка перед подорожанием не печатает деньги', () => {
   const S = game(); run(S, 1); const R = S.r.kos; R.money = 1000; R.auto.food = 0; let m = R.money;
   Sim.cmd(S, 'kos', { t: 'deal', g: 'food', n: 100 }); Sim.cmd(S, 'kos', { t: 'deal', g: 'food', n: -100 }); assert(R.money < m);

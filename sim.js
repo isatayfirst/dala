@@ -382,7 +382,10 @@ const Sim = (() => {
       for (const g of GOODS) {
         R[g] = R[g] * DECAY[g] + f[g] - f[g + 'D'];
         const pr = PRICE[g] * S.mk[g].p;
-        if (R.auto[g] && R[g] > KEEP[g]) { const n = (R[g] - KEEP[g]) * .12 + .0; R[g] -= n; mk += n * pr * tb; flow[g] += n;
+        // купленное на рынке авто не продаёт: hold тает только вместе с самим запасом
+        if (R.hold && R.hold[g]) R.hold[g] = Math.min(R.hold[g], R[g]);
+        const keep = Math.max(KEEP[g], (R.hold || {})[g] || 0);
+        if (R.auto[g] && R[g] > keep) { const n = (R[g] - keep) * .12; R[g] -= n; mk += n * pr * tb; flow[g] += n;
           const c = R.mkc; if (c && c.g === g && S.day >= c.at && S.day < c.e) mk += Math.min(n, Math.max(0, f[g] - f[g + 'D'])) * PRICE[g] * (c.pr - S.mk[g].p) * tb; } // по контракту идут только свои излишки: купленное на рынке так не перепродать
         else if (R[g] < 40 && R.auto[g] && R.money > 5) { const n = Math.max(0, (f[g + 'D'] - f[g]) * 1.02 + 1); R[g] += n; mk -= n * pr * 1.15; flow[g] -= n; }
         if (R[g] < 0) R[g] = 0;
@@ -1338,7 +1341,7 @@ const Sim = (() => {
       case 'pol': if ((R.cd['pol' + c.k] || 0) > S.day) return no('Менять чаще раза в 90 дней нельзя'); if (R.pol[c.k] === c.v) return yes(''); R.pol[c.k] = c.v; R.cd['pol' + c.k] = S.day + 90; recompute(S, id); return yes('');
       case 'auto': R.auto[c.g] = c.v; return yes('');
       case 'mkprep': { const q = mkPrep(S, id); if (!q || q.done) return no('Готовиться сейчас не к чему'); return mkAct(S, id) ? yes(q.k === 'water' ? 'Полив готовим к засухе' : 'Контракт подписан') : no('Не хватает денег'); }
-      case 'deal': { const g = c.g, pr = PRICE[g] * S.mk[g].p; if (c.n > 0) { const k = c.n * pr * 1.12; if (R.money < k) return no('Не хватает денег'); R.money -= k; R[g] += c.n; S.mk[g].p = Math.min(3.2, S.mk[g].p * (1 + c.n * .00025)); } else { const n = Math.min(-c.n, R[g]); if (n <= 0) return no('Продавать нечего'); R[g] -= n; R.money += n * pr * Math.min(SELL_MAX, 1 + gm(R, 'trade') * .4); S.mk[g].p = Math.max(.35, S.mk[g].p * (1 - n * .00025)); } return yes(''); }
+      case 'deal': { const g = c.g, pr = PRICE[g] * S.mk[g].p; if (c.n > 0) { const k = c.n * pr * 1.12; if (R.money < k) return no('Не хватает денег'); R.money -= k; R[g] += c.n; (R.hold || (R.hold = {}))[g] = R[g]; S.mk[g].p = Math.min(3.2, S.mk[g].p * (1 + c.n * .00025)); } else { const n = Math.min(-c.n, R[g]); if (n <= 0) return no('Продавать нечего'); R[g] -= n; R.money += n * pr * Math.min(SELL_MAX, 1 + gm(R, 'trade') * .4); S.mk[g].p = Math.max(.35, S.mk[g].p * (1 - n * .00025)); } return yes(''); }
       case 'buyco': { const q = S.co[c.c], h = S.d[q.d].o; if (!coOpen(S, q)) return no('Предприятие ещё не построено'); if (h !== id && (war(S, h, id) || sanc(S, h, id) || rel(S, h, id) < -45)) return no('Область не пускает ваших инвесторов'); if (q.free < 10) return no('Свободных долей нет. Договаривайся с владельцами'); const k = buyPrice(S, id, q); if (R.money < k) return no(`Нужно ${Math.round(k)} млрд ₸`); R.money -= k; q.free -= 10; q.sh[id] = (q.sh[id] || 0) + 10; if (h !== id) S.r[h].money += k * DEAL_FEE; return yes(`Куплено 10%: ${q.n}`); }
       case 'askco': { const q = S.co[c.c], v = coVal(S, q) * .1, pr = v * c.x; if (!(q.sh[c.b] >= 10)) return no(''); if (R.money < pr) return no('Не хватает денег'); if (war(S, id, c.b)) return no('Идёт война, сделки остановлены'); if (coCut(S, id, q)) return no('Область не пускает ваших инвесторов');
         if (isHum(S, c.b)) { const cd = 'co' + c.c + c.b; if ((R.cd[cd] || 0) > S.day) return no(`Нам отказали. Повторить можно через ${R.cd[cd] - S.day} дн.`); if (S.of.some(o => isCoOffer(o) && o.c === c.c && [o.a, o.b].includes(id) && [o.a, o.b].includes(c.b))) return no('Предложение уже ждёт ответа'); offer(S, 'share', id, c.b, { c: c.c, p: Math.round(pr * 10) / 10 }); return yes('Предложение отправлено'); }
