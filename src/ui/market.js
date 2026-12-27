@@ -32,8 +32,8 @@ const Market = (() => {
       <line class="nz" x1="0" x2="100" y1="${base}" y2="${base}"/>${v.length > 1 ? `<path class="mar" d="M${f(x(0))},${base}L${pts.join('L')}L${W},${base}Z"/><polyline class="pl2" points="${pts.join(' ')}"/>` : ''}
       ${fut ? `<path class="fz" d="M${W},${f(y(now))}L88,${f(y(fut[0]))}H100V${f(y(fut[2]))}H88Z"/><polyline class="fm" points="${W},${f(y(now))} 88,${f(y(fut[1]))} 100,${f(y(fut[1]))}"/>` : ''}
       ${v.map((p, k) => `<rect x="${f(x(k) - W / n / 2)}" y="0" width="${f(W / n)}" height="100"><title>${when(k)}: ${pc(p)} от обычной</title></rect>`).join('')}</svg>
-      <i class="dotn" style="left:${W}%;top:${f(y(now))}%"></i><small class="nrm" style="top:${base}%">обычная, 100%</small>${fut ? `<small class="fut">прогноз</small>` : ''}</div>
-      <figcaption><span>${v.length > 1 ? when(0) : 'график растёт каждый месяц'}</span>${say ? `<b>${say}</b>` : ''}<span style="right:${100 - W}%">сейчас</span></figcaption></figure>`;
+      <i class="dotn" style="left:${W}%;top:${f(y(now))}%"></i><small class="nrm${Math.max(...v.slice(0, 9)) > 1 ? ' dn' : ''}" style="top:${base}%">обычная, 100%</small></div>
+      <figcaption><span>${v.length > 1 ? when(0) : 'график растёт каждый месяц'}</span>${say ? `<b>${say}</b>` : ''}<span style="right:${100 - W}%">сейчас</span>${fut ? '<em>прогноз</em>' : ''}</figcaption></figure>`;
   }
 
   // ---------- товары ----------

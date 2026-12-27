@@ -156,7 +156,7 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 #panel[data-tab=market]{top:var(--toph);border-radius:0}#panel[data-tab=market] .bd{padding-top:0}
 .mks{display:grid;gap:.6rem}.mkg{gap:.35rem;padding:.7rem .8rem .8rem}.mkg header{flex-wrap:wrap}.mkg header h3{flex:1}.mkg header small{order:1;flex:1 0 100%}.mkc{height:8rem}.mkg .b.s,.mkl .b.s,.mkg .mev .b{min-height:2.75rem}.mev{min-height:2rem}
 .mkl{grid-template-columns:1fr;padding:.7rem .8rem .8rem}.mkl p{justify-content:space-between}
-.mkb{padding:.7rem .8rem}.mkt{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.4rem}.mkt .seg{grid-column:1/-1}.mkt .seg button{font-size:.8rem;padding:.2rem}.mkt select,.mkt>.b{min-height:2.75rem}.mkt select+.b{order:3}.mkt .pager{order:4}.mkt .pager .b{min-width:2.75rem;min-height:2.75rem}.mkh{display:none}
+.mkb{padding:.7rem .8rem}.mkt{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.4rem}.mkt .seg{grid-column:1/-1}.mkt .seg button{font-size:.8rem;padding:.2rem}.mkt select,.mkt>.b{min-height:2.75rem}.mkt select+.b{order:3}.mkt .pager{order:4;gap:.2rem}.mkt .pager span{min-width:0}.mkt .pager .b{min-width:2.75rem;min-height:2.75rem}.mkh{display:none}
 .mkr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.45rem .9rem;padding:.8rem 0}.mnm{grid-column:1/-1;min-height:2.4rem}.mgv{grid-column:1}.minc,.myr{text-align:right}.msh{grid-column:1/-1}
 .mdl{grid-column:1/-1;display:flex!important;gap:.4rem}.mdl .b.s{flex:1;min-height:2.75rem}.mdl>i{display:none}
 .mkb .rgs{grid-template-columns:1fr 1fr}.mkb .rgs button{min-height:2.75rem}
