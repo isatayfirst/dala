@@ -209,3 +209,8 @@ html.home-2 .menu .tile small,html.home-2 .menu .tile kbd{display:none}
 #panel .queue .ls>.slot:last-child:nth-child(odd){grid-column:1/-1}
 #panel[data-tab=one] .acts2 .cards{gap:.25rem}#panel[data-tab=one] .acts2 .cd{padding-block:.14rem;row-gap:0}#panel[data-tab=one] .acts2 .cd :is(small,em){line-height:1.14}
 #panel[data-tab=one] .bd:has(.contrib) .idm{padding-block:.1rem}#panel[data-tab=one] .bd:has(.contrib) .idm .fc{width:2rem;height:2.4rem;margin:.1rem}#panel[data-tab=one] .bd:has(.contrib) .idm .fc b{font-size:1.2rem}#panel[data-tab=one] .bd:has(.contrib) .idm :is(small,em){display:none}
+
+/* конец партии: весь экран, ничего не прокручивается */
+#modal:has(>.end){padding:.8rem}#modal .mo.end{width:100%;height:100%;max-height:100%}
+.mo.end>header{gap:1.4rem;padding:.8rem 1.2rem}.mo.end .bd{flex:1;min-height:0;overflow:hidden;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:.7rem;padding:.7rem;align-content:stretch}
+.emap{flex:1.05;max-height:44%}.echs{flex:1;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.ech svg{height:0}

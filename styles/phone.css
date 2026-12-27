@@ -129,3 +129,10 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 
 @media(max-width:860px),(max-height:500px){.nwb{grid-template-columns:1fr}.nwl button{padding:.35rem .45rem}.nwl b{font-size:.82rem}}
 #modal .mo.idc{width:100%;max-width:26rem;max-height:100%;overflow-y:auto}.idc .bk{width:100%}.idc>.b{width:100%;min-height:2.75rem}
+
+/* конец партии на телефоне: сверху победители, ниже таблица, карта и графики одной лентой */
+#modal:has(>.end){padding:0}#modal .mo.end{width:100%;height:100%;border-radius:0}.mo.end>header{flex-wrap:wrap;gap:.6rem}.et{flex:1 1 100%}.et h2{font-size:1.8rem}.ews{flex:1 1 100%;overflow:hidden}.efc{width:2.6rem;height:3.2rem;font-size:1.3rem}.ewn:nth-child(n+3){display:none}.ewn small{display:none}.ewn .rw{display:none}
+.eme{flex:1;text-align:left}.eme small{display:none}.eb{grid-auto-flow:column}.eb .b{min-height:2.6rem}
+.mo.end .bd{flex:1;min-height:0;overflow-y:auto;padding:.5rem;align-content:start}.etb,.eside{padding:.5rem;flex:none}.ers{grid-auto-rows:2.6rem;flex:none}
+.eh,.er{grid-template-columns:1.2rem minmax(0,1fr) minmax(0,1fr)}.eh>:nth-child(n+4),.er>:nth-child(n+4){display:none}.er .esc{grid-template-columns:2.4rem 1fr}
+.ech{height:8rem}.ech svg{height:0}.ekey .gold{display:none}
