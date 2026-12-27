@@ -1,7 +1,7 @@
 // «Карта стройки»: районы красятся по специализации, на них видно беды и ход стройки; выбранное здание подсвечивает, куда его ставить; «Что срочно».
 // Цвета и значки рисует render.js по View.st.bm, который собирает sync().
 const BuildMap = (() => {
-  let u = null, all = false, ugP = 0;
+  let u = null, all = false, ugP = 0, legOn = false; // легенда цветов спрятана за кнопкой
   const COL = { ind: '#b0653a', agro: '#93b04a', sci: '#5f7fcf', city: '#c48ab8', pow: '#e2b437', mil: '#8a5a5a' }, NONE = '#ece7d8', FAR = '#55666a', FIT = { best: '#e6b52c', ok: '#d5e4c4', no: '#8d9698' };
   const ICO = { ind: 'fact', agro: 'farm', sci: 'uni', city: 'market', pow: 'energy', mil: 'base' }, NICO = { home: 'home', water: 'water', road: 'road', work: 'users' }, NT = { home: 'нет жилья и школ', water: 'мало воды', road: 'плохие дороги', work: 'нет работы' };
   // что какую беду лечит
@@ -23,10 +23,11 @@ const BuildMap = (() => {
     st.bm = o;
   }
   const leg = () => u.place ? [['Лучшее место', FIT.best], ['Можно', FIT.ok], ['Нельзя', FIT.no]] : [...Object.keys(COL).map(k => [LG[k], COL[k]]), ['Не выбрана', NONE]];
-  function bar() { // полоса внизу: чем строим
+  const legBtn = () => `<button class="legb${legOn ? ' on' : ''}" data-a="bmleg" aria-expanded="${legOn}">Что значат цвета</button>`, chips = () => leg().map(x => `<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('');
+  function bar() { // единая нижняя панель карты стройки: чем строим и что значат цвета
     const own = Sim.own(u.S, u.me), b = u.place, B = b && DATA.buildings[b], ok = b ? own.filter(d => !Sim.canBuild(u.S, u.me, d, b)) : [], lo = ok.length ? Math.min(...ok.map(d => Sim.cost(u.S, u.me, 'b', b, d))) : 0, best = ok.filter(d => fit(d, b)[0] === 'best').length;
-    return `<div class="bpal">${Object.entries(DATA.buildings).map(([k, B]) => `<button data-a="place" data-v="${k}" data-tip="b:${k}" class="${b === k ? 'on' : ''}" aria-label="${B.n}">${u.ic(k)}<small>${SHORT[k]}</small></button>`).join('')}<button class="hotb" data-a="bmurg">${u.ic('focus')}<small>Что срочно</small></button></div>
-      <p class="dsay">${b ? `<b>${B.n}.</b> ${ok.length ? `${B.d} Строить ${days(b)} дн., от ${u.n0(lo)} млрд ₸. ${best ? `Лучших мест: ${best}.` : ''}` : 'Сейчас строить негде: наведи на район, чтобы узнать почему.'}` : 'Нажми на район, чтобы увидеть его здания, или выбери здание и ставь его на карте.'}</p>${b ? '<button class="b s" data-a="place" data-v="">Готово</button>' : '<button class="x" data-a="mode" data-v="pol" aria-label="Закрыть карту стройки">' + u.ic('x') + '</button>'}`;
+    return `<div class="bpal">${Object.entries(DATA.buildings).map(([k, B]) => `<button data-a="place" data-v="${k}" data-tip="b:${k}" class="${b === k ? 'on' : ''}" aria-label="${B.n}">${u.ic(k)}<small>${SHORT[k]}</small></button>`).join('')}<button class="hotb" data-a="bmurg">${u.ic('focus')}<small>Что срочно</small></button>${b ? '' : `<button data-a="bmleg" class="${legOn ? 'on' : ''}" aria-expanded="${legOn}" aria-label="Что значат цвета">${u.ic('dist')}<small>Цвета</small></button>`}</div>
+      <p class="dsay">${b ? `<b>${B.n}.</b> ${ok.length ? `${B.d} Строить ${days(b)} дн., от ${u.n0(lo)} млрд ₸. ${best ? `Лучших мест: ${best}.` : ''}` : 'Сейчас строить негде: наведи на район, чтобы узнать почему.'}` : 'Нажми на район, чтобы увидеть его здания, или выбери здание и ставь его на карте.'}</p>${b || legOn ? `<p class="leg">${chips()}</p>` : ''}${b ? '<button class="b s" data-a="place" data-v="">Готово</button>' : '<button class="x" data-a="mode" data-v="pol" aria-label="Закрыть карту стройки">' + u.ic('x') + '</button>'}`;
   }
   const SHORT = { farm: 'Ферма', aqua: 'Вода', tec: 'ТЭЦ', green: 'Ветер', aes: 'АЭС', fact: 'Завод', mine: 'Рудник', oil: 'Нефть', home: 'Школы', uni: 'Вуз', road: 'Дороги', base: 'База' };
   function tip(d) {
@@ -47,8 +48,8 @@ const BuildMap = (() => {
     const L = urgent(), S = u.S; return u.bx('urg', 'Три самых срочных дела', L.length ? `<div class="ls">${L.map(x => { const k = x.b ? Sim.cost(S, u.me, 'b', x.b, x.d) : 0; return `<div class="it ug">${u.ic(x.i)}<b>${u.esc(x.t)}</b><small>${x.w}</small><p>${x.sp ? `Начни с самого большого: ${u.esc(Sim.D0[x.d].n)}.` : x.b ? `Поможет: <b>${DATA.buildings[x.b].n}</b>, ${u.esc(Sim.D0[x.d].n)}, ${days(x.b)} дн.` : `Построить пока нельзя${x.no ? `: ${u.low(x.no)}` : ''}.`}</p><div class="acts">${x.sp ? `<button class="b s p" data-a="spz" data-v="${x.d}">Выбрать</button>` : x.b ? `<button class="b s p" data-a="bmfix" data-v="${x.b}" data-k="${x.d}" ${k > u.R.money ? 'disabled' : ''}>Построить за ${k}</button>` : ''}${x.d ? `<button class="b s" data-a="bmsee" data-v="${x.d}">На карте</button>` : ''}</div></div>`; }).join('')}</div>` : u.empty('build', 'Ничего срочного: всего хватает.'), 'цены в млрд ₸') + `<p class="note pgw">Советы обновляются сами. Строить или нет, решаешь ты.</p>`;
   }
   const A = {
-    bmap() { u.tab = null; u.mode('bld'); u.paint(1); View.focusOn(Sim.own(u.S, u.me), 1); }, bmall() { all = !all; u.paint(1); }, bmurg() { u.place = null; u.tab = 'build'; u.pgs.build = 'urg'; u.paint(1); },
+    bmap() { u.tab = null; u.mode('bld'); u.paint(1); View.focusOn(Sim.own(u.S, u.me), 1); }, bmall() { all = !all; u.paint(1); }, bmleg() { legOn = !legOn; u.paint(1); }, bmurg() { u.place = null; u.tab = 'build'; u.pgs.build = 'urg'; u.paint(1); },
     bmfix(d) { u.go({ t: 'build', d: d.k, b: d.v }); u.paint(1); }, bmsee(d) { u.tab = null; u.mode('bld'); u.sel(d.v); View.focusOn([d.v], 1.1); }
   };
-  return { attach(x) { u = x; }, A, on, bad, NT, NICO, HEAL, heals, fits, fit, sync, leg, bar, tip, urgent, urgPage, get all() { return all; } };
+  return { attach(x) { u = x; }, A, on, bad, NT, NICO, HEAL, heals, fits, fit, sync, leg, legBtn, get legOn() { return legOn; }, bar, tip, urgent, urgPage, get all() { return all; } };
 })();

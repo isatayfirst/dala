@@ -12,7 +12,7 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 .keys{display:flex;align-items:center;gap:1.8rem;height:2.6rem;flex:none;padding:0 2rem;background:var(--pan);font-size:.875rem;white-space:nowrap}.keys span{display:flex;gap:.4rem;align-items:center}
 .body{flex:1;min-height:0;display:grid;gap:1rem;padding:1.4rem 2rem}.body>.bx{padding:1.3rem 1.6rem;display:flex;flex-direction:column;min-height:0}.body .bx>h3{font-size:1.15rem;margin-bottom:1rem}
 /* настройки */
-.setup .body{display:flex;flex-direction:column;overflow:hidden auto;padding:1.1rem 2.8rem 1.2rem}.opts{flex:1 0 auto;display:flex;flex-direction:column}.opts section{display:flex;flex-direction:column;flex:4 0 auto}.opts section:nth-child(n+2){flex-grow:3}.opts section+section{margin-top:.9rem}.opts h3{padding-bottom:.45rem}.sr{grid-template-columns:minmax(0,1fr) 24rem;gap:2rem;flex:1 0 auto;min-height:3.05rem;max-height:4.6rem;padding:.2rem 0}.sr b{font-size:1.05rem}.sr small{font-size:.875rem}.sr .seg{padding:.2rem}.sr .seg button{min-height:1.9rem}.sr>.b{min-height:2.2rem}
+.setup .body{display:flex;flex-direction:column;overflow:hidden auto;padding:.6rem 2.8rem .5rem}.opts{flex:1 0 auto;display:flex;flex-direction:column}.opts section{display:flex;flex-direction:column;flex:4 0 auto}.opts section:nth-child(n+2){flex-grow:3}.opts section+section{margin-top:.45rem}.opts h3{padding-bottom:.2rem}.sr{grid-template-columns:minmax(0,1fr) 24rem;gap:2rem;flex:1 0 auto;min-height:2.45rem;max-height:4.6rem;padding:0}.sr b{font-size:1rem}.sr small{font-size:.8rem;line-height:1.2}.sr .seg{padding:.15rem}.sr .seg button{min-height:1.75rem}.sr>.b{min-height:2rem}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 2.4rem;flex:1;align-content:space-evenly}.grid3 .kv{border:0;align-items:center}
 .rl .ls{flex:1;overflow-y:auto}#rooms:not(:has(.none)){align-content:start}.room>button{grid-template-columns:minmax(0,1fr) auto auto auto;min-height:3.9rem}.off{place-self:center;width:44rem}.off p{font-size:1.1rem}
 /* верхняя полоса */
@@ -38,7 +38,7 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 .cos .tools{margin-bottom:.5rem}.cos .seg button{min-height:1.9rem;font-size:.84rem}#panel .cos .cards{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr))}.cos .none{grid-column:1/-1;grid-row:1/-1}.co{padding:.35rem .7rem;gap:.15rem .5rem}
 #panel[data-tab=spy] .bd{grid-template-rows:auto minmax(0,1fr) auto}.tg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:2.05rem;gap:.35rem}.tg button{font-size:.84rem;padding:.2rem .5rem}.target .note{margin-top:.45rem;font-size:.82rem}.ops .cards{grid-template-columns:1fr}.ops .cd{grid-template-columns:auto minmax(0,1fr) 9rem!important}.ops .cd>small{grid-column:2!important}.ops .cd>.sbs{grid-column:3;grid-row:2;align-self:center}.ops .sb{grid-template-columns:auto 1fr auto}.ops .cd .pr{justify-self:end}.ops .cd>em{display:none}.busy .two{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}.busy :is(.it,.slot){min-height:3rem;padding:.3rem .6rem;font-size:.88rem}.busy .note{display:none}
 #panel[data-tab=win]{--w:38rem}#panel[data-tab=win] .bd{grid-template-rows:auto minmax(0,1fr)}#panel .ways{display:grid!important;grid-template-columns:1fr 1fr;gap:.45rem;padding:0;background:none}#panel .wy{padding:.55rem .8rem;gap:.25rem .6rem}#panel .wy>.i{width:1.6rem;height:1.6rem}#panel .wy>b{font-size:.92rem}#panel .wy strong{font-size:1rem}#panel .wy p{font-size:.78rem;line-height:1.25}#panel .wy .b{min-height:1.9rem}#panel .rank{padding:.35rem .8rem}.rank table{height:100%;font-size:.88rem}
-#panel[data-tab=log]{--w:32rem}#panel[data-tab=log] .bd{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#panel .nw{grid-template-columns:5.6rem 1fr;padding:.35rem 0;font-size:.88rem;line-height:1.25}
+#panel[data-tab=log] .bd{gap:.45rem}#panel[data-tab=log] .bx{padding:.5rem .7rem}#panel[data-tab=log] .bx>h3{margin-bottom:.3rem}
 #panel[data-tab=focus]{--w:58rem;--h:29rem}#panel[data-tab=focus] .bd{gap:0}
 /* законы и советник занимают своё место всегда, списку «Что действует» достаётся остаток */
 #panel[data-tab=region]{--w:44rem}#panel[data-tab=region] .bd{grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:minmax(0,1fr) auto auto}[data-tab=region] .adv .note{display:none}[data-tab=region] .about p{font-size:.85rem}[data-tab=region] .about .kv{display:block;font-size:.85rem}[data-tab=region] .about .kv b{display:block;text-align:left}[data-tab=region] .law{flex:none;grid-auto-rows:minmax(3.05rem,auto)}
@@ -74,7 +74,7 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 #modes{right:.8rem;bottom:.8rem;white-space:nowrap}#guide{left:calc(var(--rail) + .8rem);bottom:.8rem}
 #army{left:calc((100% + var(--fl,0px) - var(--fr,0px))/2);bottom:4.2rem;transform:translateX(-50%);max-width:calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem);flex-wrap:wrap;width:max-content}
 #feed{right:calc(var(--fr,0px) + .8rem);bottom:4.2rem;width:21rem}#toast{top:calc(var(--toph) + .9rem);left:calc((100% + var(--fl,0px) - var(--fr,0px))/2)}
-body:has(#modes .leg) #feed{bottom:6.4rem}body:has(#army:not([hidden])) #feed{bottom:8.4rem}
+body:has(#modes :is(.leg,.legb)) #feed{bottom:6.4rem}body:has(#army:not([hidden])) #feed{bottom:8.4rem}
 /* окна */
 #modal{padding:1.2rem}.mo{width:58rem}.mo>header{padding:1rem 1.6rem 1.1rem}.mo .bd{padding:1.2rem 1.6rem 1.5rem}.mo .op{grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
 .mo.pause{width:72rem}.mo.pause>header{display:grid;grid-template-columns:auto 1fr 21rem;align-items:center;gap:0 1.4rem;padding:1.3rem 1.8rem}.mo.pause>header .horn{order:3;margin:0}.mo.pause>header p{padding-top:.45rem}.mo.pause>header h2{font-size:2.1rem}.mo.pause .bd{padding:1.6rem 1.8rem 1.8rem;gap:1.3rem;overflow:visible}.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem}.tiles .tile{height:10rem;padding:1.1rem 1.2rem}.tiles .tile .i{width:2rem;height:2rem;margin-bottom:auto}
@@ -170,10 +170,41 @@ div.go{margin-top:auto}
 /* карточки переговоров с длинными причинами: прокрутка вместо обрезки */
 #panel[data-tab=one] .acts2{overflow-y:auto}#panel[data-tab=one] .acts2 .cards{flex:none;grid-auto-rows:minmax(min-content,max-content)!important}#panel[data-tab=one] .acts2 .cd{overflow:visible}#panel[data-tab=one] .acts2 .cd :is(small,em){-webkit-line-clamp:unset;overflow:visible;white-space:normal}.grw{margin-bottom:.35rem;gap:.3rem}.grw .b{min-height:1.8rem;font-size:.78rem;padding:.1rem .5rem}
 /* стрелы, охрана, победа, карта стройки */
-#army.wide{width:min(62rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem));max-width:none;padding:.6rem .9rem}body:has(#modes .leg) #army.wide{bottom:5.9rem}body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + 4.8rem)}body:has(#modes .leg):has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + 6.5rem)}
-#army.wide:has(.bpal){grid-template-columns:minmax(0,1fr) auto}#army.wide .bpal{grid-column:1/-1}#army.wide:has(.bpal){width:min(60rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
+#army.wide{width:min(62rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem));max-width:none;padding:.6rem .9rem}body:has(#modes :is(.leg,.legb)) #army.wide{bottom:5.9rem}body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + 4.8rem)}body:has(#modes :is(.leg,.legb)):has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + 6.5rem)}
+#army.wide:has(.bpal){grid-template-columns:minmax(0,1fr) auto}#army.wide .bpal{grid-column:1/-1}body:has(#army:not([hidden]) .bpal) :is(#modes,#guide){display:none}.bpal{flex-wrap:nowrap}.bpal button{width:3.6rem}body:has(#modes) #army.wide:has(.bpal){bottom:.8rem}#army.wide:has(.bpal){width:min(60rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
 #panel[data-tab=army] .pgs button{font-size:.86rem;padding-inline:.3rem}.mst .tools{align-items:center;margin:0}.mst .chips{margin-top:.45rem}
 .pst .cards{grid-template-columns:repeat(5,minmax(0,1fr))}.ways2 .cards{grid-template-columns:1fr 1fr}#panel .ways2 .wy2{align-content:start}
 #panel .bd>.mapb{flex:none}
-body:has(#modes .leg) #card{max-height:calc(100% - var(--toph) - 6.4rem)}#army.wide:has(.pkb){width:min(34rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
+body:has(#modes :is(.leg,.legb)) #card{max-height:calc(100% - var(--toph) - 6.4rem)}body:has(#modes .legb):has(#modes .leg) #card{max-height:calc(100% - var(--toph) - 8.2rem)}#army.wide:has(.pkb){width:min(34rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
 #army.wide:is(:has(.ats),:has(.gto)){width:min(66rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}.thr2 .cards{grid-template-columns:repeat(3,minmax(0,1fr))}#panel[data-tab=army] .pgs em{margin-left:.2rem;padding-inline:.3rem}
+
+/* Война в «Соседях»: вклад в одну строку и сведения в три столбца, чтобы карточки переговоров помещались без прокрутки */
+#panel[data-tab=one] .bd:has(.contrib) .contrib{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:.1rem 1.1rem}
+#panel .bd:has(.contrib) .contrib>h3{margin:0}#panel .bd:has(.contrib) .contrib>.kv{border:0;padding:0;gap:.45rem;justify-content:flex-start}
+#panel[data-tab=one] .bd:has(.contrib) .about>div:not(.chips){grid-template-columns:repeat(3,minmax(0,1fr));gap:0 1rem;font-size:.8rem}
+#panel[data-tab=one] .acts2 .cd{padding-block:.25rem}#panel[data-tab=one] .acts2 .cd :is(small,em){line-height:1.18}
+
+/* Главная, вид «Столбец»: кнопки списком под названием, карта на всю высоту */
+html.home-1 .home::before{background:linear-gradient(90deg,var(--pan) 0,var(--pan) 27rem,rgba(23,52,59,0) 40rem)}
+html.home-1 .hero{top:2.4rem}html.home-1 .home h1{font-size:6.4rem}html.home-1 .home .sub{font-size:1.35rem;margin-top:.3rem}html.home-1 .home .orn{width:24rem;margin-top:1rem}html.home-1 .home .lead{font-size:1rem;margin-top:.8rem}html.home-1 .spot .menu{opacity:0;pointer-events:none}
+html.home-1 .menu{right:auto;width:25rem;bottom:2rem;grid-template-columns:1fr;gap:.45rem}
+html.home-1 .menu .tile{height:3.9rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:.9rem;padding:.4rem .9rem}
+html.home-1 .menu .tile .i{grid-column:1;grid-row:1/3;align-self:center;margin:0;width:1.8rem;height:1.8rem}
+html.home-1 .menu .tile b{grid-column:2;grid-row:1}html.home-1 .menu .tile small{grid-column:2;grid-row:2;min-height:0;display:block;white-space:nowrap}
+html.home-1 .menu .tile kbd{position:static;grid-column:3;grid-row:1/3;align-self:center}
+/* Главная, вид «Полоса»: низкий ряд кнопок, карта больше */
+html.home-2 .home::before{background:linear-gradient(0deg,var(--pan) 0,var(--pan) 4.5rem,rgba(23,52,59,0) 9rem),linear-gradient(90deg,var(--pan) 0,var(--pan) 24rem,rgba(23,52,59,0) 38rem)}
+html.home-2 .menu{left:2rem;right:2rem;bottom:1.4rem;gap:.6rem}
+html.home-2 .menu .tile{height:3.8rem;flex-direction:row;align-items:center;justify-content:flex-start;gap:.7rem;padding:0 .9rem}
+html.home-2 .menu .tile .i{margin:0;width:1.6rem;height:1.6rem;flex:none}html.home-2 .menu .tile b{font-size:.92rem}
+html.home-2 .menu .tile small,html.home-2 .menu .tile kbd{display:none}
+#panel[data-tab=one] .acts2 .cards{gap:.4rem}#panel[data-tab=one] .about .kv{padding:.1rem 0}
+#panel[data-tab=one] .acts2 .cards:has(>:nth-child(7)){gap:.3rem}#panel[data-tab=one] .acts2 .cards:has(>:nth-child(7)) .cd{padding-block:.2rem}
+
+/* Окна разделов: названия целиком, ровные карточки */
+#panel .nb .chips .rest{flex:none;background:none;color:var(--mut);padding:.08rem 0}
+#panel .co>b{grid-column:1/-1}#panel .co small.wh{grid-column:1/3;grid-row:2}#panel .co>.inc{grid-column:3;grid-row:2;justify-self:end;font-size:.8rem}
+#panel .tg{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panel .hwl{grid-template-columns:1fr 1fr;gap:.45rem}#panel .hwl li{align-content:start;background:var(--card);border-radius:.5rem;padding:.5rem .7rem}
+#panel .queue .ls>.slot:last-child:nth-child(odd){grid-column:1/-1}
+#panel[data-tab=one] .acts2 .cards{gap:.25rem}#panel[data-tab=one] .acts2 .cd{padding-block:.14rem;row-gap:0}#panel[data-tab=one] .acts2 .cd :is(small,em){line-height:1.14}

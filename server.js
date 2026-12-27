@@ -12,7 +12,7 @@ const GAME_AWAY = +process.env.GAME_AWAY || 20000;   // не отвечает в
 const DRAW_WAIT = 40000;                        // столько ждём тех, кто ещё смотрит жребий
 const ROOM_GONE = 15 * 60000;                   // в партии никого: комнату удаляем
 const MAX_ROOMS = 50;
-const FILES = { '/audio.js': 'audio.js', '/music/tracks.json': 'music/tracks.json', '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/laptop.css': 'laptop.css', '/phone.css': 'phone.css', '/data.js': 'data.js', '/events.js': 'events.js', '/district-focus.js': 'district-focus.js', '/revolt-text.js': 'revolt-text.js', '/startups.js': 'startups.js', '/districts.js': 'districts.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/kz.js': 'kz.js', '/bloc-name.js': 'bloc-name.js', '/front.js': 'front.js', '/orders.js': 'orders.js', '/goals.js': 'goals.js', '/buildmap.js': 'buildmap.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/passport.js': 'passport.js', '/live.js': 'live.js', '/solo.js': 'solo.js', '/howto.js': 'howto.js', '/ui.js': 'ui.js', '/icons.js': 'icons.js', '/map.json': 'map.json', '/view3d.js': 'view3d.js', '/view3d-kit.js': 'view3d-kit.js', '/vendor/three.module.min.js': 'vendor/three.module.min.js' };
+const FILES = { '/audio.js': 'audio.js', '/music/tracks.json': 'music/tracks.json', '/joint.js': 'joint.js', '/': 'index.html', '/index.html': 'index.html', '/style.css': 'style.css', '/laptop.css': 'laptop.css', '/phone.css': 'phone.css', '/menus.css': 'menus.css', '/data.js': 'data.js', '/events.js': 'events.js', '/district-focus.js': 'district-focus.js', '/revolt-text.js': 'revolt-text.js', '/startups.js': 'startups.js', '/missions.js': 'missions.js', '/neighbours.js': 'neighbours.js', '/districts.js': 'districts.js', '/sim.js': 'sim.js', '/ai.js': 'ai.js', '/kz.js': 'kz.js', '/bloc-name.js': 'bloc-name.js', '/front.js': 'front.js', '/orders.js': 'orders.js', '/goals.js': 'goals.js', '/buildmap.js': 'buildmap.js', '/year.js': 'year.js', '/news.js': 'news.js', '/render.js': 'render.js', '/net.js': 'net.js', '/pages.js': 'pages.js', '/passport.js': 'passport.js', '/live.js': 'live.js', '/solo.js': 'solo.js', '/howto.js': 'howto.js', '/ui.js': 'ui.js', '/icons.js': 'icons.js', '/map.json': 'map.json', '/view3d.js': 'view3d.js', '/view3d-kit.js': 'view3d-kit.js', '/vendor/three.module.min.js': 'vendor/three.module.min.js' };
 const TYPE = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json' };
 
 const rooms = new Map(), where = new Map(); // where: игрок → номер комнаты
@@ -137,6 +137,19 @@ function send(req, res, code, body, type) {
   res.writeHead(code, head); res.end(body);
 }
 
+// Файлы игры сжимаем один раз и помним. Браузер при каждом открытии только спрашивает, не изменился ли файл (ETag),
+// и если нет, получает пустой ответ 304. Изменённый файл перечитывается сам: сверяем время и размер.
+const packed = new Map();
+function file(req, res, name) {
+  const at = path.join(__dirname, name), st = fs.statSync(at), tag = `W/"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+  const head = { 'Content-Type': (TYPE[path.extname(name)] || 'application/json') + '; charset=utf-8', 'Cache-Control': 'no-cache', ETag: tag, Vary: 'Accept-Encoding', 'X-Content-Type-Options': 'nosniff' };
+  if (req.headers['if-none-match'] === tag) { res.writeHead(304, head); return res.end(); }
+  let f = packed.get(name);
+  if (!f || f.tag !== tag) { const raw = fs.readFileSync(at); packed.set(name, f = { tag, raw, gz: zlib.gzipSync(raw, { level: 9 }) }); }
+  const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || ''); if (gz) head['Content-Encoding'] = 'gzip';
+  res.writeHead(200, head); res.end(gz ? f.gz : f.raw);
+}
+
 function music(req, res, name) { // музыка: без сжатия, браузеру можно хранить
   fs.readFile(path.join(__dirname, name), (err, body) => {
     if (err) return send(req, res, 404, 'Не найдено', 'text/plain');
@@ -162,7 +175,7 @@ const server = http.createServer((req, res) => {
       if (req.method === 'GET' && /^\/music\/[\w-]+\.(ogg|mp3)$/.test(url.pathname)) return music(req, res, url.pathname);
       const f = Object.hasOwn(FILES, url.pathname) && FILES[url.pathname];
       if (!f || req.method !== 'GET') return send(req, res, 404, 'Не найдено', 'text/plain');
-      return send(req, res, 200, fs.readFileSync(path.join(__dirname, f)), TYPE[path.extname(f)]);
+      return file(req, res, f);
     }
     const what = url.pathname.slice(5), token = String(req.headers['x-token'] || '');
     if (what === 'ping') return send(req, res, 200, '{"ok":true}');

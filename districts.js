@@ -61,7 +61,7 @@
   DATA.districts.forEach((d, i) => {
     const P = (DATA.districtPath || {})[d.id] || {}, type = DATA.dtypes[P.type] ? P.type : kind(d), Y = DATA.dtypes[type], id = 'd' + d.id, short = d.n.replace(/ \(.*\)/, '').replace(/ и .*/, ''), g = P.reg || {};
     d.type = type; d.path = P.names && P.names.length === 5 ? P.names : Y.names; d.about = P.about || '';
-    hide(DATA.regions, id, { n: g.n || `Область ${short}`, s: g.s || short, kz: g.kz || '', col: hex(i * 137.5 % 360, .36, i % 2 ? .42 : .54), cap: d.id, grp: 1, w: '', trait: `Новая область: ${Y.n.toLowerCase()}`, td: d.about || `Бывший район, который стал областью. Живёт тем, что здесь есть: ${Y.d}.`, m: { loy: .2, def: .1 }, from: d.id });
+    hide(DATA.regions, id, { n: g.n || `${short} облысы`, s: g.s || short, kz: g.kz || '', col: hex(i * 137.5 % 360, .36, i % 2 ? .42 : .54), cap: d.id, grp: 1, w: '', trait: `Новая область: ${Y.n.toLowerCase()}`, td: d.about || `Бывший район, который стал областью. Живёт тем, что здесь есть: ${Y.d}.`, m: { loy: .2, def: .1 }, from: d.id });
     hide(DATA.special, id, [{ at: d.id, ...SPECIAL[type] }]);
     hide(DATA.focusOwn, id, DATA.path5(...Y.own.map((m, k) => ({ n: d.path[k], m }))));
     hide(DATA.focusOwn2, id, DATA.path3({ n: 'Свой акимат', m: { infl: .15, happy: 2 } }, { n: 'Свой бюджет', m: { money: .06, share: .08 } }, { n: 'Граница на замке', m: { def: .15, loy: .15 }, u: ['inf', 2] }));

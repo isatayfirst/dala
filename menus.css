@@ -1,0 +1,72 @@
+/* Три варианта верхнего и левого меню (Настройки → «Меню в партии»). Только ноутбук; без класса на html меню обычное. */
+
+/* 1. Острова: полосы разорваны на отдельные плашки, между ними видна карта */
+html.menu-1 #top{background:none;box-shadow:none;padding:.4rem .5rem;gap:.5rem;pointer-events:none}
+html.menu-1 #top::after{display:none}
+html.menu-1 #top>*{pointer-events:auto}
+html.menu-1 #me{border-radius:.8rem;box-shadow:0 .3rem 1rem rgba(8,20,24,.4)}
+html.menu-1 #res{display:flex;padding:0;align-items:stretch;pointer-events:none}
+html.menu-1 .rs{pointer-events:auto;flex:1 1 auto;justify-content:center;background:var(--pan);border-radius:0;padding:.2rem .35rem}
+html.menu-1 .rs:hover{background:var(--card2)}
+html.menu-1 .rs:is([data-tip=money],[data-tip=energy],[data-tip=infl]){border-radius:.8rem 0 0 .8rem;padding-left:.7rem}
+html.menu-1 .rs:is([data-tip=metal],[data-tip=eco],[data-tip=mp]){border-radius:0 .8rem .8rem 0;padding-right:.7rem}
+html.menu-1 .rs:is([data-tip=metal],[data-tip=eco]){margin-right:.5rem}
+html.menu-1 .rs .i{color:var(--gold);opacity:1}
+html.menu-1 #time{background:var(--pan);border-radius:.8rem;padding:0 .4rem;box-shadow:0 .3rem 1rem rgba(8,20,24,.4)}
+html.menu-1 #tabs{background:none;top:calc(var(--toph) + .2rem);padding:.1rem .5rem .5rem;gap:.2rem;pointer-events:none}
+html.menu-1 #tabs button{pointer-events:auto;background:var(--pan);border-radius:1rem;box-shadow:0 .2rem .7rem rgba(8,20,24,.4)}
+html.menu-1 #tabs button:hover{background:var(--card2)}
+html.menu-1 #tabs button.on{background:var(--gold);color:var(--dark)}
+html.menu-1 #tabs button:is([data-v=focus],[data-v=spy]){margin-top:.55rem}
+html.menu-1 #tabs em{box-shadow:0 0 0 2px var(--dark)}
+
+/* 2. Снизу: тонкая строка ресурсов сверху, разделы в ряд внизу, слева ничего нет */
+html.menu-2{font-size:clamp(12px,min(1.01vw,2.08vh),23px);--toph:2.8rem;--rail:0rem;--foot:3.2rem}
+html.menu-2 #me{font-size:.8rem}
+html.menu-2 #res{display:flex;justify-content:space-between}
+html.menu-2 .rs{display:flex;align-items:baseline;gap:.25rem;padding:.2rem .2rem}
+html.menu-2 .rs .i{align-self:center;width:1.1rem;height:1.1rem}
+html.menu-2 .rs b{font-size:.95rem}
+html.menu-2 .rs small{font-size:.7rem}
+html.menu-2 #time button{height:2.1rem}
+html.menu-2 #tabs{top:auto;right:0;width:auto;height:var(--foot);display:flex;justify-content:center;gap:.25rem;padding:.3rem .5rem;border-top:2px solid var(--gold)}
+html.menu-2 #tabs button{display:flex;flex:0 1 7.6rem;align-items:center;justify-content:center;gap:.4rem;font-size:.9rem}
+html.menu-2 #tabs button.on{background:var(--gold)}
+html.menu-2 #tabs kbd{display:none}
+html.menu-2 #tabs em{right:.2rem;top:.15rem}
+html.menu-2 #panel{height:min(var(--h),calc(100% - var(--toph) - var(--foot) - 1.2rem))}
+html.menu-2 #card{top:calc(var(--toph) + .4rem);max-height:calc(100% - var(--toph) - var(--foot) - 4.1rem)}
+html.menu-2 body:has(#modes :is(.leg,.legb)) #card{max-height:calc(100% - var(--toph) - var(--foot) - 6.4rem)}
+html.menu-2 body:has(#modes .legb):has(#modes .leg) #card{max-height:calc(100% - var(--toph) - var(--foot) - 8.2rem)}
+html.menu-2 :is(#modes,#guide){bottom:calc(var(--foot) + .6rem)}
+html.menu-2 #army{bottom:calc(var(--foot) + 4rem)}
+html.menu-2 #feed{bottom:calc(var(--foot) + 4rem)}
+html.menu-2 body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + var(--foot) + 4.6rem)}
+html.menu-2 body:has(#modes :is(.leg,.legb)) #army.wide{bottom:calc(var(--foot) + 5.7rem)}
+html.menu-2 body:has(#modes) #army.wide:has(.bpal){bottom:calc(var(--foot) + .6rem)}
+html.menu-2 body:has(#modes :is(.leg,.legb)):has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + var(--foot) + 6.3rem)}
+
+/* 3. Минимум: узкая колонка значков, наверху только цифры; приросты видны, когда ресурс убывает */
+html.menu-3{--toph:3rem;--rail:3.6rem}
+html.menu-3 #top{background:rgba(16,42,48,.86)}
+html.menu-3 #top::after{display:none}
+html.menu-3 #me{font-size:.8rem}
+html.menu-3 #res{display:flex;justify-content:flex-start;gap:.5rem;padding:0 .8rem}
+html.menu-3 .rs{display:flex;align-items:center;gap:.3rem;flex:0 1 auto;padding:.3rem .35rem}
+html.menu-3 .rs small{display:none}
+html.menu-3 .rs small.dn{display:inline;font-size:.72rem}
+html.menu-3 #time{padding-bottom:0}
+html.menu-3 #time button{height:2.2rem}
+html.menu-3 #tabs{background:rgba(16,42,48,.86);padding:.3rem .25rem;bottom:auto;grid-template-rows:none;grid-auto-rows:2.9rem;border-radius:0 0 .9rem 0}
+html.menu-3 #tabs button{font-size:0;gap:0}
+html.menu-3 #tabs kbd{display:none}
+html.menu-3 #tabs em{right:.1rem;top:.15rem}
+html.menu-3 #tabs em.cnt{font-size:.72rem}
+html.menu-3 #tabs button:hover::after{content:attr(title);position:absolute;left:calc(100% + .5rem);top:50%;translate:0 -50%;white-space:nowrap;background:var(--felt);color:var(--dark);border-radius:.5rem;padding:.3rem .6rem;font-size:.85rem;pointer-events:none;z-index:30}
+/* в узких строках название области и дата уже, чтобы большие числа не обрезались */
+html:is(.menu-2,.menu-3) #me{width:10rem;padding:0 .6rem}
+html:is(.menu-2,.menu-3) #date{width:8.2rem;font-size:.92rem}
+html:is(.menu-2,.menu-3) #time{gap:.05rem;padding-right:.3rem}
+html:is(.menu-2,.menu-3) #time button{width:1.75rem}html:is(.menu-2,.menu-3) #time .pl{width:2.5rem}
+html.menu-2 #res{padding-inline:.2rem}html.menu-2 .rs{padding-inline:.05rem;gap:.18rem}html.menu-2 .rs small{font-size:.65rem}html.menu-2 .rs .i{width:.95rem;height:.95rem}
+html.menu-3 #res{gap:.15rem;padding:0 .3rem}html.menu-3 .rs{flex:0 0 auto;padding-inline:.25rem;gap:.22rem}

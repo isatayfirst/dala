@@ -2,7 +2,7 @@
 // музыка берётся из папки music/ по списку music/tracks.json (источники: MUSIC.md).
 const Sound = (() => {
   const KEY = 'dala.sound';
-  const cfg = { music: .5, sfx: .8, muted: false };
+  const cfg = { music: .5, sfx: .8, muted: false, style: 'all' }; // style: classic, rock, all
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
     if (saved) Object.assign(cfg, saved);
@@ -91,13 +91,14 @@ const Sound = (() => {
   let tracks = [], el = null, cur = null, mood = 'menu', recent = [], ducked = 0, fading = 0, failed = 0, held = false; // held — музыку остановил сам игрок
   const past = []; // что играло до этой мелодии, для кнопки «предыдущая»
   const broken = new Set(); // файл не загрузился (например, главной темы нет на сайте): больше его не берём
-  // menu — главное меню: только главная тема; в партии peace/war — только классика своего настроения (и треки с mood: any, если такие появятся)
-  const fits = (t, m) => !broken.has(t.file) && (m === 'menu' ? !!t.menu : t.mood === m || t.mood === 'any');
+  // menu — главное меню: только главная тема; в партии peace/war — классика своего настроения и рок (mood: any), по выбору игрока
+  const styled = t => t.menu || cfg.style !== (t.style === 'rock' ? 'classic' : 'rock');
+  const fits = (t, m) => !broken.has(t.file) && styled(t) && (m === 'menu' ? !!t.menu : t.mood === m || t.mood === 'any');
   const listeners = [];
   const target = () => !cfg.muted ? cfg.music * (performance.now() < ducked ? .25 : 1) : 0;
   function duck(sec) { ducked = Math.max(ducked, performance.now() + sec * 1000); }
   function pickNext(any) { // any — человек сам нажал «Другая мелодия»: в меню тема одна, поэтому берём и классику
-    let pool = tracks.filter(t => fits(t, mood)); if (any && pool.every(t => t === cur)) pool = tracks.filter(t => t !== cur && !broken.has(t.file) && t.mood === 'peace'); if (!pool.length) pool = tracks.filter(t => !broken.has(t.file) && t.mood === 'peace'); if (!pool.length) pool = tracks.filter(t => !broken.has(t.file)); if (!pool.length) return null;
+    let pool = tracks.filter(t => fits(t, mood)); if (any && pool.every(t => t === cur)) pool = tracks.filter(t => t !== cur && !broken.has(t.file) && styled(t) && (t.mood === 'peace' || t.mood === 'any')); if (!pool.length) pool = tracks.filter(t => !broken.has(t.file) && styled(t) && t.mood !== 'menu'); if (!pool.length) pool = tracks.filter(t => !broken.has(t.file)); if (!pool.length) return null;
     let fresh = pool.filter(t => !recent.includes(t.file)); if (!fresh.length) { recent = cur ? [cur.file] : []; fresh = pool.filter(t => t !== cur); }
     return fresh[Math.random() * fresh.length | 0] || pool[0];
   }
@@ -126,6 +127,13 @@ const Sound = (() => {
   }
   function setMood(m) { if (m === mood) return; mood = m; if (cur && !fits(cur, m) && tracks.some(t => fits(t, m))) fading = 1; }
 
+  function setStyle(v) { // выбрали стиль: сразу включаем подходящую мелодию, чтобы было слышно
+    if (v === cfg.style || !['classic', 'rock', 'all'].includes(v)) return;
+    cfg.style = v; if (!el) return;
+    const m = mood === 'war' ? 'war' : 'peace', pool = tracks.filter(t => !t.menu && fits(t, m) && (v !== 'all' || t.style === 'rock'));
+    if (pool.length) { held = false; start(pool[Math.random() * pool.length | 0]); }
+  }
+
   function boot() { // музыка: сразу при загрузке страницы; если браузер не даёт играть без клика, tickVolume повторяет play()
     if (el) return;
     el = new Audio(); el.preload = 'auto';
@@ -144,7 +152,8 @@ const Sound = (() => {
     play, setMood, next: () => { held = false; next(true); }, prev, toggle,
     now: () => ({ title: cur ? cur.title : '', composer: cur ? cur.composer : '', on: !!cur && on() && !held, at: el && el.currentTime || 0, len: el && isFinite(el.duration) && el.duration || 0 }),
     settings: () => ({ ...cfg }),
-    set(p) { if ('music' in p) cfg.music = clamp(p.music); if ('sfx' in p) cfg.sfx = clamp(p.sfx); if ('muted' in p) cfg.muted = !!p.muted; keep(); if (out) out.gain.value = cfg.sfx; },
+    hasRock: () => tracks.some(t => t.style === 'rock'),
+    set(p) { if ('style' in p) setStyle(p.style); if ('music' in p) cfg.music = clamp(p.music); if ('sfx' in p) cfg.sfx = clamp(p.sfx); if ('muted' in p) cfg.muted = !!p.muted; keep(); if (out) out.gain.value = cfg.sfx; },
     nowPlaying: () => cur && !cfg.muted && cfg.music ? `${cur.composer}: ${cur.title}` : '',
     onTrack(f) { listeners.push(f); },
     names: Object.keys(FX)
