@@ -557,16 +557,16 @@ const Sim = (() => {
   // кого оставить охранять взятый район: сначала пехоту, из неё самых потрёпанных. Хотя бы одна бригада всегда идёт дальше
   const keepers = (us, n) => us.slice().sort((a, b) => (a.t !== 'inf') - (b.t !== 'inf') || a.s - b.s).slice(0, Math.max(0, Math.min(n, us.length - 1)));
   // тактика стрелы: чем занять и почему нельзя
-  function tacWhy(S, id, us, path, tac) {
+  function tacWhy(S, id, us, path, tac, mates = []) { // mates — цели других стрел той же операции
     const n = us.length || 1, part = (...t) => us.filter(u => t.includes(u.t)).length / n;
     if (tac === 'blitz') return part('arm', 'air') < .3 ? 'Нужна треть танков или дронов' : S.r[id].fuel < 20 ? 'Мало топлива' : '';
     if (tac === 'siege') return part('art') < .2 ? 'Нужна хотя бы одна артиллерия на пять бригад' : '';
     if (tac === 'wide') return us.length < 5 ? 'Нужно от пяти бригад' : '';
-    if (tac === 'pincer') { const t = path && path[path.length - 1], first = path && path.find(d => hostile(S, id, d)); return first && M.nb[first].filter(d => ally(S, id, S.d[d].o)).length > 1 && us.length > 1 || t && arrows(S, id).some(a => a.path[a.path.length - 1] === t && !us.some(u => u.ar === a.id)) ? '' : 'Нужны две стороны удара или вторая стрела на ту же цель'; }
+    if (tac === 'pincer') { const t = path && path[path.length - 1], first = path && path.find(d => hostile(S, id, d)); return first && M.nb[first].filter(d => ally(S, id, S.d[d].o)).length > 1 && us.length > 1 || t && mates.includes(t) || t && arrows(S, id).some(a => a.path[a.path.length - 1] === t && !us.some(u => u.ar === a.id)) ? '' : 'Нужны две стороны удара или вторая стрела на ту же цель'; }
     return '';
   }
-  function tacHint(S, id, us, path) { // [тактика, почему]
-    const ok = t => !tacWhy(S, id, us, path, t), n = us.length || 1, art = us.filter(u => u.t === 'art').length / n, hot = path.filter(d => hostile(S, id, d)), D = S.u.filter(u => hot.includes(u.d) && war(S, id, u.o)), hard = hot.some(d => (S.d[d].b.base || 0) > 1 || 'cm'.includes(D0[d].ter)), weak = us.reduce((s, u) => s + u.s, 0) / n < 60, two = arrows(S, id).some(a => a.path[a.path.length - 1] === path[path.length - 1]);
+  function tacHint(S, id, us, path, mates = []) { // [тактика, почему]
+    const ok = t => !tacWhy(S, id, us, path, t, mates), n = us.length || 1, art = us.filter(u => u.t === 'art').length / n, hot = path.filter(d => hostile(S, id, d)), D = S.u.filter(u => hot.includes(u.d) && war(S, id, u.o)), hard = hot.some(d => (S.d[d].b.base || 0) > 1 || 'cm'.includes(D0[d].ter)), weak = us.reduce((s, u) => s + u.s, 0) / n < 60, two = path.length && [...mates, ...arrows(S, id).filter(a => !a.fn).map(a => a.path[a.path.length - 1])].includes(path[path.length - 1]);
     if (weak) return ['deep', 'бригады потрёпаны, людей надо беречь']; if (two && ok('pincer')) return ['pincer', 'на эту цель уже идёт другая стрела']; if (hard && art >= .25 && ok('siege')) return ['siege', 'впереди укреплённое место, а у нас есть артиллерия'];
     if (ok('blitz') && D.length <= us.length) return ['blitz', 'много танков, а врагов на пути мало']; if (ok('wide') && us.length > D.length * 2 && D.length) return ['wide', 'нас намного больше']; if (ok('pincer') && D.length) return ['pincer', 'можно ударить с двух сторон']; return ['', 'обычный бой здесь надёжнее всего'];
   }
@@ -638,6 +638,7 @@ const Sim = (() => {
     S.mu = S.mu || {}; let m = musters(S, id).find(m => m.b === c.b); if (!m) { m = { id: S.oid++, b: c.b, at: {} }; S.mu[id] = [...musters(S, id), m]; } delete m.ok;
     for (const q of P.L) { const u = S.u.find(u => u.id === q.id); u.mu = m.id; m.at[u.id] = q.d; } musterDay(S, id); return Object.assign(yes(P.days ? `Бригады идут на сбор: ${P.L.length}, все дойдут через ${P.days} дн.` : `Бригады уже у границы: ${P.L.length}`), { id: m.id });
   }
+  const tidyMu = (S, id) => { if ((S.mu || {})[id]) S.mu[id] = S.mu[id].filter(m => musterIds(S, id, m).length); }; // пустые сборы не держим
   function musterDay(S, only) { // вести бригады к местам сбора, держать охрану взятых районов
     for (const id of only ? [only] : Object.keys(S.mu || {})) {
       const live = S.r[id] && S.r[id].alive && !S.r[id].out; S.mu[id] = musters(S, id).filter(m => {
@@ -665,16 +666,16 @@ const Sim = (() => {
     const L = arrows(S, id), tacNo = (us, p) => { const e = c.tac ? tacWhy(S, id, us, p, c.tac) : ''; return e && `Эта тактика сейчас не подойдёт. ${e}`; };
     if (c.k === 'op' || c.k === 'new') { // операция — одна или несколько стрел сразу; проверяем все, потом начинаем
       const Q = c.k === 'op' ? c.arr : [c], seen = new Set(), P = []; if (L.length + Q.length > GO.max) return no(`Больше ${GO.max} стрел сразу нельзя`);
-      for (const q of Q) { const us = S.u.filter(u => u.o === id && q.ids.includes(u.id) && !seen.has(u.id)); if (!us.length) return no('Выбери бригады'); for (const u of us) seen.add(u.id); const e = goWhy(S, id, q.path) || !q.fn && q.tac && (e => e && `Эта тактика сейчас не подойдёт. ${e}`)(tacWhy(S, id, us, q.path, q.tac)); if (e) return no(e); P.push({ q, us }); }
+      for (const q of Q) { const us = S.u.filter(u => u.o === id && q.ids.includes(u.id) && !seen.has(u.id)); if (!us.length) return no('Выбери бригады'); for (const u of us) seen.add(u.id); const e = goWhy(S, id, q.path) || !q.fn && q.tac && (e => e && `Эта тактика сейчас не подойдёт. ${e}`)(tacWhy(S, id, us, q.path, q.tac, Q.filter(x => x !== q && !x.fn).map(x => x.path[x.path.length - 1]))); if (e) return no(e); P.push({ q, us }); }
       const op = S.oid, N = P.map(({ q, us }) => { const t = goTrim(S, id, q.path), a = { id: S.oid++, ...t, i: 0, tac: q.fn ? '' : q.tac || '', rule: q.rule || 'go', back: q.back === undefined ? 30 : q.back, st: 'go', ph: 'gather', t0: S.day, n: us.length, fail: 0, op, dl: q.dl || 0, keep: q.keep || 0 }; if (q.fn) { a.path = a.path.slice(0, 1); feign(S, id, a, q.fd); } return { a, us }; });
       S.go = S.go || {}; for (const { a, us } of N) {
         const goal = a.path[a.path.length - 1]; if (!a.fn) for (const x of L) if (!x.fn && x.st === 'go' && x.path[x.i] === goal && x.path[x.path.length - 1] === goal && !S.d[goal].bt) { x.ph = 'gather'; x.t0 = S.day; for (const u of S.u) if (u.o === id && u.ar === x.id && u.path[0] === goal) { u.path = []; u.p = 0; } } // подождут новую и ударят вместе
         for (const u of us) { join(S, id, u, a.id); }
       }
-      S.go[id] = [...L.filter(x => S.u.some(u => u.o === id && u.ar === x.id)), ...N.map(x => x.a)]; const g = N[0].a; return Object.assign(yes(N.length > 1 ? `Операция началась: стрел ${N.length}` : g.fn ? `Обманка началась: ${D0[g.path[0]].n}` : `Наступление началось: ${D0[g.path[g.path.length - 1]].n}`), { id: g.id });
+      S.go[id] = [...L.filter(x => S.u.some(u => u.o === id && u.ar === x.id)), ...N.map(x => x.a)]; tidyMu(S, id); const g = N[0].a; return Object.assign(yes(N.length > 1 ? `Операция началась: стрел ${N.length}` : g.fn ? `Обманка началась: ${D0[g.path[0]].n}` : `Наступление началось: ${D0[g.path[g.path.length - 1]].n}`), { id: g.id });
     }
     const a = L.find(a => a.id === c.id); if (!a) return no('Этого наступления уже нет'); const us = S.u.filter(u => u.o === id && u.ar === a.id), halt = () => { for (const u of us) { u.path = []; u.p = 0; } };
-    if (c.k === 'add') { const l = S.u.filter(u => u.o === id && c.ids.includes(u.id) && u.ar !== a.id); if (!l.length) return no('Выбери бригады'); for (const u of l) join(S, id, u, a.id); a.n = us.length + l.length; S.go[id] = L.filter(x => x === a || S.u.some(u => u.o === id && u.ar === x.id)); if (a.st === 'pause' && a.fail) Object.assign(a, { st: 'go', ph: 'gather', t0: S.day, fail: 0, m: '' }); /* застряла — свежие силы пробуют снова */ return yes(`Подкрепление отправлено: ${l.length}`); }
+    if (c.k === 'add') { const l = S.u.filter(u => u.o === id && c.ids.includes(u.id) && u.ar !== a.id); if (!l.length) return no('Выбери бригады'); for (const u of l) join(S, id, u, a.id); tidyMu(S, id); a.n = us.length + l.length; S.go[id] = L.filter(x => x === a || S.u.some(u => u.o === id && u.ar === x.id)); if (a.st === 'pause' && a.fail) Object.assign(a, { st: 'go', ph: 'gather', t0: S.day, fail: 0, m: '' }); /* застряла — свежие силы пробуют снова */ return yes(`Подкрепление отправлено: ${l.length}`); }
     if (c.k === 'drop') { halt(); goFree(S, id, a); return yes('Наступление отменено'); }
     if (c.k === 'pause') { halt(); a.st = 'pause'; a.m = ''; return yes('Наступление на паузе'); }
     if (c.k === 'run') { a.st = 'go'; a.ph = 'gather'; a.t0 = S.day; a.fail = 0; a.go1 = 1; delete a.ns; delete a.rs; a.m = ''; a.n = us.length; march(S, id, a); return yes('Наступление продолжается'); }

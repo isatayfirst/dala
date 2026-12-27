@@ -314,7 +314,7 @@ const View = (() => {
     cx.textAlign = 'left'; const caps = new Set(S.r ? Object.values(S.r).filter(r => r.alive).map(r => r.cap) : []); for (const c of P.city) { if (c.t === 2 && k < .5 || c.t === 3 && k < 1) continue; const [x, y] = toS(...c.p); if (x < -80 || y < -20 || x > W + 80 || y > H + 20) continue; cx.globalAlpha = c.d && S.d[c.d] ? shade(S.d[c.d].o) : 1; const cap = c.t < 3 && caps.has(c.d), r = c.t === 1 ? 4.6 : c.t === 2 ? 3.6 : 2.6; if (!G) { cx.beginPath(); cx.arc(x, y, r + 1.4, 0, 7); cx.fillStyle = INK; cx.fill(); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = cap ? '#fff' : '#d9d6ca'; cx.fill(); if (cap) { cx.beginPath(); cx.arc(x, y, r * .45, 0, 7); cx.fillStyle = WAR; cx.fill(); } } if (k > (c.t === 1 ? .34 : .62)) halo(kzCity(c.n), x + r + 5, y, `${c.t < 3 ? 600 : 500} ${c.t === 1 ? 13 : 12}px "Golos Text", sans-serif`, '#fff', 3); }
     cx.globalAlpha = 1; tags(now); if (k > 1.7 && S.d && !G) builds(on);
     if (S.u && st.mode === 'bld' && st.bm) board(on, halo);
-    if (S.u && st.mode !== 'bld' && (st.arrows || st.draw)) fronts(now, halo);
+    if (S.u && st.mode !== 'bld' && (st.arrows || st.draw || st.camp)) fronts(now, halo);
     if (S.u && st.mode === 'bld' && !st.units.size) { stacks = []; if (G) G.stacks([], now); } else if (S.u) armies(now, on, gap);
     if (S.u) seats(halo); if (S.u && dip()) marks(now, halo);
     if (SP) { // названия свободных районов, отметка и расходящееся кольцо на только что взятом
@@ -347,32 +347,33 @@ const View = (() => {
       if (b.q) { const bw = Math.min(54, Math.max(30, w * .5)), by = y + (big ? 24 : 15); cx.beginPath(); cx.roundRect(x - bw / 2, by - 3.5, bw, 7, 3.5); cx.fillStyle = 'rgba(20,28,30,.8)'; cx.fill(); if (b.q.v > 0) { cx.beginPath(); cx.roundRect(x - bw / 2 + 1, by - 2.5, Math.max(5, (bw - 2) * Math.min(1, b.q.v)), 5, 2.5); cx.fillStyle = '#f2c14e'; cx.fill(); } chip(b.q.b, x - bw / 2 - 5, by, 7.5, '#f2c14e', INK); }
     }
   }
-  // Стрелы наступления: st.arrows — идущие, st.draw — та, что рисуют сейчас. Вид стрелы показывает тактику, цвет — шанс.
-  const TONE = { good: '#3f9d6b', mid: '#e0a23a', bad: '#cf4450', off: '#9aa3a5' };
+  // Стрелы наступления: st.arrows — идущие, st.draw — операция, которую рисуют сейчас, st.camp — места сбора. Обманка пунктирная. Вид стрелы показывает тактику, цвет — шанс.
+  const TONE = { good: '#3f9d6b', mid: '#e0a23a', bad: '#cf4450', off: '#9aa3a5', fake: '#8a6fc0' };
   function curve(p) { const c = new Path2D(); c.moveTo(...p[0]); for (let i = 1; i < p.length - 1; i++) c.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); c.lineTo(...p[p.length - 1]); return c; }
-  function fat(p, tac, c, now, dim) { // p — точки на экране
+  function fat(p, tac, c, now, dim, fake) { // p — точки на экране
     if (p.length < 2) return; const w = (tac === 'wide' ? 15 : tac === 'blitz' ? 7 : 9.5) * (cam.k < .4 ? .75 : 1), e = p[p.length - 1], f = p[p.length - 2], an = Math.atan2(e[1] - f[1], e[0] - f[0]), hd = w * 2.1, s = [e[0] - hd * .8 * Math.cos(an), e[1] - hd * .8 * Math.sin(an)], body = curve([...p.slice(0, -1), s]);
     const head = (x, y, a, k) => { const h = new Path2D(); h.moveTo(x, y); h.lineTo(x - hd * k * Math.cos(a - .52), y - hd * k * Math.sin(a - .52)); h.lineTo(x - hd * k * .7 * Math.cos(a), y - hd * k * .7 * Math.sin(a)); h.lineTo(x - hd * k * Math.cos(a + .52), y - hd * k * Math.sin(a + .52)); h.closePath(); return h; };
     const heads = tac === 'pincer' ? [-1, 1].map(q => head(e[0] - w * 1.1 * q * Math.sin(an) , e[1] + w * 1.1 * q * Math.cos(an), an - q * .35, .85)) : [head(e[0], e[1], an, tac === 'wide' ? 1.25 : 1.15)];
     cx.save(); cx.globalAlpha = dim ? .45 : .95; cx.lineJoin = 'round'; cx.lineCap = tac === 'siege' ? 'butt' : 'round'; cx.strokeStyle = INK; cx.lineWidth = w + 3.4; cx.stroke(body); cx.lineWidth = 3.4; for (const h of heads) cx.stroke(h);
-    cx.strokeStyle = c; cx.lineWidth = w; if (tac === 'siege') cx.setLineDash([w * 1.5, w * .55]); cx.stroke(body); cx.setLineDash([]); cx.fillStyle = c; for (const h of heads) cx.fill(h);
+    cx.strokeStyle = c; cx.lineWidth = w; if (fake) { cx.strokeStyle = '#e9e2f7'; cx.stroke(body); cx.strokeStyle = c; cx.lineCap = 'butt'; cx.setLineDash([w * 1.1, w * .9]); } else if (tac === 'siege') cx.setLineDash([w * 1.5, w * .55]); cx.stroke(body); cx.setLineDash([]); cx.fillStyle = c; for (const h of heads) cx.fill(h);
     if (tac === 'deep') { cx.strokeStyle = 'rgba(20,28,30,.75)'; cx.lineWidth = w * .42; cx.stroke(body); } // полая
     if (tac === 'blitz') { cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = w * .4; cx.setLineDash([w * 1.3, w * 2]); cx.lineDashOffset = st.calm ? 0 : -now / 22; cx.stroke(body); cx.setLineDash([]); if (!st.calm) live = true; }
     cx.restore();
   }
   function pill(t, x, y, c, f = 12) { cx.font = `700 ${f}px "Golos Text", sans-serif`; const w = cx.measureText(t).width + 11, h = f + 6; cx.beginPath(); cx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); cx.fillStyle = c; cx.fill(); cx.lineWidth = 1.4; cx.strokeStyle = INK; cx.stroke(); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x, y + .5); }
   function fronts(now, halo) {
-    const pt = d => toS(...P.d[d].c), D = st.draw;
-    if (!(D && D.edit)) for (const a of st.arrows || []) { const all = [a.base, ...a.path].filter(d => d && P.d[d]).map(pt), k = Math.max(0, Math.min(a.i, a.path.length - 1)); fat(all.slice(k), a.tac, TONE[a.tone], now, !!D); }
-    if (!D) for (const a of st.arrows || []) { const [x, y] = pt(a.path[a.path.length - 1]); pill(a.st === 'pause' ? `${a.n} пауза` : a.st === 'wait' ? `${a.n} ждёт` : a.st === 'back' ? `${a.n} отход` : String(a.n), x, y - 20, TONE[a.tone]); }
-    if (!D) return; const L = D.mode === 'line' || D.mode === 'two' ? (D.plan || []) : D.path.length ? [{ path: D.path, F: D.F, tac: D.use }] : [], tn = c => c >= 65 ? 'good' : c >= 40 ? 'mid' : 'bad', wave = st.calm ? .5 : (Math.sin(now / 260) + 1) / 2;
-    if (D.mode === 'line' || D.mode === 'two') { for (const d of D.line) { const [x, y] = pt(d); cx.beginPath(); cx.arc(x, y, 13, 0, 7); cx.fillStyle = 'rgba(242,193,78,.55)'; cx.fill(); cx.lineWidth = 2.5; cx.strokeStyle = INK; cx.stroke(); } }
-    for (const q of L) {
-      if (q.path.length === 1) { const [x, y] = pt(q.path[0]); cx.beginPath(); cx.arc(x, y, 9, 0, 7); cx.fillStyle = '#f2c14e'; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = INK; cx.stroke(); }
-      fat(q.path.map(pt), q.tac, TONE[q.F ? tn(q.F.chance) : 'off'], now); if (!q.F) continue; const small = q.F.steps.length > 6 && cam.k < .8;
-      q.F.steps.forEach((s, i) => { const [x, y] = pt(s.d); if (s.chance !== undefined) { pill(`${s.chance}%`, x, y - 17, TONE[tn(s.chance)], small ? 11 : 12.5); if (!small && cam.k > .45) halo(`${Math.max(1, s.days)} дн.${s.loss >= .005 ? `, −${Math.round(s.loss * 100)}%` : ''}`, x, y + 15, '600 11.5px "Golos Text", sans-serif', '#fff', 3.4); } else if (s.off) pill('?', x, y - 17, TONE.off, 12); });
+    const pt = d => toS(...P.d[d].c), full = new Set(S.u.map(u => u.d)), up = d => full.has(d) ? 38 : 17 /* над фишкой бригады */, D = st.draw, tn = c => c >= 65 ? 'good' : c >= 40 ? 'mid' : 'bad', wave = st.calm ? .5 : (Math.sin(now / 260) + 1) / 2, spot = (d, r, c) => { const [x, y] = pt(d); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = c; cx.fill(); cx.lineWidth = 1.8; cx.strokeStyle = INK; cx.stroke(); };
+    if (st.camp) { for (const q of st.camp.pts) { if (q.n) { const [x, y] = pt(q.d); pill(`${q.on ? '✓ ' : ''}${q.n} бр.`, x, y + 17, '#3f9d6b', 13); } else spot(q.d, 5 + wave * 2, 'rgba(255,255,255,.85)'); } if (!st.calm) live = true; return; }
+    if (!(D && D.edit)) for (const a of st.arrows || []) { const all = [a.base, ...a.path].filter(d => d && P.d[d]).map(pt), k = Math.max(0, Math.min(a.i, a.path.length - 1)); fat(all.slice(k), a.tac, TONE[a.tone], now, !!D, a.fn); }
+    if (!D) for (const a of st.arrows || []) { const [x, y] = pt(a.path[a.path.length - 1]); pill(a.fn ? `${a.n} обманка` : a.st === 'pause' ? `${a.n} пауза` : a.st === 'wait' ? `${a.n} ждёт` : a.st === 'back' ? `${a.n} отход` : String(a.n), x, y - up(a.path[a.path.length - 1]), TONE[a.tone]); }
+    if (!D) return; const L = D.A.map((q, i) => ({ q, i, on: i === D.cur })).filter(x => x.q.path.length).sort((a, b) => a.on - b.on), num = D.A.length > 1; // выбранная стрела сверху
+    for (const { q, on } of L) { if (q.path.length === 1) spot(q.path[0], 9, '#f2c14e'); fat(q.path.map(pt), q.use, TONE[q.fn ? 'fake' : q.F ? tn(q.F.chance) : 'off'], now, !on && num, q.fn); }
+    for (const { q, i, on } of L) {
+      const end = q.path[q.path.length - 1], [ex, ey] = pt(end), no = num ? `${i + 1}: ` : ''; if (q.fn) { pill(`${no}обманка`, ex, ey - up(end), TONE.fake, 12.5); continue; } if (!q.F) { if (num) pill(String(i + 1), ex, ey - up(end), TONE.off, 12.5); continue; }
+      const small = q.F.steps.length > 6 && cam.k < .8;
+      q.F.steps.forEach(s => { const [x, y] = pt(s.d), last = s.d === end; if (!on && !last) return; if (s.chance !== undefined) { pill(`${last ? no : ''}${s.chance}%`, x, y - up(s.d), TONE[tn(s.chance)], small ? 11 : 12.5); if (on && !small && cam.k > .8) halo(`${Math.max(1, s.days)} дн.${s.loss >= .005 ? `, −${Math.round(s.loss * 100)}%` : ''}`, x, y + 15, '600 11.5px "Golos Text", sans-serif', '#fff', 3.4); } else if (s.off) pill(`${last ? no : ''}?`, x, y - up(s.d), TONE.off, 12); });
     }
-    if (D.mode === 'draw' && D.path.length) { const last = D.path[D.path.length - 1]; for (const n of Sim.M.nb[last]) if (st.place && st.place[n] && !D.path.includes(n)) { const [x, y] = pt(n); cx.beginPath(); cx.arc(x, y, 5 + wave * 2.5, 0, 7); cx.fillStyle = 'rgba(255,255,255,.85)'; cx.fill(); cx.lineWidth = 1.6; cx.strokeStyle = INK; cx.stroke(); } if (!st.calm) live = true; }
+    const a = D.A[D.cur]; if (a && a.path.length && !a.fn) { const last = a.path[a.path.length - 1]; for (const n of Sim.M.nb[last]) if (st.place && st.place[n] && !a.path.includes(n)) spot(n, 5 + wave * 2.5, 'rgba(255,255,255,.85)'); if (!st.calm) live = true; }
   }
   let BI = {}; const setIcons = o => { for (const k in o) BI[k] = new Path2D(o[k]); };
   let stacks = [];
