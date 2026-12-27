@@ -13,7 +13,7 @@ function look() { // вылезшее из своей рамки или за к�
   const snap = (p, n) => shots ? p.screenshot({ path: `${shots}/${n}.png` }) : 0, touch = { hasTouch: true, isMobile: true };
   try {
     const p = await open('путь', { viewport: { width: 1366, height: 650 } }, { g3d: 0 }), opt = () => p.evaluate(() => JSON.parse(localStorage.getItem('dala.opt'))), snd = () => p.evaluate(() => Sound.settings()), on = q => p.locator(q).getAttribute('class');
-    ok(await p.locator('.setup .sr').count() === 13, 'параметров не 13'); for (const t of await p.evaluate(look)) bad.push(`1366: ${t}`); await snap(p, 'l1366');
+    ok(await p.locator('.setup .sr').count() === 14, 'параметров не 14'); for (const t of await p.evaluate(look)) bad.push(`1366: ${t}`); await snap(p, 'l1366');
     await p.locator('[data-s=music]').fill('30'); ok(await p.locator('[data-s=music]+output').textContent() === '30%' && (await snd()).music === .3, 'громкость музыки не изменилась');
     await p.locator('[data-s=music]').press('ArrowRight'); ok((await snd()).music === .31, 'стрелка не двигает ползунок');
     const t0 = await p.evaluate(() => Sound.nowPlaying()); await p.click('[data-m=next]'); await p.waitForTimeout(200); const t1 = await p.evaluate(() => Sound.nowPlaying()); ok(t0 && t1 && t0 !== t1 && (await p.textContent('.opts')).includes(t1), `мелодия не сменилась: ${t0} / ${t1}`);
