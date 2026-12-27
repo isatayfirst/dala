@@ -462,3 +462,6 @@ button.key{background:#f4f3ea;color:var(--dark);box-shadow:0 .22rem 0 #a9ada1;tr
 .mscards{display:grid;gap:.5rem;grid-template-columns:repeat(3,minmax(0,1fr))}.mscards.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ms{display:flex;flex-direction:column;gap:.35rem;text-align:left;padding:.7rem .8rem;border-radius:.6rem;background:rgba(255,255,255,.06);min-width:0}button.ms:hover{background:rgba(255,255,255,.13)}
 .ms p{font-size:.88rem;line-height:1.35;margin:0}.ms small{font-size:.82rem}.ms em{font-size:.85rem;font-style:normal;color:#e8c46a;line-height:1.3}.ms>.b{align-self:flex-start;margin-top:auto}.ms.free{justify-content:center;background:none;border:1px dashed rgba(255,255,255,.22)}
+
+.spark{width:3.6rem;height:1em;margin-left:.4rem;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:1.5}.spark *{vector-effect:non-scaling-stroke}.spark line{stroke:var(--mut);stroke-width:1;stroke-dasharray:2 3}
+.mkn{display:flex;gap:.6rem;align-items:center;justify-content:space-between;margin-bottom:.45rem;font-size:.85rem;line-height:1.25}.mkn b{color:var(--gold)}.mkn .b{flex:none;white-space:nowrap}
