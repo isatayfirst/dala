@@ -4,7 +4,7 @@ const Missions = (() => {
   const SLOTS = 2, WAIT = 30, AFTER = 90, DROP = 180, LIFE = 730, YEARS3 = 1095, HOLD = 90;
   const r10 = n => Math.round(n / 10) * 10, pct = v => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
   const income = S => R => Object.values(R.f.in || {}).reduce((a, b) => a + b, 0);
-  const money = (A, S, id, k = 1) => ({ money: Math.max(60, r10(income(S)(S.r[id]) * 150 * k)) });
+  const money = (A, S, id, k = 1) => ({ money: Math.min(500, Math.max(60, r10(income(S)(S.r[id]) * 40 * k))) });
   const mod = (k, v) => ({ mod: [k, v] });
   const TM = { money: 'доход', food: 'еда', happy: 'быт', trade: 'торговля', att: 'атака', sci: 'наука', build: 'стройка' };
   const levels = R => Object.values(R.tech).reduce((a, b) => a + b, 0);

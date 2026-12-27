@@ -21,12 +21,13 @@ const Neigh = (() => {
   }
 
   // ---------- просьбы ----------
-  const price = (S, A, n, k) => Math.round(n * A.PRICE.food * S.mk.food.p * k);
+  const price = (S, A, n, k) => Math.max(1, Math.round(n * A.PRICE.food * S.mk.food.p * k));
   // какая просьба сейчас уместна: у соседа есть чем объяснить, у игрока есть что дать
   const KINDS = {
     food: (A, S, a, h) => S.r[h].food >= 60 && { n: 40, p: price(S, A, 40, 1.2), w: S.r[a].food < 60 ? 4 : 1.5 },
     money: (A, S, a, h) => S.r[h].money >= 80 && { n: 50, w: S.r[a].money < 60 ? 4 : 1.5 },
-    road: (A, S, a, h) => S.r[h].money >= 60 && S.r[a].money >= 40 && { n: 60, w: 2 },
+    road: (A, S, a, h) => S.r[h].money >= 60 && S.r[a].money >= 40 && !S.r[h].tm.some(t => t.road) && // пока прежняя дорога действует, новую не просят
+       { n: 60, w: 2 },
     sci: (A, S, a, h) => S.r[h].money >= 50 && S.r[a].money >= 40 && { n: 50, w: 1.5 },
     rival: (A, S, a, h) => { const x = S.r[a].rival; return x && x !== h && S.r[x] && S.r[x].alive && A.trade(S, h, x) && { n: 0, x, w: 3 }; },
     sale: (A, S, a, h) => S.r[a].food >= 90 && { n: 50, p: price(S, A, 50, .7), w: 2 }
@@ -65,7 +66,7 @@ const Neigh = (() => {
     if (o.k === 'road' || o.k === 'sci') {
       const all = o.k === 'road' && n === 2, cost = all ? o.n * 2 : o.n; if (H.money < cost) return no(`Нужно ${cost} млрд ₸`);
       H.money -= cost; if (!all) B.money -= Math.min(o.n, Math.max(0, B.money));
-      const mod = (R, id, k, v, t) => { R.tm.push({ k, v, e: S.day + t }); A.recompute(S, id); };
+      const mod = (R, id, k, v, t) => { R.tm.push({ k, v, e: S.day + t, ...(o.k === 'road' && id === h ? { road: 1 } : {}) }); A.recompute(S, id); };
       if (o.k === 'road') { mod(H, h, 'money', all ? .08 : .05, FADE); mod(B, a, 'money', .05, FADE); feel(all ? 18 : 12, 'road', all ? 24 : 12); note(all ? 'дорогу построили за ваш счёт, там это ценят' : 'общая дорога открыта, доходы выросли у обеих областей'); return done('Дорога строится: доход выше на 3 года'); }
       mod(H, h, 'sci', .08, 730); mod(B, a, 'sci', .08, 730); feel(10, 'sci', 12); note('открыта общая лаборатория'); return done('Наука быстрее на 2 года');
     }
