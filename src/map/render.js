@@ -306,7 +306,7 @@ const View = (() => {
       if (SP.hover && SP.pool.has(SP.hover)) { const p = P.d[SP.hover].p; cx.strokeStyle = INK; cx.lineWidth = px(9 + wave * 3); cx.stroke(p); cx.strokeStyle = '#f2c14e'; cx.lineWidth = px(5 + wave * 3); cx.stroke(p); }
     }
     }
-    scr(); lampDraw(); const still = G ? !moving : cam.k === L.k, halo = (t, x, y, f, c, w) => still ? stamp(t, x, y, f, c, w) : drift(t, x, y, f, c, w);
+    stops(); scr(); lampDraw(); const still = G ? !moving : cam.k === L.k, halo = (t, x, y, f, c, w) => still ? stamp(t, x, y, f, c, w) : drift(t, x, y, f, c, w);
     cx.textAlign = 'center'; cx.textBaseline = 'middle';
     const lf = k < .9 ? 1 : Math.max(0, 1 - (k - .9) * 6);
     if (lf > 0) { if (dip()) names(now, lf, still); for (const L of own.lab) { cx.globalAlpha = lf * (st.mode === 'pol' ? 1 : .9) * shade(L.o); if (k < .17 && L.o !== st.pick && L.o !== me || st.mode === 'bld' && L.o === me) continue; const s = labS(L), [x, y] = toS(L.x, L.y); L.t.forEach((t, i) => halo(t, x, y + (i - (L.t.length - 1) / 2) * s * 1.12, `600 ${s}px Unbounded, "Golos Text", sans-serif`, IVORY, s * .2)); if (dip() && L.o !== me && S.r[L.o]) { const v = Math.round(Sim.rel(S, me, L.o)); halo((v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v), x, y + (L.t.length + 1) / 2 * s * 1.12, `700 ${Math.max(10, s * .9)}px "Golos Text", sans-serif`, v > 0 ? '#b9efc4' : v < 0 ? '#ffb3a8' : IVORY, 3); } } cx.globalAlpha = 1; }
@@ -315,7 +315,7 @@ const View = (() => {
     cx.globalAlpha = 1; tags(now); if (k > 1.7 && S.d && !G) builds(on);
     if (S.u && st.mode === 'bld' && st.bm) board(on, halo);
     if (S.u && st.mode !== 'bld' && (st.arrows || st.draw || st.camp || st.pull)) fronts(now, halo);
-    if (S.u && st.mode === 'bld' && !st.units.size) { stacks = []; if (G) G.stacks([], now); } else if (S.u) armies(now, on, gap);
+    if (S.u && st.mode === 'bld' && !st.units.size) { stacks = []; if (G) G.stacks([], now); } else if (S.u) armies(now, on, gap); if (S.u && st.mode !== 'bld' && st.arrows && !st.camp && (!st.draw || st.draw.ghost)) going(st.arrows, d => toS(...P.d[d].c));
     if (S.u) seats(halo); if (S.u && dip()) marks(now, halo);
     if (SP) { // названия свободных районов, отметка и расходящееся кольцо на только что взятом
       cx.textAlign = 'center'; cx.textBaseline = 'middle';
@@ -361,20 +361,29 @@ const View = (() => {
     cx.restore();
   }
   function pill(t, x, y, c, f = 12) { cx.font = `700 ${f}px "Golos Text", sans-serif`; const w = cx.measureText(t).width + 11, h = f + 6; cx.beginPath(); cx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); cx.fillStyle = c; cx.fill(); cx.lineWidth = 1.4; cx.strokeStyle = INK; cx.stroke(); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, x, y + .5); }
+  // Район, где наступление задержат: красная заливка и обводка (в объёмной карте цвет района меняет view3d.js по st.stop)
+  function stops() { const D = st.draw, L = new Set(); if (S.u && st.mode !== 'bld') { if (D && D.A) { for (const q of D.A) if (q.F && !q.fn && !q.F.win) L.add(q.F.bad.d); } else for (const a of st.arrows || []) if (a.stop) L.add(a.stop); } st.stop = [...L]; if (G) return; for (const d of L) { const p = P.d[d].p; cx.fillStyle = 'rgba(209,50,63,.42)'; cx.fill(p, 'evenodd'); cx.strokeStyle = '#d1323f'; cx.lineWidth = px(3); cx.stroke(p); } }
+  // Строка хода у стрелы: тёмная табличка под участком, где сейчас дело. Если строки мешают друг другу, следующая опускается ниже
+  function going(L, pt) {
+    const box = []; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = '600 11.5px "Golos Text", sans-serif'; for (const a of L.slice().sort((x, y) => (y.id === st.arrow) - (x.id === st.arrow))) {
+      if (!a.say || cam.k < .3 && a.id !== st.arrow) continue; const k = Math.max(0, Math.min(a.i, a.path.length - 1)), t = pt(a.path[k]), b = k ? pt(a.path[k - 1]) : a.base ? pt(a.base) : t, w = cx.measureText(a.say).width + 14, h = 19, done = a.st === 'done'; let x = done ? t[0] : (t[0] + b[0]) / 2, y = (done ? t[1] : (t[1] + b[1]) / 2) + 24; if (x < -40 || x > W + 40 || y < 0 || y > H) continue; x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x));
+      for (let i = 0; i < 6 && box.some(q => Math.abs(q[0] - x) < (q[2] + w) / 2 && Math.abs(q[1] - y) < h + 2); i++) y += h + 3; box.push([x, y, w]); cx.beginPath(); cx.roundRect(x - w / 2, y - h / 2, w, h, 6); cx.fillStyle = 'rgba(20,28,30,.86)'; cx.fill(); cx.fillStyle = '#fff'; cx.fillText(a.say, x, y + .5);
+    }
+  }
   function fronts(now, halo) {
-    const pt = d => toS(...P.d[d].c), full = new Set(S.u.map(u => u.d)), up = d => full.has(d) ? 38 : 17 /* над фишкой бригады */, D = st.draw, tn = c => c >= 65 ? 'good' : c >= 40 ? 'mid' : 'bad', wave = st.calm ? .5 : (Math.sin(now / 260) + 1) / 2, spot = (d, r, c) => { const [x, y] = pt(d); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = c; cx.fill(); cx.lineWidth = 1.8; cx.strokeStyle = INK; cx.stroke(); };
+    const pt = d => toS(...P.d[d].c), full = new Set(S.u.map(u => u.d)), up = d => full.has(d) ? 38 : 17 /* над фишкой бригады */, D = st.draw, late = !D || D.ghost, tn = c => c >= 85 ? 'good' : c >= 65 ? 'mid' : 'bad', wave = st.calm ? .5 : (Math.sin(now / 260) + 1) / 2, spot = (d, r, c) => { const [x, y] = pt(d); cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.fillStyle = c; cx.fill(); cx.lineWidth = 1.8; cx.strokeStyle = INK; cx.stroke(); };
     if (st.camp) { for (const q of st.camp.pts) { if (q.n) { const [x, y] = pt(q.d); pill(`${q.on ? '✓ ' : ''}${q.n} бр.`, x, y + 17, '#3f9d6b', 13); } else spot(q.d, 5 + wave * 2, 'rgba(255,255,255,.85)'); } if (!st.calm) live = true; return; }
-    for (const a of st.arrows || []) { const all = [a.base, ...a.path].filter(d => d && P.d[d]).map(pt), k = Math.max(0, Math.min(a.i, a.path.length - 1)); if (a.id === st.arrow && !D && all.length > 1) { cx.save(); cx.lineJoin = cx.lineCap = 'round'; cx.strokeStyle = '#fff'; cx.lineWidth = 19; cx.stroke(curve(all.slice(k))); cx.restore(); } fat(all.slice(k), a.tac, TONE[a.tone], now, !!D || !!st.arrow && a.id !== st.arrow, a.fn); }
+    for (const a of st.arrows || []) { if (a.st === 'done') continue; const all = [a.base, ...a.path].filter(d => d && P.d[d]).map(pt), k = Math.max(0, Math.min(a.i, a.path.length - 1)); if (a.id === st.arrow && !D && all.length > 1) { cx.save(); cx.lineJoin = cx.lineCap = 'round'; cx.strokeStyle = '#fff'; cx.lineWidth = 19; cx.stroke(curve(all.slice(k))); cx.restore(); } fat(all.slice(k), a.tac, TONE[a.tone], now, !!D || !!st.arrow && a.id !== st.arrow, a.fn); }
     if (st.pull) { const [x, y] = st.pull.to, a = pt(st.pull.d); cx.beginPath(); cx.moveTo(...a); cx.lineTo(x, y); cx.setLineDash([7, 6]); cx.lineCap = 'round'; cx.lineWidth = 5; cx.strokeStyle = INK; cx.stroke(); cx.lineWidth = 2.6; cx.strokeStyle = st.pull.bad ? '#ff8f86' : '#fff'; cx.stroke(); cx.setLineDash([]); cx.lineCap = 'butt'; }
-    if (!D) for (const a of st.arrows || []) { const [x, y] = pt(a.path[a.path.length - 1]); pill(a.fn ? `${a.n} обманка` : a.st === 'pause' ? `${a.n} пауза` : a.st === 'wait' ? `${a.n} ждёт` : a.st === 'back' ? `${a.n} отход` : String(a.n), x, y - up(a.path[a.path.length - 1]), TONE[a.tone]); }
+    if (late) for (const a of st.arrows || []) { const [x, y] = pt(a.path[a.path.length - 1]); pill(a.fn ? `${a.n} обманка` : a.st === 'done' ? `${a.n} ✓` : a.st === 'pause' ? `${a.n} пауза` : a.st === 'wait' ? `${a.n} ждёт` : a.st === 'back' ? `${a.n} отход` : String(a.n), x, y - up(a.path[a.path.length - 1]), TONE[a.tone]); }
     if (!D) return; const L = D.A.map((q, i) => ({ q, i, on: i === D.cur })).filter(x => x.q.path.length).sort((a, b) => a.on - b.on), num = D.A.length > 1; // выбранная стрела сверху
-    for (const { q, on } of L) { if (q.path.length === 1) spot(q.path[0], 9, '#f2c14e'); fat(q.path.map(pt), q.use, TONE[q.fn ? 'fake' : q.F ? tn(q.F.chance) : 'off'], now, !on && num, q.fn); }
+    for (const { q, on } of L) { if (q.path.length === 1) spot(q.path[0], 9, '#f2c14e'); fat(q.path.map(pt), q.use, TONE[q.fn ? 'fake' : q.F ? tn(q.F.bad.chance) : 'off'], now, !on && num, q.fn); }
     for (const { q, i, on } of L) {
       const end = q.path[q.path.length - 1], [ex, ey] = pt(end), no = num ? `${i + 1}: ` : ''; if (q.fn) { pill(`${no}обманка`, ex, ey - up(end), TONE.fake, 12.5); continue; } if (!q.F) { if (num) pill(String(i + 1), ex, ey - up(end), TONE.off, 12.5); continue; }
       const small = q.F.steps.length > 6 && cam.k < .8;
-      q.F.steps.forEach(s => { const [x, y] = pt(s.d), last = s.d === end; if (!on && !last) return; if (s.chance !== undefined) { pill(`${last ? no : ''}${s.chance}%`, x, y - up(s.d), TONE[tn(s.chance)], small ? 11 : 12.5); if (on && !small && cam.k > .8) halo(`${Math.max(1, s.days)} дн.${s.loss >= .005 ? `, −${Math.round(s.loss * 100)}%` : ''}`, x, y + 15, '600 11.5px "Golos Text", sans-serif', '#fff', 3.4); } else if (s.off) pill(`${last ? no : ''}?`, x, y - up(s.d), TONE.off, 12); });
+      q.F.steps.forEach(s => { const [x, y] = pt(s.d), last = s.d === end; if (!on && !last) return; if (s.chance !== undefined) { pill(`${last ? no : ''}${s.win ? s.chance >= 85 ? '✓' : '≈' : '✕'}`, x, y - up(s.d), TONE[tn(s.chance)], small ? 11 : 12.5); if (on && !small && cam.k > .8) halo(`${Math.max(1, s.days)} дн.${s.loss >= .005 ? `, −${Math.round(s.loss * 100)}%` : ''}`, x, y + 15, '600 11.5px "Golos Text", sans-serif', '#fff', 3.4); } else if (s.off) pill(`${last ? no : ''}?`, x, y - up(s.d), TONE.off, 12); });
     }
-    const a = D.A[D.cur]; if (a && a.path.length && !a.fn) { const last = a.path[a.path.length - 1]; for (const n of Sim.M.nb[last]) if (st.place && st.place[n] && !a.path.includes(n)) spot(n, 5 + wave * 2.5, 'rgba(255,255,255,.85)'); if (!st.calm) live = true; }
+    const a = D.A && D.A[D.cur]; if (a && a.path.length && !a.fn) { const last = a.path[a.path.length - 1]; for (const n of Sim.M.nb[last]) if (st.place && st.place[n] && !a.path.includes(n)) spot(n, 5 + wave * 2.5, 'rgba(255,255,255,.85)'); if (!st.calm) live = true; }
   }
   let BI = {}; const setIcons = o => { for (const k in o) BI[k] = new Path2D(o[k]); };
   let stacks = [];

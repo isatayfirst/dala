@@ -248,6 +248,7 @@ html.calm :is(*,*::before,*::after){animation:none!important;transition:none!imp
 /* подсказка над районом карты */
 #tip:has(.dtip){width:20rem}
 #tip .dtip .who{display:flex;align-items:center;gap:.4rem;font-weight:600}#tip .dtip .who em{color:var(--bad);font-style:normal}
+#tip .plate .pt{display:flex;flex-wrap:wrap;gap:.1rem .6rem;align-items:baseline;justify-content:space-between}#tip .plate .pt b{font-size:1rem}#tip .plate .pt span{font-weight:600;font-size:.86rem}#tip .dtip .row.no{color:var(--bad);font-weight:600}#tip:has(.plate){width:16.5rem;pointer-events:none}
 #tip .dtip .row{color:var(--mut);font-size:.82rem;margin-top:.15rem}
 #tip .dtip h4{margin:.55rem 0 .25rem;font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#tip .dtip h4 small{text-transform:none;letter-spacing:0;font-weight:400}
 #tip .dtip .g{display:flex;flex-wrap:wrap;gap:.25rem}
