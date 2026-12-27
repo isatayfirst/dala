@@ -105,3 +105,5 @@ body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--nav) + var(--safe) + 
 .atr{flex-wrap:nowrap!important;overflow-x:auto}.ats{flex-wrap:nowrap}.ats,.tpl,.at1,.addar{flex:none}.tpl{margin:0;flex-wrap:nowrap}.tpl small{white-space:nowrap}.dtop{flex-wrap:wrap!important}#army.wide:has(.ats){max-height:60vh}.thr2 .cards{grid-template-columns:1fr}.pst .tools{flex-wrap:wrap}.hsrc{flex-wrap:wrap}
 #army .idl{flex-wrap:wrap}#army .idl .gen3,#army .idl .dsay{flex:1 0 100%}#army .idl .dgo{margin-left:0}#army .dtop:has(>.x){flex-wrap:nowrap!important;align-items:flex-start}#army .dtop>.x{flex:none}.pre{flex-wrap:wrap;margin-left:0}.arl{flex-wrap:nowrap}
 body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
+
+.mscards,.mscards.two{grid-template-columns:1fr}

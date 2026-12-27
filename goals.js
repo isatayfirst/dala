@@ -29,19 +29,28 @@ const Goals = (() => {
     if (k === 'khan') return T(['Область', 'Платят дань', 'Кто', 'Держит', 'Бригад', 'Сила', 'Платит сама'], row(by(r => P[r].khan * 1e4 + Sim.strength(S, r)), r => [`<b>${P[r].khan}</b>`, cut(Sim.payers(S, r).map(name), 1), day(P[r].khanD), un(r).length, n0(Sim.strength(S, r)), S.r[r].lord ? name(S.r[r].lord) : '—']), per);
     return T(['Область', 'Очки', 'Люди', 'Районов', 'Бригад', 'Состав', 'Сила', 'Рынок', 'Наука', 'Союз'], row(by(r => Sim.score(S, r)), r => [`<b>${n0(Sim.score(S, r))}</b>`, popT(S.r[r].f.pop || 0), S.r[r].f.n || 0, un(r).length, force(r), n0(Sim.strength(S, r)), pc(P[r].econ), P[r].tech, S.r[r].bloc && S.bloc[S.r[r].bloc] ? u.esc(S.bloc[S.r[r].bloc].n) : '—']), per);
   }
+  // страница «Задания»: что делаем и из чего выбрать. Правила в missions.js
+  function tasks() {
+    const { S, me } = u, R = u.R, M = R.mis || { on: [], off: null, next: 0, n: 0 }, G = Missions.T;
+    const act = (m, i) => { const p = Missions.progress(Sim, S, me, m), g = G[m.k]; return `<div class="ms on"><b>${g.n}</b><p>${u.esc(g.d(m, S))}</p>${u.bar(p.v, 1)}<small>${p.t}, осталось ${u.n0(Math.max(0, m.e - S.day))} дн.</small><em>Награда: ${Missions.rewardText(m.q)}</em><button class="b s" data-a="mis" data-k="drop" data-v="${i}">Бросить</button></div>`; };
+    const slot = `<div class="ms free"><p>Место свободно.${M.off ? ' Выбери задание ниже.' : ` Новые задания через ${u.n0(Math.max(1, M.next - S.day))} дн.`}</p></div>`;
+    const off = m => { const g = G[m.k]; return `<button class="ms" data-a="mis" data-k="take" data-v="${M.off.indexOf(m)}"><b>${g.n}</b><p>${u.esc(g.d(m, S))}</p><em>Награда: ${Missions.rewardText(m.q)}</em><span class="b s p">Взять</span></button>`; };
+    return u.bx('mis', 'Выполняем', `<div class="mscards two">${Array.from({ length: Missions.SLOTS }, (_, i) => M.on[i] ? act(M.on[i], i) : slot).join('')}</div>`, `выполнено: ${M.n}`)
+      + (M.off && M.on.length < Missions.SLOTS ? u.bx('mis', 'Выбери одно', `<div class="mscards">${M.off.map(off).join('')}</div>`, `на каждое ${Missions.LIFE / 365} года`) : '');
+  }
   function panel() {
-    const { S, me } = u, W = Sim.ways(S), al = Sim.alive(S), k = u.pgs.win, all = al.slice().sort((a, b) => Sim.score(S, b) - Sim.score(S, a)), P = Sim.progress(S, me); if (k !== 'over' && k !== 'all' && !W.includes(k)) u.pgs.win = 'over';
+    const { S, me } = u, W = Sim.ways(S), al = Sim.alive(S), k = u.pgs.win === 'task' && !u.R.alive ? (u.pgs.win = 'over') : u.pgs.win, all = al.slice().sort((a, b) => Sim.score(S, b) - Sim.score(S, a)), P = Sim.progress(S, me); if (k !== 'task' && k !== 'over' && k !== 'all' && !W.includes(k)) u.pgs.win = 'over';
     const lead = k => { const [r, v] = al.map(r => [r, state(r, k)]).sort((a, b) => b[1][0] - a[1][0])[0]; return [r, v]; }, now = u.pgs.win;
-    const nav = u.pages('win', [['over', 'Обзор'], ...W.map(k => [k, WAY[k][1]]), ['all', 'Все области']]), head = [['Режим', Sim.conq(S) ? 'Завоевание' : 'Обычный'], ['Наше место', `${all.includes(me) ? all.indexOf(me) + 1 : '—'} из ${all.length}`], ['Подсчёт очков', `в ${S.y0 + Sim.NEED.years} году`]];
-    let b; if (now === 'over') b = u.bx('ways2', 'Побеждает тот, кто первым пройдёт любой из путей', `<div class="cards">${W.map(k => { const [v, t] = state(me, k), [r, q] = lead(k); return `<button class="wy2" data-a="pg" data-t="win" data-v="${k}">${u.ic(WAY[k][0])}<b>${WAY[k][2]}</b><strong>${t}</strong>${u.bar(v, 1)}<p>${state(me, k)[2]}</p><small>${r === me ? '<span class="good">Мы впереди всех</span>' : `Впереди: ${u.sw(r)} ${u.esc(S.r[r].s)}, ${q[1]}`}</small></button>`; }).join('')}</div>`) + `<p class="note pgw">Нажми на путь: там подробная таблица по всем областям. Если за ${Sim.NEED.years} лет никто не победит, решат очки.</p>`;
+    const nav = u.pages('win', [...(u.R.alive ? [['task', 'Задания', u.R.mis && u.R.mis.off ? '!' : 0]] : []), ['over', 'Победа'], ...W.map(k => [k, WAY[k][1]]), ['all', 'Все области']]), head = [['Режим', Sim.conq(S) ? 'Завоевание' : 'Обычный'], ['Наше место', `${all.includes(me) ? all.indexOf(me) + 1 : '—'} из ${all.length}`], ['Подсчёт очков', `в ${S.y0 + Sim.NEED.years} году`]];
+    let b; if (now === 'task') b = tasks(); else if (now === 'over') b = u.bx('ways2', 'Побеждает тот, кто первым пройдёт любой из путей', `<div class="cards">${W.map(k => { const [v, t] = state(me, k), [r, q] = lead(k); return `<button class="wy2" data-a="pg" data-t="win" data-v="${k}">${u.ic(WAY[k][0])}<b>${WAY[k][2]}</b><strong>${t}</strong>${u.bar(v, 1)}<p>${state(me, k)[2]}</p><small>${r === me ? '<span class="good">Мы впереди всех</span>' : `Впереди: ${u.sw(r)} ${u.esc(S.r[r].s)}, ${q[1]}`}</small></button>`; }).join('')}</div>`) + `<p class="note pgw">Нажми на путь: там подробная таблица по всем областям. Если за ${Sim.NEED.years} лет никто не победит, решат очки.</p>`;
     else if (now === 'all') b = u.bx('rank2', 'Все области', table('', al), `очки складываются из людей, дохода, науки и рынка`);
     else {
       const [v, t, d] = state(me, now), x = now === 'tech' && P.tech >= 25 && !P.projOn && u.R.alive ? '<button class="b p" data-a="proj">Запустить проект «Будущее»</button>' : '';
       const c3 = now === 'caps' ? `<div class="c3">${Sim.CAPS.map(d => { const o = S.d[d].o, g = S.u.filter(x => x.d === d && !Sim.war(S, x.o, o)).length; return `<button class="it" data-a="dis" data-v="${d}"><b>${u.esc(Sim.D0[d].n)}</b><small>${u.sw(o)} ${o === me ? 'наш' : u.esc(S.r[o].s)}, бригад: ${g}</small></button>`; }).join('')}</div>` : '';
       b = u.bx('goal1', WAY[now][2], `<div class="gl1">${u.ic(WAY[now][0])}<p>${d}</p><strong>${t}</strong>${u.bar(v, 1)}</div>${c3}${x}`) + u.bx('rank2', 'Все области на этом пути', table(now, al));
     }
-    return ['Как победить', nav + b, head];
+    return [now === 'task' ? 'Задания' : 'Как победить', nav + b, head];
   }
   const LAST = { dom: 'Страна объединена', econ: 'Победа на рынке', peace: 'Победа миром', tech: 'Победа наукой', caps: 'Три столицы в одних руках', khan: 'Великий хан всей степи', score: 'Время вышло' };
-  return { attach(x) { u = x; }, panel, state, WAY, LAST, A: { glp(d) { pg += +d.v; u.paint(1); } }, reset() { pg = 0; } };
+  return { attach(x) { u = x; }, panel, state, WAY, LAST, A: { glp(d) { pg += +d.v; u.paint(1); }, mis(d) { u.go({ t: 'mis', k: d.k, i: +d.v }); } }, reset() { pg = 0; } };
 })();

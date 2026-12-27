@@ -3,7 +3,7 @@
 // Случайность берётся из S.seed, поэтому одинаковые команды дают одинаковый мир: на этом позже строится онлайн.
 const Sim = (() => {
   if (typeof DATA === 'undefined' && typeof require !== 'undefined') globalThis.DATA = require('./data.js');
-  if (typeof require !== 'undefined') { require('./events.js'); for (const f of ['./district-focus.js', './revolt-text.js', './startups.js']) try { require(f); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; } require('./districts.js'); }
+  if (typeof require !== 'undefined') { require('./events.js'); for (const f of ['./district-focus.js', './revolt-text.js', './startups.js', './missions.js']) try { require(f); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; } require('./districts.js'); }
   const M = { nb: {}, c: {}, dist: {} };          // карта: соседи, центры, расстояния
   const GOODS = ['food', 'fuel', 'metal'];
   const PRICE = { food: .011, fuel: .021, metal: .013 };  // млрд ₸ за единицу
@@ -337,7 +337,7 @@ const Sim = (() => {
       // стройка
       const bs = (1 + gm(R, 'build') + f.prk.build) * (R.money < -60 ? .3 : 1); const sl = slots(S, id);
       for (let k = 0; k < Math.min(sl, R.q.length); k++) if (!S.d[R.q[k].d].bt) R.q[k].p += bs; // в бою стройка стоит
-      R.q = R.q.filter(p => { if (S.d[p.d].o !== id) return false; if (p.p >= DATA.buildings[p.b].t) { S.d[p.d].b[p.b] = (S.d[p.d].b[p.b] || 0) + 1; caring(S, p.d, 15); if (isHum(S, id)) log(S, `Построено: ${DATA.buildings[p.b].n.toLowerCase()}, ${D0[p.d].n}`, 'b', [id]); return false; } return true; });
+      R.q = R.q.filter(p => { if (S.d[p.d].o !== id) return false; if (p.p >= DATA.buildings[p.b].t) { S.d[p.d].b[p.b] = (S.d[p.d].b[p.b] || 0) + 1; caring(S, p.d, 15); Missions.built(R); if (isHum(S, id)) log(S, `Построено: ${DATA.buildings[p.b].n.toLowerCase()}, ${D0[p.d].n}`, 'b', [id]); return false; } return true; });
       // набор
       const rs = 1 + (f.bases >= 3 ? 1 : 0) + (f.bases >= 6 ? 1 : 0), rsp = 1 + Math.min(.6, T[id].fact * .04);
       for (let k = 0; k < Math.min(rs, R.rq.length); k++) R.rq[k].p += rsp;
@@ -1218,6 +1218,7 @@ const Sim = (() => {
       case 'step': return has(S.d, c.d) && int(c.n, 0, 4);
       case 'free': return has(S.d, c.d) && (c.lead === 0 || c.lead === 1);
       case 'loan': return c.v === 1 || c.v === -1;
+      case 'mis': return (c.k === 'take' || c.k === 'drop') && int(c.i, 0, 2);
       case 'suwant': return c.g === '' || GOODS.includes(c.g);
       case 'sugrow': return GOODS.includes(c.g);
       case 'capital': return has(S.d, c.d);
@@ -1276,6 +1277,7 @@ const Sim = (() => {
       case 'growco': { const q = S.co[c.c]; if (S.d[q.d].o !== id && !(q.sh[id] > 50)) return no('Нужен контроль больше 50%'); if (q.l + CO_STEP > CO_MAX) return no('Предел роста'); const k = growPrice(S, q); if (R.money < k) return no(`Нужно ${Math.round(k)} млрд ₸`); R.money -= k; q.l = Math.round((q.l + CO_STEP) * 100) / 100; return yes(`${q.n}: доход и выпуск выросли`); }
       case 'suwant': return suWant(S, id, c.g);
       case 'sugrow': return suGrow(S, id, c.g);
+      case 'mis': return Missions.cmd(API, S, id, c);
       case 'loan': {
         const debt = R.debt || 0;
         if (c.v > 0) { if (debt + LOAN > loanLimit(S, id)) return no('Лимит долга исчерпан'); R.debt = debt + LOAN; R.money += LOAN; return yes(`Взят заём: ${LOAN} млрд ₸`); }
@@ -1969,7 +1971,7 @@ const Sim = (() => {
 
   // ---------- один день ----------
   function tick(S) {
-    S.day++; events(S); dailyEcon(S); districts(S); lows(S); ways(S); startups(S); military(S); if (S.day % 30 === 0) desert(S);
+    S.day++; events(S); dailyEcon(S); districts(S); lows(S); ways(S); startups(S); military(S); Missions.day(API, S); if (S.day % 30 === 0) desert(S);
     if (S.day % 7 === 0) for (const k in S.rel) { const [a, b] = k.split('|'); if (!S.r[a] || !S.r[b]) continue; let t = (ally(S, a, b) ? 60 : 0) + (trade(S, a, b) ? 22 : 0) + (pact(S, a, b) ? 12 : 0) - (S.r[a].threat + S.r[b].threat) * .6; if (S.r[a].rival === b || S.r[b].rival === a) t -= 28; t += gm(S.r[a], 'charm') + gm(S.r[b], 'charm'); if (war(S, a, b)) t = -80; S.rel[k] += clamp(t - S.rel[k], -1, 1) * .55; }
     if (S.day % 7 === 0) { const al = alive(S); for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) { const k = key(al[i], al[j]); if (S.rel[k] === undefined) S.rel[k] = 0; } for (const k in S.trade) { const [a, b] = k.split('|'); if (rel(S, a, b) < -30) { delete S.trade[k]; log(S, `Торговля прекращена: ${nm(S, a)} и ${nm(S, b)}`, 'd', [a, b]); } } }
     helpDay(S);
@@ -1981,6 +1983,7 @@ const Sim = (() => {
     if (S.day % 10 === 0) victory(S);
     if (typeof AI !== 'undefined') AI.tick(S);
   }
-  return { BRK, liar, bound, soon, invited, conq, need, ways: ways4, CAPS, capsOf, payers, khanNeed, arrows, arrowOf, GO, goWhy, goTrim, tacWhy, tacHint, outlook, aimPath, flankPlan, frontPlan, feintPlan, freeUnits, hike, busy, musters, musterWhy, musterPlan, musterIds, edge, loud, baits, spotFor, foesNear, FEINT, KEEP2, guardPlan, GLS, explain, HP, HPUR, isHelp, helpFor, helpWorth, helpMax, helpWhy, helpMind, helpT, EXT, slotParts, extCost, extWhy, extBar, SPEC, SPK, suits, maxOf, specHint, specWhy, LOSS, FILL, FILLK, TAC, TACCD, tacK, terms, subs, termT, ransom, lordWhy, FREEDOM, TERMMAX, fairTerms, termWhy, yieldWhy, release, WAY, wayAreas, wayBase, wayHard, wayNeed, wayShut, wayRise, wayPull, wayNear, wooWhy, wooGain, inWay, locked, lockedT, LOW, FATE, fateOn, tribOn, lowAt, isLowOffer, lowDay, lowList, lowInc, lowCost, lowTime, lowName, lowWhy, lowRate, lowGain, lowForce, lowBrig, lowAskWhy, lowRiseWhy, lowCalmWhy, lowFireWhy, lowProbeWhy, lowSendWhy, hostKind, secFor, seat, unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, defendX, planOf, planShare, callWhy, GOALS, forecast, battleInfo, WIDTH, widthOf, dig, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor, suCan, suStep, suBusy, growCost, growWhy };
+  const API = { BRK, liar, bound, soon, invited, conq, need, ways: ways4, CAPS, capsOf, payers, khanNeed, arrows, arrowOf, GO, goWhy, goTrim, tacWhy, tacHint, outlook, aimPath, flankPlan, frontPlan, feintPlan, freeUnits, hike, busy, musters, musterWhy, musterPlan, musterIds, edge, loud, baits, spotFor, foesNear, FEINT, KEEP2, guardPlan, GLS, explain, HP, HPUR, isHelp, helpFor, helpWorth, helpMax, helpWhy, helpMind, helpT, EXT, slotParts, extCost, extWhy, extBar, SPEC, SPK, suits, maxOf, specHint, specWhy, LOSS, FILL, FILLK, TAC, TACCD, tacK, terms, subs, termT, ransom, lordWhy, FREEDOM, TERMMAX, fairTerms, termWhy, yieldWhy, release, WAY, wayAreas, wayBase, wayHard, wayNeed, wayShut, wayRise, wayPull, wayNear, wooWhy, wooGain, inWay, locked, lockedT, LOW, FATE, fateOn, tribOn, lowAt, isLowOffer, lowDay, lowList, lowInc, lowCost, lowTime, lowName, lowWhy, lowRate, lowGain, lowForce, lowBrig, lowAskWhy, lowRiseWhy, lowCalmWhy, lowFireWhy, lowProbeWhy, lowSendWhy, hostKind, secFor, seat, unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, defendX, planOf, planShare, callWhy, GOALS, forecast, battleInfo, WIDTH, widthOf, dig, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor, suCan, suStep, suBusy, growCost, growWhy };
+  return API;
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
