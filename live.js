@@ -23,9 +23,9 @@ const Live = (() => {
     return facts[y] = out;
   }
   function title(o) {
-    const c = ui.cfg(), q = count(c.y)[o], G = DATA.regions[o], ak = DATA.akimRows(o, `${c.y}-01-01`), first = q.n.startsWith('Область'), kind = '<small>Область</small>';
+    const c = ui.cfg(), q = count(c.y)[o], G = DATA.regions[o], ak = DATA.akimRows(o, `${c.y}-01-01`), kind = '<small>облысы</small>';
     const row = (k, v, cl = '') => `<div><dt>${k}</dt><dd class="${cl}">${v}</dd></div>`, words = q.s.split(/(?<=-)|\s+/);
-    box.innerHTML = `<div class="card"><h2>${first ? kind : ''}${words.map((w, i) => `<span><b style="--i:${i}">${esc(w)}</b></span>`).join('')}${first ? '' : kind.replace('О', 'о')}</h2>
+    box.innerHTML = `<div class="card"><h2>${words.map((w, i) => `<span><b style="--i:${i}">${esc(w)}</b></span>`).join('')}${/облысы$/.test(q.n) ? kind : ''}</h2>
       <p>${esc(G.trait)}</p>
       <dl>${ak.map(a => row(ak.length > 1 ? `Аким, ${a[0] === 'Область' ? 'область' : esc(a[0])}` : 'Аким', esc(a[1]))).join('')}${row('Население', ui.popT(q.pop))}${row('Богатство', q.rich)}${row('Сложность', ...HARD[q.hard])}</dl>
       <button class="b p" data-live="play">Играть за эту область</button><p class="yr0">${c.y} год, соперники: ${esc(DATA.difficulty.find(d => d.id === c.diff).n.toLowerCase())}</p></div>`;
