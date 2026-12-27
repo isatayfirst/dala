@@ -128,3 +128,4 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 @media(max-width:380px){.menu .tile b{font-size:.74rem}}
 
 @media(max-width:860px),(max-height:500px){.nwb{grid-template-columns:1fr}.nwl button{padding:.35rem .45rem}.nwl b{font-size:.82rem}}
+#modal .mo.idc{width:100%;max-width:26rem;max-height:100%;overflow-y:auto}.idc .bk{width:100%}.idc>.b{width:100%;min-height:2.75rem}

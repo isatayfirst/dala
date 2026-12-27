@@ -50,20 +50,28 @@ const Passport = (() => {
   const stamp = at => `<svg class="stamp" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="ring" d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1 -86 0"/></defs><circle cx="60" cy="60" r="56"/><circle cx="60" cy="60" r="51" class="thin"/><circle cx="60" cy="60" r="35" class="thin"/><text class="arc"><textPath href="#ring" textLength="262">ДАЛА • БИТВА ОБЛАСТЕЙ • </textPath></text><text x="60" y="${at ? 57 : 65}" class="mid">${at ? 'ВЫДАНО' : 'АКИМ'}</text><text x="60" y="71" class="mid d">${esc(at || '')}</text></svg>`;
   const cover = p => `<span class="cov"><strong>Дала</strong><i>${p.sign ? FIcons.svg(p.sign) : FIcons.svg('horns')}</i><small>Удостоверение акима</small><em>${esc(p.name || 'Новое')}</em></span>`;
   const time = d => { const y = Math.floor(d / 365), m = Math.floor(d % 365 / 30); return y ? `${y} ${ui.plural(y, 'год', 'года', 'лет')}${m && m < 12 ? ` ${m} мес.` : ''}` : `${Math.max(1, m)} мес.`; };
-  function book(p) {
-    const R = p.id ? Profiles.record(p.id) : { n: 0, wins: 0, won: {} }, none = '<span class="nil">пока нет</span>', land = r => esc(DATA.regions[r].s);
+  const NONE = { n: 0, wins: 0, won: {} }, num = p => p.id ? p.id.slice(0, 4).toUpperCase() : p.no || '••••';
+  // R: послужной список, seal: ставить ли печать (на бланке её ещё нет)
+  function book(p, R = p.id ? Profiles.record(p.id) : NONE, seal = !draft) {
+    const none = '<span class="nil">пока нет</span>', land = r => esc(DATA.regions[r].s);
     const ways = [['dom', 'swords', 'войной'], ['econ', 'coin', 'деньгами'], ['peace', 'dove', 'миром'], ['tech', 'flask', 'наукой'], ...(R.won.score ? [['score', 'clock', 'очками']] : [])];
     return `<div class="bk" style="--c:${p.col}"><div class="pg rt">${WAVES}<h3>Послужной список</h3><div class="cnts"><div><b>${R.n}</b><span>${ui.plural(R.n, 'партия', 'партии', 'партий')}</span></div><div><b>${R.wins}</b><span>${ui.plural(R.wins, 'победа', 'победы', 'побед')}</span></div></div>
       <div class="wk">${ways.map(([k, i, t]) => `<div class="${R.won[k] ? 'got' : ''}">${FIcons.svg(i)}<b>${R.won[k] || 0}</b><span>${t}</span></div>`).join('')}</div>
       <dl><div><dt>Любимая область</dt><dd>${R.love ? land(R.love) : none}</dd></div><div><dt>Самая долгая партия</dt><dd>${R.long ? time(R.long.d) : none}</dd></div></dl></div>
-      <div class="leaf"><div class="pg lf">${WAVES}<header><b>Дала</b><span>Удостоверение акима</span></header><div class="fc">${face(p)}</div><div class="idn"><small>Имя</small><p class="nm">${ink(p.name)}</p><dl><div><dt>Должность</dt><dd>Аким</dd></div><div><dt>Номер</dt><dd>${p.id ? p.id.slice(0, 4).toUpperCase() : '••••'}</dd></div></dl></div>${draft ? '' : stamp(p.at)}</div>${cover(p)}</div></div>`;
+      <div class="leaf"><div class="pg lf">${WAVES}<header><b>Дала</b><span>Удостоверение акима</span></header><div class="fc">${face(p)}</div><div class="idn"><small>Имя</small><p class="nm">${ink(p.name)}</p><dl><div><dt>Должность</dt><dd>Аким</dd></div><div><dt>Номер</dt><dd>${num(p)}</dd></div></dl></div>${seal ? stamp(p.at) : ''}</div>${cover(p)}</div></div>`;
   }
+  // ---------- корочка соперника по сети ----------
+  // что о своём удостоверении уходит в комнату
+  const share = p => { const R = Profiles.record(p.id); return { sign: p.sign, photo: p.photo, at: p.at, no: num(p), rec: { n: R.n, wins: R.wins, won: R.won, love: R.love, long: R.long ? R.long.d : 0 } }; };
+  const card = c => { const R = c.rec || NONE; return book(c, { ...R, love: DATA.regions[R.love] ? R.love : null, long: R.long ? { d: R.long } : null }, true); };
+  const mini = (c, r) => { const R = c.rec || NONE; return `<button class="idm" data-a="idcard" data-v="${esc(r)}" style="--c:${esc(c.col)}" title="Открыть корочку целиком"><span class="fc">${face(c)}</span><span class="t"><small>Удостоверение акима${c.no ? ` № ${esc(c.no)}` : ''}</small><b>${esc(c.name)}</b><em>${R.n} ${ui.plural(R.n, 'партия', 'партии', 'партий')}, ${R.wins} ${ui.plural(R.wins, 'победа', 'победы', 'побед')}</em></span><span class="o">Открыть</span></button>`; };
+
   // остальные удостоверения лежат веером, последним чистый бланк
   function fan(l) {
     const n = l.length + 1, step = Math.min(8.6, 36 / Math.max(1, n - 1)), mid = (n - 1) / 2, at = i => `--x:${((i - mid) * step).toFixed(2)}rem;--y:${(Math.pow(Math.abs(i - mid) / Math.max(1, mid), 2) * 1.3).toFixed(2)}rem;--r:${((i - mid) * Math.min(5, 16 / n)).toFixed(1)}deg`;
     return `<div class="fan">${l.map((p, i) => `<button class="cv" data-p="pick" data-v="${esc(p.id)}" style="--c:${p.col};${at(i)}" aria-label="Взять удостоверение: ${esc(p.name)}">${cover(p)}</button>`).join('')}<button class="cv blank" data-p="new" style="${at(n - 1)}"><span class="cov"><i>+</i><small>Новое удостоверение</small></span></button></div>`;
   }
-  const form = d => `<form class="issue" data-f="pass"><div class="f1"><label><span>Имя</span><input name="name" maxlength="20" value="${esc(d.name)}" placeholder="Как тебя звать" autocomplete="off" spellcheck="false"></label><p class="note">Имя и цвет увидят друзья в комнате. Фото остаётся только в этом браузере.</p><div class="acts">${Profiles.list().length ? '<button type="button" class="b" data-p="cancel">Отмена</button>' : ''}<button class="b p">${d.id ? 'Выдать заново' : 'Выдать'} <kbd>Enter</kbd></button></div></div>
+  const form = d => `<form class="issue" data-f="pass"><div class="f1"><label><span>Имя</span><input name="name" maxlength="20" value="${esc(d.name)}" placeholder="Как тебя звать" autocomplete="off" spellcheck="false"></label><p class="note">Имя, цвет, фото и послужной список увидят игроки в твоей комнате.</p><div class="acts">${Profiles.list().length ? '<button type="button" class="b" data-p="cancel">Отмена</button>' : ''}<button class="b p">${d.id ? 'Выдать заново' : 'Выдать'} <kbd>Enter</kbd></button></div></div>
     <div class="f2"><div role="group" aria-label="Цвет"><span>Цвет</span><div class="cols">${Profiles.COLORS.map(([c, n]) => `<button type="button" data-p="col" data-v="${c}" style="--c:${c}" title="${n}" aria-label="${n}" aria-pressed="${c === d.col}"></button>`).join('')}</div></div>
     <div role="group" aria-label="Значок или фото"><span>Значок или фото</span><div class="sgs"><button type="button" data-p="sign" data-v="" title="Первая буква имени" aria-pressed="${!d.sign && !d.photo}"><b>А</b></button>${SIGNS.map((s, i) => `<button type="button" data-p="sign" data-v="${s}" title="${NAMES[i]}" aria-label="${NAMES[i]}" aria-pressed="${!d.photo && s === d.sign}">${FIcons.svg(s)}</button>`).join('')}<label class="pic${d.photo ? ' on' : ''}" title="Своё фото">${ui.ic('user')}<span>Фото</span><input type="file" accept="image/*"></label></div></div></div></form>`;
 
@@ -165,5 +173,5 @@ const Passport = (() => {
     if (e.code === 'KeyN') { e.preventDefault(); fresh(q('.cv.blank')); }
     else if (arrow) { const l = Profiles.list(), i = l.findIndex(p => p.id === Profiles.current().id), p = l[(i + arrow + l.length) % l.length]; if (l.length > 1) { e.preventDefault(); take(q(`.cv[data-v="${p.id}"]`)); } }
   });
-  return { attach(x) { ui = x; }, open };
+  return { attach(x) { ui = x; }, open, share, card, mini };
 })();

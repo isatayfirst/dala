@@ -208,3 +208,4 @@ html.home-2 .menu .tile small,html.home-2 .menu .tile kbd{display:none}
 #panel .hwl{grid-template-columns:1fr 1fr;gap:.45rem}#panel .hwl li{align-content:start;background:var(--card);border-radius:.5rem;padding:.5rem .7rem}
 #panel .queue .ls>.slot:last-child:nth-child(odd){grid-column:1/-1}
 #panel[data-tab=one] .acts2 .cards{gap:.25rem}#panel[data-tab=one] .acts2 .cd{padding-block:.14rem;row-gap:0}#panel[data-tab=one] .acts2 .cd :is(small,em){line-height:1.14}
+#panel[data-tab=one] .bd:has(.contrib) .idm{padding-block:.1rem}#panel[data-tab=one] .bd:has(.contrib) .idm .fc{width:2rem;height:2.4rem;margin:.1rem}#panel[data-tab=one] .bd:has(.contrib) .idm .fc b{font-size:1.2rem}#panel[data-tab=one] .bd:has(.contrib) .idm :is(small,em){display:none}
