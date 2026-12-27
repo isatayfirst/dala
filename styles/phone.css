@@ -154,7 +154,7 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 
 /* рынок на телефоне: весь экран, две страницы, акции одна под другой */
 #panel[data-tab=market]{top:var(--toph);border-radius:0}#panel[data-tab=market] .bd{padding-top:0;display:flex;flex-direction:column}#panel[data-tab=market] .bd>*{flex:none}#panel[data-tab=market] dl{font-size:.82rem}#panel[data-tab=market]>header dl{gap:0 .9rem}
-.mkg+.mkg{border-top:1px dashed var(--rl)}.mkg{gap:.4rem;padding:.9rem .9rem}.mkc{height:6.5rem;margin-top:.6rem}:is(.mkg,.mkl,.crt) .b.s,.mev .b.s{min-height:2.75rem}
+.mks{display:grid;gap:.6rem}.mkg{gap:.4rem;padding:.9rem .9rem}.mkc{height:6.5rem;margin-top:.6rem}:is(.mkg,.mkl,.crt) .b.s,.mev .b.s{min-height:2.75rem}
 .mkl{flex-wrap:wrap;gap:.5rem 1rem;padding:.8rem .9rem}.mkl p{flex:1;justify-content:space-between}.mkl .acts{flex:1 0 100%}
 .mkt{display:grid;grid-template-columns:1fr 1fr}.mkt .seg{grid-column:1/-1}.mkt .seg button{font-size:.8rem;padding:.2rem}.mkt select,.mkt>.b{min-height:2.75rem}.mkt>.b{grid-column:1/-1;grid-row:3}
 .mkls{display:grid;gap:.6rem}.crt{padding:1.2rem 1.2rem 1.15rem;gap:.6rem}.crt::after{inset:.62rem}.cps{height:1.7rem}.crf b{font-size:1rem}.mkb{display:block;min-height:max-content}.mkls{margin-top:.6rem}.crt{min-height:0}.mnm>b.lg{font-size:.98rem}

@@ -604,30 +604,31 @@ body:has(#panel[data-tab=log]:not([hidden])) :is(#card,#modes,#guide,#feed,#army
 .picking .ech path{opacity:.2}.picking .ech path.hot{opacity:.45}.picking .ech path.lit{opacity:1;stroke:#fff;stroke-width:3}
 .endb{justify-self:start}
 
-/* рынок: ценные бумаги. На тёмном столе лента котировок и акции: узорная рамка цвета области, печать, десять купонов */
+/* рынок: ценные бумаги. Бумажные только акции: узорная рамка цвета области, печать, десять купонов */
 #panel[data-tab=market]{--pp:#f2eddc;--ik:#1b2a2f;--sf:#5b6664;--rl:rgba(27,42,47,.2);--serif:'Noto Serif',Georgia,serif}
-#panel[data-tab=market] :is(.mkg,.mkl,.crt){color:var(--ik)}#panel[data-tab=market] :is(.mkg,.mkl,.crt) .good{color:#1c6a47}#panel[data-tab=market] :is(.mkg,.mkl,.crt) .bad{color:#b3202e}
+/* товары и займы в цвете самого окна */
+#panel[data-tab=market] :is(.mkg,.mkl){--pp:var(--pan);--ik:var(--ink);--sf:var(--mut);--rl:var(--line);background:var(--pan);border-radius:var(--r)}
+#panel[data-tab=market] :is(.mkg,.mkl,.crt){color:var(--ik)}#panel[data-tab=market] .crt .good{color:#1c6a47}#panel[data-tab=market] .crt .bad{color:#b3202e}
 .mkdefs{position:absolute}#mkrose{fill:none;stroke:currentColor;stroke-width:.8}
-/* кнопки на бумаге */
+/* кнопки */
 :is(.mkg,.mkl,.crt) .b.s{min-height:1.85rem;padding:.1rem .45rem;font-size:.84rem;color:var(--ink);background:#21454e;white-space:nowrap}:is(.mkg,.mkl,.crt) .b.s:hover:not(:disabled){background:#356a75}
 :is(.mkg,.mkl,.crt) .b.s.p{background:var(--gold);color:var(--dark)}:is(.mkg,.mkl,.crt) .b.s.p:hover:not(:disabled){background:#f4c564}
 #panel[data-tab=market] .crt .b.s .good{color:var(--good)}#panel[data-tab=market] .crt .b.s .bad{color:var(--bad)}
-.mkg .b.auto,.mkg .b.auto:hover:not(:disabled){flex:0 0 auto;background:none!important;color:var(--sf);box-shadow:inset 0 0 0 1.5px var(--rl)}.mkg .b.auto.on,.mkg .b.auto.on:hover:not(:disabled){color:#1c6a47;box-shadow:inset 0 0 0 2px #1c6a47}
-/* лента котировок: одна бумажная полоса с дырочками по краям */
-.mks{background:var(--pp);--hole:radial-gradient(circle,#17343b 0 .14rem,transparent .16rem)}
-.mkg{display:flex;flex-direction:column;gap:.2rem;padding:.35rem .8rem .4rem;background:var(--hole) 0 0/.8rem .5rem repeat-x,var(--hole) 0 100%/.8rem .5rem repeat-x;padding-block:.65rem}
-.mkg header{display:flex;align-items:baseline;gap:.4rem}.mkg header>.i{align-self:center;width:1.3rem;height:1.3rem;color:var(--ik)}.mkg header h3{font:700 1.05rem/1.1 var(--serif)}.mkg header small{flex:1;font-size:.82rem;white-space:nowrap;color:var(--sf)}.mkg header small b{color:var(--ik)}
+.mkg .b.auto,.mkg .b.auto:hover:not(:disabled){flex:0 0 auto;background:none!important;color:var(--sf);box-shadow:inset 0 0 0 1.5px var(--rl)}.mkg .b.auto.on,.mkg .b.auto.on:hover:not(:disabled){color:var(--good);box-shadow:inset 0 0 0 2px var(--good)}
+/* товары */
+.mkg{display:flex;flex-direction:column;gap:.2rem;padding:.6rem .8rem .65rem}
+.mkg header{display:flex;align-items:baseline;gap:.4rem}.mkg header>.i{align-self:center;width:1.3rem;height:1.3rem;color:var(--ik)}.mkg header h3{font:700 1.05rem/1.1 var(--t)}.mkg header small{flex:1;font-size:.82rem;white-space:nowrap;color:var(--sf)}.mkg header small b{color:var(--ik)}
 .mkg strong{font:700 1.4rem/1 var(--t);white-space:nowrap}.mkg strong i{font-size:.7rem;margin-right:.25rem;vertical-align:.25em}
-.mev span{overflow:hidden}.mev{display:flex;align-items:center;justify-content:space-between;gap:.4rem;min-height:1.7rem;font-size:.8rem;line-height:1.15;color:var(--sf)}.mev b{font-weight:700;color:#8a4a06}.mev:has(b){color:var(--ik)}.mev .b.s{flex:none;min-height:1.6rem;padding:0 .5rem;font-size:.8rem}.mev>.good{white-space:nowrap}
+.mev span{overflow:hidden}.mev{display:flex;align-items:center;justify-content:space-between;gap:.4rem;min-height:1.7rem;font-size:.8rem;line-height:1.15;color:var(--sf)}.mev b{font-weight:700;color:var(--gold)}.mev:has(b){color:var(--ik)}.mev .b.s{flex:none;min-height:1.6rem;padding:0 .5rem;font-size:.8rem}.mev>.good{white-space:nowrap}
 .mkc{margin:0;display:flex;flex-direction:column;flex:1;min-height:0}.plot{position:relative;flex:1;min-height:2rem;margin-top:.45rem;border-bottom:1px solid var(--rl)}
 .plot svg{position:absolute;inset:0;width:100%;height:100%;fill:none}.plot svg *{vector-effect:non-scaling-stroke}
-.plot .nz{stroke:var(--sf);stroke-width:1;stroke-dasharray:2 4}.plot .pl2{stroke:#0d6480;stroke-width:2;stroke-linejoin:round}.plot .mar{fill:#0d6480;opacity:.12}
-.plot .fz{fill:#c9780c;opacity:.22}.plot .fm{stroke:#a85c05;stroke-width:2;stroke-dasharray:5 4}.plot rect{fill:transparent}.plot rect:hover{fill:rgba(27,42,47,.12)}
-.dotn{position:absolute;width:.55rem;height:.55rem;margin:-.275rem;border-radius:50%;background:#0d6480;box-shadow:0 0 0 2px var(--pp);pointer-events:none}
-.plot small{position:absolute;font-size:.7rem;line-height:1;color:var(--sf);pointer-events:none;background:rgba(242,237,220,.8)}.plot .nrm{left:0;translate:0 -115%}.plot .nrm.dn{translate:0 25%}
-.mkc figcaption{position:relative;display:flex;justify-content:space-between;font-size:.7rem;line-height:1.2;color:var(--sf);padding-top:.1rem}.mkc figcaption span:last-of-type{position:relative}.mkc figcaption em{position:absolute;right:0;color:#8a4a06}
-/* расписка о займе */
-.mkl{display:flex;align-items:center;gap:1rem;background:var(--pp);padding:.35rem .8rem}.mkl h3{font:700 1rem/1.1 var(--serif)}.mkl p{display:flex;gap:1rem;font-size:.86rem;color:var(--sf);white-space:nowrap}.mkl p b{color:var(--ik)}
+.plot .nz{stroke:var(--sf);stroke-width:1;stroke-dasharray:2 4}.plot .pl2{stroke:var(--aqua);stroke-width:2;stroke-linejoin:round}.plot .mar{fill:var(--aqua);opacity:.14}
+.plot .fz{fill:var(--gold);opacity:.22}.plot .fm{stroke:var(--gold);stroke-width:2;stroke-dasharray:5 4}.plot rect{fill:transparent}.plot rect:hover{fill:rgba(243,245,239,.12)}
+.dotn{position:absolute;width:.55rem;height:.55rem;margin:-.275rem;border-radius:50%;background:var(--aqua);box-shadow:0 0 0 2px var(--pp);pointer-events:none}
+.plot small{position:absolute;font-size:.7rem;line-height:1;color:var(--sf);pointer-events:none;background:rgba(23,52,59,.8)}.plot .nrm{left:0;translate:0 -115%}.plot .nrm.dn{translate:0 25%}
+.mkc figcaption{position:relative;display:flex;justify-content:space-between;font-size:.7rem;line-height:1.2;color:var(--sf);padding-top:.1rem}.mkc figcaption span:last-of-type{position:relative}.mkc figcaption em{position:absolute;right:0;color:var(--gold)}
+/* займы */
+.mkl{display:flex;align-items:center;gap:1rem;padding:.35rem .8rem}.mkl h3{font:700 1rem/1.1 var(--t)}.mkl p{display:flex;gap:1rem;font-size:.86rem;color:var(--sf);white-space:nowrap}.mkl p b{color:var(--ik)}
 /* фильтры */
 .mkb{display:flex;flex-direction:column;min-height:0;gap:.5rem}.mkt{display:flex;align-items:center;gap:.45rem}.mkt select{min-height:2.1rem;padding:0 .5rem;font-size:.84rem;border-color:transparent;background:var(--card)}.mkt>.b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--card)}.mkt>.b.on{background:var(--felt)}
 .mkp{background:var(--pan);border-radius:.5rem;padding:.8rem}
