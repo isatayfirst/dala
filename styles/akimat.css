@@ -1,0 +1,74 @@
+/* «Область»: здание акимата в сумерках. Этажи — законы, двери — советник, слева удостоверение и стела, внизу площадь. Вид и размещение вместе. */
+#panel[data-tab=region]{--wall:#8d7355;--wall2:#7b6349;--frame:#4c3b2c;--glass:#2a5663;--lamp:#ffd27a}
+#panel[data-tab=region] .bd{position:relative;gap:0;padding:0;background:linear-gradient(#24525e,#3d7480 45%,#c08a5c 82%,#d49a62);color:#f4f3ea}
+/* холмы за зданием */
+#panel[data-tab=region] .bd::before{content:"";position:absolute;inset:auto 0 0;height:46%;background:radial-gradient(60% 70% at 12% 100%,#2f5a55 99%,transparent),radial-gradient(70% 55% at 80% 100%,#3a665c 99%,transparent);pointer-events:none}
+.kyard,.khall,.ksqr{position:relative}
+
+/* удостоверение */
+.kpass{display:grid;color:#efcf8e;background:linear-gradient(100deg,rgba(0,0,0,.4),rgba(0,0,0,.04) 6%,rgba(255,255,255,.1) 10%,rgba(0,0,0,0) 34%,rgba(0,0,0,.18)),color-mix(in srgb,var(--c,#5d6f73) 78%,#0c1518);border-radius:.3rem .7rem .7rem .3rem;box-shadow:0 .5rem 1.1rem rgba(6,18,22,.45),inset 0 0 0 1px rgba(255,255,255,.16);transition:translate .2s cubic-bezier(.2,.8,.3,1),rotate .2s}
+.kpass:hover{translate:0 -.25rem;rotate:-1deg}.kpass .fc{position:static;font-size:.6em}.kpass.no .fc{background:#41555a}
+.kpass .t{display:grid}.kpass small{font-size:.8rem;line-height:1.2}.kpass b{font:600 1rem/1.2 var(--u);color:#fff}.kpass .t>b{overflow:hidden;text-overflow:ellipsis}.kpass .fc b{font-size:2.6rem}
+.kpass em{justify-self:center;font-weight:700;font-size:.82rem;padding:.2rem .8rem .25rem;border-radius:1rem;background:#efcf8e;color:#1d2b2f}
+
+/* стела на въезде */
+.stele{background:linear-gradient(90deg,color-mix(in srgb,var(--me) 62%,#1c3339),color-mix(in srgb,var(--me) 45%,#1c3339));border-top:.3rem solid #efcf8e;color:#fff}
+.stele h3{font:600 1rem/1.2 var(--u);margin:0}.stele p{margin:0;font-size:.86rem;line-height:1.32}#panel .stele dl{display:grid;gap:.35rem;margin:0}#panel .stele dl div{display:block}#panel .stele dt{font-size:.78rem;line-height:1.2;color:#f3dcd2}#panel .stele dd{margin:0;font-weight:600;font-size:.86rem;line-height:1.2}
+
+/* здание */
+.kroof{position:relative;display:grid;place-items:end center}
+.kgab{position:absolute;left:50%;bottom:0;width:17rem;height:100%;translate:-50% 0;display:grid;place-items:center;padding-top:.6rem;background:var(--wall2);clip-path:polygon(50% 0,100% 62%,100% 100%,0 100%,0 62%);color:#f3d9a4}.kgab .fi{width:1.6rem;height:1.6rem;margin-bottom:.9rem}
+.kroof>b{position:relative;font:600 .8rem/1 var(--u);letter-spacing:.14em;text-transform:uppercase;color:#fff3da;padding-bottom:.3rem}
+.kroof::after{content:"";position:absolute;inset:auto -.45rem -.3rem;height:.35rem;border-radius:.1rem;background:#b2946d}
+.kflag{position:absolute;left:12%;bottom:0;width:.18rem;height:100%;background:#e8dcc4}.kflag::after{content:"";position:absolute;left:100%;top:0;width:2.9rem;height:1.6rem;background:linear-gradient(90deg,rgba(0,0,0,.16),transparent 30%,rgba(255,255,255,.18) 55%,transparent 80%),var(--me);transform-origin:0 50%;animation:akflag 3.4s ease-in-out infinite}
+@keyframes akflag{50%{transform:skewY(5deg) scaleX(.93)}}
+.kflr,.kgrd{position:relative;display:grid;background:var(--wall)}.kflr:nth-of-type(odd){background:color-mix(in srgb,var(--wall) 88%,#fff)}
+.khall .klbl{display:grid;align-content:center;color:#fffaf0}.khall .klbl .fi{width:1.6rem;height:1.6rem;color:#ffe2a6}.khall .klbl b{font-weight:700;font-size:.92rem;line-height:1.15}.khall .klbl small{font-size:.75rem;line-height:1.15;color:#ffe7bd}
+.kwin,.kdoor{display:flex;flex-direction:column;justify-content:center;gap:.1rem;background:linear-gradient(160deg,#3a6b78,var(--glass) 55%);color:#f3f8f6;box-shadow:0 0 0 .16rem var(--frame);transition:background-color .25s,box-shadow .25s,filter .15s}
+.kwin{position:relative;border-radius:.15rem;margin-bottom:.12rem}.kwin::after{content:"";position:absolute;left:-.4rem;right:-.4rem;top:calc(100% + .14rem);height:.22rem;border-radius:.1rem;background:#c9ad84}
+.kwin b,.kdoor b{font-weight:700;font-size:.9rem;line-height:1.15}.kwin small,.kdoor small{font-size:.77rem;line-height:1.2;color:#dbe8e8}.kwin small span{display:inline-block;max-width:100%}.kwin .good{color:#a9ecc2}.kwin .bad{color:#ffc0b2}
+:is(.kwin,.kdoor):hover:not(:disabled):not(.lit){filter:brightness(1.18)}:is(.kwin,.kdoor):active:not(:disabled){filter:brightness(.94)}
+.kwin:disabled{cursor:not-allowed;background:#3d5d64}.kwin:disabled :is(b,small,.good,.bad){color:#c3d1d1}
+:is(.kwin,.kdoor).lit{background:radial-gradient(90% 120% at 50% 0,#fff0c4,var(--lamp) 75%);color:#2a1d08;box-shadow:0 0 0 .16rem var(--frame),0 0 1.1rem .25rem rgba(255,206,110,.55);z-index:1}:is(.kwin,.kdoor).lit small{color:#4c3a18}.kwin.lit .good{color:#1c5a34}.kwin.lit .bad{color:#94241f}
+.kgrd{background:var(--wall2);border-top:.3rem solid #b2946d}
+.kdoor{border-radius:2.2rem 2.2rem 0 0;text-align:center;align-items:center}
+
+/* площадь перед входом */
+.ksqr{background:#1f444d;border-top:.3rem solid #b2946d}.ksqr h3{font:600 .92rem/1.2 var(--u);margin:0}
+.ksqr .chips{display:flex;flex-wrap:wrap;gap:.28rem .35rem}.ksqr .chips span{background:#30606b;color:#f3f8f6;font-weight:600;border-radius:.35rem}.ksqr .chips .good{color:#a9ecc2}.ksqr .chips .bad{color:#ffc0b2}.ksqr .chips .tm{box-shadow:inset 0 0 0 1px currentColor}
+
+/* удостоверение раскрывается */
+.idc.mine{perspective:110rem}
+
+@media (min-width:861px) and (min-height:501px){
+  #panel[data-tab=region]{--w:46rem;--h:43rem}
+  #panel[data-tab=region] .bd{grid-template-columns:12.8rem minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .kyard{display:flex;flex-direction:column;gap:.8rem;padding:1rem 0 0 .8rem;min-height:0}
+  .kpass{flex:none;justify-items:center;text-align:center;gap:.5rem;padding:.75rem .6rem .75rem 1rem}.kpass .fc{width:6.4rem;height:8rem}.kpass .t{grid-template-columns:minmax(0,1fr);gap:.25rem;width:100%}.kpass .t>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+  .stele{margin-top:auto;min-height:0;display:flex;flex-direction:column;gap:.5rem;padding:.7rem .8rem;border-radius:.3rem .3rem 0 0}
+  .khall{display:grid;grid-template-rows:4.6rem repeat(4,minmax(min-content,1fr)) minmax(min-content,1.15fr);margin:.7rem .9rem 0 1.1rem;min-height:0}
+  .kflr{grid-template-columns:5.8rem repeat(3,minmax(0,1fr));gap:.75rem;padding:.6rem .75rem .65rem .6rem}.kwin{padding:.22rem .45rem}
+  .khall .klbl{gap:.1rem}.kwin:has(span:nth-child(3)){padding-block:.1rem}
+  .kgrd{grid-template-columns:5.8rem repeat(5,minmax(0,1fr));gap:.55rem;padding:.6rem .75rem 0 .6rem}.kdoor{padding:.75rem .2rem .3rem}.kdoor b{font-size:.84rem}.kdoor small{font-size:.74rem;line-height:1.12}
+  .ksqr{grid-column:1/-1;display:grid;grid-template-columns:7rem minmax(0,1fr);gap:.6rem;align-items:center;padding:.6rem .9rem .7rem}.ksqr .chips span{font-size:.82rem;line-height:1.25;padding:.14rem .5rem}
+  /* поздняя игра: действует так много, что площадь растёт, а здание и удостоверение ужимаются */
+  #panel .bd:has(.ksqr .chips>:nth-child(15)) .khall{grid-template-rows:2.9rem repeat(4,minmax(min-content,1fr)) minmax(min-content,1.1fr);margin-top:.5rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kgab .fi{display:none}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kgab{width:13rem}
+  #panel .bd:has(.ksqr .chips>:nth-child(15)) .kflr{padding-block:.38rem .45rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kwin{padding-block:.08rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kwin b{font-size:.85rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kwin small{font-size:.74rem;line-height:1.12}
+  #panel .bd:has(.ksqr .chips>:nth-child(15)) .khall .klbl .fi{display:none}#panel .bd:has(.ksqr .chips>:nth-child(15)) .khall .klbl b{font-size:.88rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kgrd{padding-top:.4rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kdoor{padding-top:.5rem}
+  #panel .bd:has(.ksqr .chips>:nth-child(15)) .kyard{gap:.5rem;padding-top:.6rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kpass{grid-template-columns:auto minmax(0,1fr);align-items:center;text-align:left;padding:.5rem .4rem .5rem .8rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kpass .fc{width:3.6rem;height:4.5rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kpass .fc b{font-size:1.8rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kpass .t{justify-items:start}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kpass small{display:none}#panel .bd:has(.ksqr .chips>:nth-child(15)) .kpass .t>b{font-size:.85rem}
+  #panel .bd:has(.ksqr .chips>:nth-child(15)) .stele{gap:.35rem;padding:.5rem .7rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .stele p{font-size:.8rem;line-height:1.25}#panel .bd:has(.ksqr .chips>:nth-child(15)) .stele dl{gap:.2rem}
+  #panel .bd:has(.ksqr .chips>:nth-child(15)) .ksqr{padding-block:.45rem .5rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .ksqr .chips{gap:.2rem .25rem}#panel .bd:has(.ksqr .chips>:nth-child(15)) .ksqr .chips span{font-size:.75rem;line-height:1.2;padding:.08rem .38rem}
+  html:not(.calm) .idc.mine .bk{animation:akbook .62s cubic-bezier(.45,.05,.25,1) both}html:not(.calm) .idc.mine .leaf{animation:akleaf .7s cubic-bezier(.45,.05,.25,1) both}
+}
+@keyframes akbook{from{transform:translateX(-25%)}}@keyframes akleaf{from{transform:rotateY(180deg)}}
+@media (max-width:860px),(max-height:500px){
+  #panel[data-tab=region] .bd{display:block}
+  .kyard{display:grid;gap:.7rem;padding:.8rem .8rem 0}
+  .kpass{width:100%;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.9rem;padding:.7rem .8rem .7rem 1.1rem;text-align:left}.kpass .fc{width:4rem;height:5rem;margin:.2rem}.kpass .fc b{font-size:2rem}.kpass .t{gap:.2rem}.kpass em{justify-self:start;margin-top:.25rem}
+  .stele{display:grid;gap:.5rem;padding:.7rem .8rem .8rem;border-radius:.3rem}
+  .kroof{height:4.6rem}.khall{margin:1rem .8rem 0}
+  .kflr{grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem .65rem;padding:.7rem .7rem .9rem}.khall .klbl{grid-column:1/-1;display:flex;align-items:center;gap:.5rem}.khall .klbl small{margin-left:auto}
+  .kwin{padding:.45rem .45rem;min-height:4.6rem;justify-content:flex-start}.kwin b{font-size:.85rem;overflow-wrap:anywhere}
+  .kgrd{grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem;padding:.7rem .7rem 0}.kdoor{grid-column:span 2;min-height:5rem;padding:1rem .3rem .4rem}.kdoor:nth-of-type(n+4){grid-column:span 3}
+  .ksqr{padding:.8rem;display:grid;gap:.6rem}.ksqr .chips span{font-size:.82rem;padding:.2rem .55rem}
+}

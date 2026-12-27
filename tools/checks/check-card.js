@@ -22,24 +22,26 @@ const SIZES = [[1280, 720], [1366, 650], [1536, 730], [1920, 945], [2560, 1080]]
     const see = async (p, r) => { await p.keyboard.press('d'); await p.waitForTimeout(400); await p.click(`#panel [data-a=who][data-v=${r}]`); await p.waitForTimeout(900); };
     await see(a, 'akt'); await see(g, 'trk');
     for (const [p, who, other] of [[a, 'Габи', 'akt'], [g, 'Исатай', 'trk']]) {
-      ok(await p.$('#panel .idm img'), `нет фото ${who} в отношениях`); ok((await p.textContent('#panel .idm') || '').includes(who), `нет имени ${who}`);
+      ok(await p.$('#panel .fp img'), `нет фото ${who} в отношениях`); ok((await p.textContent('#panel .cvr') || '').includes(who), `нет имени ${who}`);
       for (const [width, height] of SIZES) {
         await p.setViewportSize({ width, height }); await p.waitForTimeout(400);
         const over = await p.evaluate(() => [...document.querySelectorAll('#panel .bd, #panel section')].filter(e => e.scrollHeight > e.clientHeight + 1).map(e => `${e.className} +${e.scrollHeight - e.clientHeight}`));
         if (over.length) bad.push(`${width}x${height} панель не вмещается: ${over.join(', ')}`);
         if (shots && p === a) await p.screenshot({ path: `${shots}/panel-${width}x${height}.png` });
-        await p.click('#panel .idm'); await p.waitForTimeout(500);
+        await p.click('#panel .fp'); await p.waitForTimeout(500);
         const out = await p.evaluate(() => { const r = document.querySelector('.idc').getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }); ok(!out, `${width}x${height}: корочка не влезает`);
         ok(await p.$('.idc .lf .fc img'), 'в раскрытой корочке нет фото'); ok((await p.textContent('.idc .cnts')).replace(/\s/g, '') === '2партии1победа', 'счёт: ' + await p.textContent('.idc .cnts'));
         if (shots && p === a) await p.screenshot({ path: `${shots}/card-${width}x${height}.png` });
         await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok(await p.isHidden('#modal'), 'Esc не закрывает корочку');
       }
     }
+    // живой игрок в списке: сосед только среди соседей, дальний в своей группе
+    for (const [p, r] of [[a, 'akt'], [g, 'trk']]) { const q = await p.evaluate(r => { const L = [...document.querySelectorAll('.rstr > *')], at = L.map((e, i) => e.dataset.v === r ? i : -1).filter(i => i >= 0); let h = ''; for (const e of L.slice(0, at[0] + 1)) if (e.matches('h3')) h = e.textContent; return { n: at.length, h, near: Sim.neighbours(game.S, game.S.me || (r === 'akt' ? 'trk' : 'akt')).includes(r) }; }, r); ok(q.n === 1 && q.h === (q.near ? 'Граничат с нами' : 'Реальные игроки'), `группа живого игрока ${r}: ${JSON.stringify(q)}`); }
     // ИИ: всё как было
-    await a.click('#panel [data-a=who][data-v=""]'); await a.click('#panel [data-a=who][data-v=kos]').catch(() => { }); await a.waitForTimeout(500); ok(!await a.$('#panel .idm'), 'корочка у ИИ');
+    await a.click('#panel [data-a=who][data-v=kos]').catch(() => { }); await a.waitForTimeout(500); ok(!await a.$('#panel .fp'), 'корочка у ИИ');
     // телефон: перезаход того же игрока
     await a.setViewportSize({ width: 390, height: 844 }); await a.reload(); await a.waitForTimeout(800); await a.click('[data-m=multi]'); await a.waitForTimeout(3000); await a.keyboard.press('d'); await a.waitForTimeout(500);
-    await a.click('#panel [data-a=who][data-v=akt]'); await a.waitForTimeout(800); if (shots) await a.screenshot({ path: `${shots}/phone-panel.png` }); await a.click('#panel .idm'); await a.waitForTimeout(500); if (shots) await a.screenshot({ path: `${shots}/phone-card.png` });
+    await a.click('#panel [data-a=who][data-v=akt]'); await a.waitForTimeout(800); if (shots) await a.screenshot({ path: `${shots}/phone-panel.png` }); await a.click('#panel .fp'); await a.waitForTimeout(500); if (shots) await a.screenshot({ path: `${shots}/phone-card.png` });
     // чужому корочку не отдают, лишнее и не-картинку не принимают
     const h = { 'X-Token': 'c'.repeat(48), 'Content-Type': 'application/json' };
     ok(!(await (await fetch(URL0 + 'api/card?k=1', { headers: h })).json()).card, 'корочка видна постороннему');

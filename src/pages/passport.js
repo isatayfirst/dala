@@ -64,7 +64,6 @@ const Passport = (() => {
   // что о своём удостоверении уходит в комнату
   const share = p => { const R = Profiles.record(p.id); return { sign: p.sign, photo: p.photo, at: p.at, no: num(p), rec: { n: R.n, wins: R.wins, won: R.won, love: R.love, long: R.long ? R.long.d : 0 } }; };
   const card = c => { const R = c.rec || NONE; return book(c, { ...R, love: DATA.regions[R.love] ? R.love : null, long: R.long ? { d: R.long } : null }, true); };
-  const mini = (c, r) => { const R = c.rec || NONE; return `<button class="idm" data-a="idcard" data-v="${esc(r)}" style="--c:${esc(c.col)}" title="Открыть корочку целиком"><span class="fc">${face(c)}</span><span class="t"><small>Удостоверение акима${c.no ? ` № ${esc(c.no)}` : ''}</small><b>${esc(c.name)}</b><em>${R.n} ${ui.plural(R.n, 'партия', 'партии', 'партий')}, ${R.wins} ${ui.plural(R.wins, 'победа', 'победы', 'побед')}</em></span><span class="o">Открыть</span></button>`; };
 
   // остальные удостоверения лежат веером, последним чистый бланк
   function fan(l) {
@@ -173,5 +172,6 @@ const Passport = (() => {
     if (e.code === 'KeyN') { e.preventDefault(); fresh(q('.cv.blank')); }
     else if (arrow) { const l = Profiles.list(), i = l.findIndex(p => p.id === Profiles.current().id), p = l[(i + arrow + l.length) % l.length]; if (l.length > 1) { e.preventDefault(); take(q(`.cv[data-v="${p.id}"]`)); } }
   });
-  return { attach(x) { ui = x; }, open, share, card, mini };
+  const own = p => book(p, undefined, true); // своё удостоверение целиком, посреди партии
+  return { attach(x) { ui = x; }, open, share, card, own, face };
 })();
