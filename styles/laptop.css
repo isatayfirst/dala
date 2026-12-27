@@ -210,10 +210,12 @@ html.home-2 .menu .tile small,html.home-2 .menu .tile kbd{display:none}
 #panel[data-tab=one] .acts2 .cards{gap:.25rem}#panel[data-tab=one] .acts2 .cd{padding-block:.14rem;row-gap:0}#panel[data-tab=one] .acts2 .cd :is(small,em){line-height:1.14}
 
 /* газета: широкое окно от полосы разделов до правого края, без прокрутки */
-#panel[data-tab=log]{width:min(86rem,calc(100% - var(--rail) - 1.2rem));height:calc(100% - var(--toph) - 1.2rem)}
-#panel[data-tab=log] .bd{display:block;padding:.6rem 1.1rem .5rem}
-.gz-page{grid-template-columns:minmax(0,1.55fr) minmax(0,4fr);grid-template-rows:minmax(0,1fr)}.gz-page.one{grid-template-columns:1fr}.gz-main>.gz-faces{flex:1}
-.gz-cols{grid-template-columns:repeat(4,minmax(0,1fr))}.gz-col:last-child{padding-right:0}
-.gz-year{grid-template-columns:minmax(0,1.2fr) minmax(0,1.25fr) minmax(0,.8fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hl hl hl" "gr tb ev"}
-@media(max-height:680px){.gz-mast h1{font-size:2.4rem}.gz-mast h1 small{display:none}}
+#panel[data-tab=log]{width:min(90rem,calc(100% - var(--rail) - 1.2rem));height:calc(100% - var(--toph) - 1.2rem);border-radius:.2rem}
+#panel[data-tab=log] .bd{display:block;padding:.3rem 1.4rem .4rem}
+.gz-page{grid-template-columns:minmax(0,1.32fr) minmax(0,1.3fr) minmax(0,.86fr);grid-template-rows:minmax(0,1fr);gap:1.5rem;padding:.7rem 0 .6rem}.gz-page.one{grid-template-columns:1fr}
+.gz-stories{grid-template-columns:1fr 1fr;gap:.8rem 1.3rem}.gz-stories>:last-child:nth-child(odd){grid-column:1/-1}.gz-mid{overflow:hidden}
+.gz-mid>*{flex:none}.gz-mid>.gz-near{flex:1 0 auto;max-height:15rem}.gz-inner.full .gz-story,.gz-inner .gz-story{grid-column:auto}.gz-brief-box>div{grid-template-columns:1fr 1fr}
+.gz-mid{justify-content:space-between}.gz-side>:first-child{flex:1;display:flex;flex-direction:column}.gz-side .gz-rank{flex:1;align-content:space-between;margin-bottom:.6rem!important}.gz-rise{justify-content:space-between}.gz-rise>.gz-rank{flex:.9;align-content:space-between}
+.gz-inner{grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.5rem;padding:.7rem 0 .6rem}.gz-inner.just{grid-template-columns:1fr 1fr}.gz-inner.full{grid-template-columns:1fr}.gz-inner.full .gz-stories{grid-template-columns:repeat(3,minmax(0,1fr))}.gz-inner:not(.just) .gz-brief-box>div{grid-template-columns:1fr}
+.gz-year{grid-template-columns:minmax(0,1.1fr) minmax(0,1.25fr) minmax(0,.95fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"hl hl hl" "gr tb ev";gap:.8rem 1.5rem;padding:.2rem 0 .6rem}
 #panel[data-tab=one] .bd:has(.contrib) .idm{padding-block:.1rem}#panel[data-tab=one] .bd:has(.contrib) .idm .fc{width:2rem;height:2.4rem;margin:.1rem}#panel[data-tab=one] .bd:has(.contrib) .idm .fc b{font-size:1.2rem}#panel[data-tab=one] .bd:has(.contrib) .idm :is(small,em){display:none}

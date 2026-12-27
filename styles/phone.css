@@ -131,9 +131,15 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 
 /* газета на телефоне: весь экран, одна колонка, листается пальцем */
 #panel[data-tab=log]{left:0;right:0;width:auto;top:var(--toph);bottom:calc(var(--nav) + var(--safe));border-radius:0}
-#panel[data-tab=log] .bd{display:block;padding:.6rem .7rem}
-.gz{height:auto}#panel .gz h2{width:100%;flex:none;order:0}.gz-mast{grid-template-columns:1fr auto;gap:.3rem}.gz-mast h1{grid-row:1;grid-column:1/-1;font-size:2.2rem}.gz-mast>p{grid-row:2}.gz-mast>nav{grid-row:2}
-.gz-page,.gz-cols,.gz-year{grid-template-columns:minmax(0,1fr)}.gz-face>div{min-height:9rem;flex:none}
-.gz-col{padding:0 0 .6rem;border:0}.gz-col>div{grid-template-rows:none}.gz-note{min-height:2.8rem}
-.gz-year{grid-template-areas:"hl" "tb" "gr" "ev"}.gz-tab{border:0;padding:0}.gz-bars{height:5.5rem}.gz-graphs>div:last-child{grid-template-rows:none}.gz-tab td.gz-delta{width:3rem}.gz-events .gz-faces{display:none}
+#panel[data-tab=log] .bd{display:block;padding:.4rem .9rem .8rem}
+.gz{height:auto}#panel[data-tab=log] .gz h2{width:100%;flex:none;order:0;font-size:2.2rem}
+.gz-mast{grid-template-columns:1fr auto;gap:0 .3rem;padding-bottom:.5rem}.gz-mast h1{grid-area:1/1/2/3;justify-self:center;font-size:3.6rem}.gz-mast>p{grid-row:2}.gz-mast>nav{grid-row:2;gap:.2rem}.gz-x{position:absolute;right:.6rem;top:.6rem}.gz .seg.pgs button{min-height:2.6rem}
+.gz-strip{display:grid;padding:.5rem .8rem}.gz-strip button{width:100%;display:flex;gap:.4rem;min-height:1.8rem;align-items:center}.gz-strip em{margin-left:auto}
+.gz-page,.gz-inner,.gz-year,.gz-stories,.gz-brief-box>div{grid-template-columns:minmax(0,1fr)}.gz-page,.gz-inner,.gz-year{gap:1.4rem;padding:.9rem 0}.gz-stories{gap:.9rem}.gz-mid,.gz-side{gap:1.4rem}
+.gz-photo{flex:none;aspect-ratio:1.7}.gz-story{min-height:2.75rem;padding-bottom:.2rem}.gz-brief{min-height:2rem;align-content:center}
+.gz-nums{grid-template-columns:1fr 1fr}.gz-near li{grid-template-columns:6.4rem minmax(0,1fr) 2.6rem 6.6rem}
+.gz-foot{flex-wrap:wrap}.gz-foot button{min-height:2.75rem;min-width:2.75rem}.gz-foot nav:not(span+nav){order:-1;width:100%;justify-content:center}
+.gz-year{grid-template-areas:"hl" "gr" "tb" "ev"}.gz-hl{padding:.8rem;flex-wrap:wrap;gap:.2rem .9rem;margin:0 -.9rem}.gz-hl>div{flex-basis:100%}.gz-hl .gz-face{order:-1;margin-left:auto}.gz-hl>strong{order:-2}
+.gz-climb{flex:none;height:10rem}.gz-tab table{font-size:.84rem}.gz-tab :is(th,td){padding-left:.25rem}.gz-tab td.gz-spark{width:4.5rem}.gz-tab tbody tr{height:2.3rem}
+
 #modal .mo.idc{width:100%;max-width:26rem;max-height:100%;overflow-y:auto}.idc .bk{width:100%}.idc>.b{width:100%;min-height:2.75rem}
