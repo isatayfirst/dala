@@ -18,6 +18,15 @@ const TYPE = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript
 const rooms = new Map(), where = new Map(); // where: игрок → номер комнаты
 const playable = y => { const sc = DATA.scenarios.find(s => s.y === y); return sc ? Object.keys(DATA.regions).filter(r => !sc.merge[r]) : []; };
 const seats = cfg => cfg.way ? Object.keys(Sim.wayAreas(cfg.y)) : playable(cfg.y); // режим «из района»: один живой игрок на область
+const SIGNS = 'horns shanyrak yurt horse dombra mountain sun wheat rig rocket swords star'.split(' '), WAYS = ['dom', 'econ', 'peace', 'tech', 'score'];
+const PHOTO = 60000; // предел фото в корочке, знаков; браузер присылает JPEG 240×300
+// Корочка игрока приходит из его браузера: берём только известные поля известного вида
+function idCard(b) {
+  const int = (v, max) => Number.isInteger(v) && v > 0 ? Math.min(v, max) : 0, str = (v, re) => typeof v === 'string' && re.test(v) ? v : '', R = b.rec || {}, photo = String(b.photo || '');
+  if (photo && (photo.length > PHOTO || !/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo))) fail('Это фото не подходит');
+  return { sign: SIGNS.includes(b.sign) ? b.sign : '', photo, at: str(b.at, /^\d\d\.\d\d\.\d{4}$/), no: str(b.no, /^[0-9A-F]{4}$/),
+    rec: { n: int(R.n, 99999), wins: int(R.wins, 99999), won: Object.fromEntries(WAYS.map(w => [w, int((R.won || {})[w], 99999)])), love: typeof R.love === 'string' && Object.hasOwn(DATA.regions, R.love) ? R.love : null, long: int(R.long, 1e6) } };
+}
 const clean = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n);
 class Fail extends Error { }
 const fail = m => { throw new Fail(m); };
@@ -26,7 +35,7 @@ function touch(room) { room.v++; room.json = null; const w = room.wait; room.wai
 function mine(pid) { const room = rooms.get(where.get(pid)); if (!room) fail('Ты не в комнате'); return [room, room.players.get(pid)]; }
 function addPlayer(room, pid, name, col) {
   let n = name, i = 2; const taken = new Set([...room.players.values()].map(p => p.name)); while (taken.has(n)) n = `${name} ${i++}`;
-  room.players.set(pid, { pid, name: n, col: /^#[0-9a-f]{6}$/.test(col) ? col : null, region: null, d: null, ready: false, say: null, seen: Date.now(), open: 0, away: false }); where.set(pid, room.id); touch(room);
+  room.players.set(pid, { pid, name: n, col: /^#[0-9a-f]{6}$/.test(col) ? col : null, region: null, d: null, ready: false, say: null, seen: Date.now(), open: 0, away: false, k: ++room.noteId, card: null, cardV: 0 }); where.set(pid, room.id); touch(room);
 }
 function note(room, text) { room.note = { id: ++room.noteId, text }; touch(room); }
 
@@ -70,6 +79,10 @@ const API = {
     if (room.players.size >= seats(room.cfg).length) fail('Мест нет');
     if (room.pass !== String(b.pass ?? '').slice(0, 100)) fail('Неверный пароль');
     addPlayer(room, pid, name, b.col);
+  },
+  card(pid, name, b) {
+    const [room, p] = mine(pid), c = idCard(b); if (JSON.stringify(c) === JSON.stringify(p.card)) return; // та же: никого не тревожим
+    p.card = c; p.cardV++; touch(room);
   },
   'room/leave'(pid) { const [room] = mine(pid); drop(room, pid); },
   'lobby/pick'(pid, name, b) {
@@ -121,7 +134,7 @@ function view(room, pid) { // что видит один игрок
   if (!room) return '{"phase":"none"}';
   const p = room.players.get(pid), head = {
     v: room.v, phase: room.S ? 'game' : 'lobby', id: room.id, name: room.name, host: room.host === pid, cfg: room.cfg, you: p.region, ready: p.ready, speed: room.speed, note: room.note, lots: room.lots ? room.lots.map(({ pid: q, ...l }) => ({ ...l, you: q === pid })) : undefined,
-    players: [...room.players.values()].map(q => ({ name: q.name, col: q.col, region: q.region, d: q.d, ready: q.ready, away: q.away, say: q.say && { id: q.say.id, i: q.say.i }, host: q.pid === room.host, you: q === p }))
+    players: [...room.players.values()].map(q => ({ name: q.name, col: q.col, region: q.region, d: q.d, ready: q.ready, away: q.away, say: q.say && { id: q.say.id, i: q.say.i }, k: q.k, card: q.cardV, host: q.pid === room.host, you: q === p }))
   };
   const h = JSON.stringify(head); if (!room.S) return h;
   room.json = room.json || JSON.stringify({ ...room.S, marks: undefined, sec: undefined, hlp: undefined, of: undefined, go: undefined, mu: undefined }); // общая часть одна на всех; метки союза, тайная помощь и стрелы наступления у каждого свои
@@ -183,9 +196,13 @@ const server = http.createServer((req, res) => {
     const pid = crypto.createHash('sha256').update(token).digest('hex').slice(0, 24);
     if (what === 'sync') return sync(req, res, pid, +url.searchParams.get('v') || 0);
     if (what === 'rooms') return send(req, res, 200, JSON.stringify({ rooms: list(), mine: rooms.has(where.get(pid)) }));
+    if (what === 'card' && req.method === 'GET') { // корочку видят только соседи по комнате
+      const room = rooms.get(where.get(pid)), p = room && [...room.players.values()].find(q => q.k === +url.searchParams.get('k'));
+      return send(req, res, 200, JSON.stringify({ card: p && p.card }));
+    }
     if (req.method !== 'POST' || !Object.hasOwn(API, what)) return send(req, res, 404, '{"error":"Не найдено"}');
     let raw = '';
-    req.on('data', d => { raw += d; if (raw.length > 20000) req.destroy(); });
+    req.on('data', d => { raw += d; if (raw.length > (what === 'card' ? PHOTO + 20000 : 20000)) req.destroy(); });
     req.on('end', () => {
       try {
         const b = JSON.parse(raw || '{}') || {}, name = clean(b.me, 20) || 'Игрок';

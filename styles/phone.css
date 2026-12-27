@@ -136,3 +136,4 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 .gz-page,.gz-cols,.gz-year{grid-template-columns:minmax(0,1fr)}.gz-face>div{min-height:9rem;flex:none}
 .gz-col{padding:0 0 .6rem;border:0}.gz-col>div{grid-template-rows:none}.gz-note{min-height:2.8rem}
 .gz-year{grid-template-areas:"hl" "tb" "gr" "ev"}.gz-tab{border:0;padding:0}.gz-bars{height:5.5rem}.gz-graphs>div:last-child{grid-template-rows:none}.gz-tab td.gz-delta{width:3rem}.gz-events .gz-faces{display:none}
+#modal .mo.idc{width:100%;max-width:26rem;max-height:100%;overflow-y:auto}.idc .bk{width:100%}.idc>.b{width:100%;min-height:2.75rem}

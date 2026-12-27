@@ -45,8 +45,18 @@ const Net = (() => {
     if (g === gen) timer = setTimeout(() => refresh(g), 2000);
   }
 
+  // ---------- корочки соперников ----------
+  // Свою отдаём серверу при входе, чужую берём, когда на неё смотрят, и помним, пока не сменится
+  const cards = new Map();
+  function card(r) { // корочка живого соперника в области r; нет там игрока — null
+    const p = inGame && room && room.players.find(x => x.region === r && !x.you); if (!p) return null;
+    const key = p.k + ':' + p.card;
+    if (p.card && !cards.has(key)) { cards.set(key, null); api('card?k=' + p.k).then(x => { if (x.card) { cards.set(key, x.card); ui.repaint(); } else cards.delete(key); }, () => cards.delete(key)); }
+    return { ...cards.get(key), name: p.name, col: p.col || '#3f6fb5' };
+  }
+
   // ---------- комната ----------
-  function enterRoom() { stop(); v = 0; noteSeen = 0; inGame = false; seen = null; answered.ev.clear(); answered.of.clear(); answered.split.clear(); answered.ask.clear(); poll(gen); }
+  function enterRoom() { cards.clear(); if (me) api('card', Passport.share(me)).catch(() => { }); stop(); v = 0; noteSeen = 0; inGame = false; seen = null; answered.ev.clear(); answered.of.clear(); answered.split.clear(); answered.ask.clear(); poll(gen); }
   async function poll(g) {
     let wait = 0;
     try {
@@ -157,7 +167,7 @@ const Net = (() => {
   document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.c === 'pick') { act('lobby/pick', { region: e.target.value || null }); e.target.blur(); } if (e.target.dataset && e.target.dataset.c === 'pickd') { act('lobby/pick', { d: e.target.value || null }); e.target.blur(); } });
 
   return {
-    attach(x) { ui = x; }, open, show, cmd, time, leave,
+    attach(x) { ui = x; }, open, show, cmd, time, leave, card,
     mapPick(r, d) {
       if (screen !== 'lobby' || !room) return; const q = room.players.find(p => p.region === r && !p.you), no = m => { ui.say(m, 1); Sound.play('no'); }; if (q) return no(`Здесь уже ${q.name}. Выбери другую область`);
       if (room.cfg.way) { const l = Sim.wayAreas(room.cfg.y)[r]; if (!l) return no('Эта область слишком мала для такого старта'); if (!l.includes(d)) return no('Это центр области, его предстоит взять'); }
