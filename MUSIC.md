@@ -1,7 +1,7 @@
 # Музыка и звуки
 
-## Музыка
-Все записи взяты из проекта Musopen и выложены под CC0 (свободны и произведение, и сама запись). Здесь они перекодированы в Opus 64 кбит/с с выровненной громкостью.
+## Классика
+Все классические записи взяты из проекта Musopen и выложены под CC0 (свободны и произведение, и сама запись). Здесь они перекодированы в Opus 64 кбит/с с выровненной громкостью.
 
 - Оркестр и квартеты: https://archive.org/details/MusopenKickstarterRecordings
 - Шопен: https://archive.org/details/musopen-chopin
@@ -36,8 +36,28 @@
 | rimsky-easter.ogg | Римский-Корсаков | Светлый праздник | война | MusopenKickstarterRecordings: Russian Easter Festival Overture |
 | chopin-polonaise-53.ogg | Шопен | Героический полонез, op. 53 | война | musopen-chopin: PolonaiseOp.53InAFlatMajorheroic.mp3 |
 
+## Рок
+Музыка Kevin MacLeod (incompetech.com), лицензия Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Играть и распространять можно, автора нужно указывать. Записи перекодированы в Opus 80 кбит/с с выровненной громкостью.
+
+Источник: https://incompetech.com
+
+| Файл | Название | Ссылка |
+|---|---|---|
+| rock-exhilarate.ogg | Exhilarate | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Exhilarate.mp3 |
+| rock-summon-the-rawk.ogg | Summon the Rawk | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Summon%20the%20Rawk.mp3 |
+| rock-noise-attack.ogg | Noise Attack | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Noise%20Attack.mp3 |
+| rock-bet-you-can.ogg | Bet You Can | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bet%20You%20Can.mp3 |
+| rock-ready-aim-fire.ogg | Ready Aim Fire | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ready%20Aim%20Fire.mp3 |
+| rock-motherlode.ogg | Motherlode | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Motherlode.mp3 |
+| rock-metalmania.ogg | Metalmania | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Metalmania.mp3 |
+| rock-big-rock.ogg | Big Rock | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Big%20Rock.mp3 |
+| rock-breakdown.ogg | Breakdown | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Breakdown.mp3 |
+| rock-gearhead.ogg | Gearhead | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Gearhead.mp3 |
+| rock-hotrock.ogg | Hotrock | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Hotrock.mp3 |
+| rock-take-the-lead.ogg | Take the Lead | https://incompetech.com/music/royalty-free/mp3-royaltyfree/Take%20the%20Lead.mp3 |
+
 ## Главная тема
-В главном меню играет главная тема сериала «Наследники» (Николас Брителл, `music/succession-main-title.mp3`), а с началом партии она плавно уходит, и дальше играет классика. Это не CC0, а запись под авторским правом (HBO). Файл лежит в репозитории по решению команды, риск жалобы правообладателя мы приняли сами. Если трек придётся убрать, без него меню просто играет классику.
+В главном меню играет главная тема сериала «Наследники» (Николас Брителл, `music/succession-main-title.mp3`), а с началом партии она плавно уходит, и дальше играют классика и рок (по выбору в настройках). Это не CC0, а запись под авторским правом (HBO). Файл лежит в репозитории по решению команды, риск жалобы правообладателя мы приняли сами. Если трек придётся убрать, без него меню просто играет классику.
 
 ## Звуковые эффекты
 Чужих файлов нет: все эффекты синтезируются кодом игры в `audio.js`.
