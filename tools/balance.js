@@ -2,7 +2,7 @@
 // Запуск: node tools/balance.js [режим] [лет] [партий] [год старта] [папка игры]
 // Режимы: ai — играют только соперники; save — за область играет бот, который развивается и копит; invest — бот, который ещё и скупает доли.
 const path = require('path'), [mode = 'ai', years = 5, games = 3, start = 2026, dir = path.join(__dirname, '..'), only = ''] = process.argv.slice(2), at = f => path.resolve(dir, f);
-globalThis.DATA = require(at('data.js')); const Sim = globalThis.Sim = require(at('sim.js')); globalThis.AI = require(at('ai.js')); Sim.init(require(at('map.json')));
+globalThis.DATA = require(at('src/data/data.js')); const Sim = globalThis.Sim = require(at('src/engine/sim.js')); globalThis.AI = require(at('src/engine/ai.js')); Sim.init(require(at('src/data/map.json')));
 
 function bot(S, id) { // простой толковый игрок: развивает казну, держит мир, по желанию скупает доли
   const R = S.r[id], go = c => Sim.cmd(S, id, c); if (!R.alive) return;
