@@ -48,7 +48,7 @@ const Pages = (() => {
     const vol = (k, t, d) => { const v = Math.round(S[k] * 100); return row(t, d, `<div class="sl"><input type="range" min="0" max="100" value="${v}" data-s="${k}" aria-label="${t}" ${S.muted ? 'disabled' : ''}><output>${v}%</output></div>`, S.muted ? 'wide mute' : 'wide'); };
     const part = (t, b) => `<section><h3>${t}</h3>${b}</section>`;
     return page('Настройки', `<div class="opts">${part('Звук', flip('Звук', 'Музыка и эффекты сразу.', 'data-m="sound"', !S.muted)
-      + vol('music', 'Громкость музыки', 'Классика в партии и тема в меню.') + vol('sfx', 'Громкость эффектов', 'Домбра, барабаны, нажатия кнопок.')
+      + (A.hasRock() ? row('Стиль музыки', 'Что играет в партии. Рок: Kevin MacLeod (incompetech.com), CC BY 4.0.', seg('Стиль музыки', 'data-m="style"', S.style, [['classic', 'Классика'], ['rock', 'Рок'], ['all', 'Всё']]), 'wide') : '') + vol('music', 'Громкость музыки', 'Музыка в партии и тема в меню.') + vol('sfx', 'Громкость эффектов', 'Домбра, барабаны, нажатия кнопок.')
       + row('Мелодия', song ? esc(song) : 'Сейчас ничего не играет.', `<button class="b" data-m="next" ${song ? '' : 'disabled'}>Другая мелодия</button>`, 'wide'))}${part('Экран и карта', (full.can() ? flip('Полный экран', 'Игра без вкладок и рамок браузера.', 'data-m="full"', full.on()) : '')
       + opt('g3d', 'Объёмная карта', 'Здания и фигурки в 3D. На слабом компьютере лучше выключить.') + opt('anim', 'Анимация', 'Плавные перелёты карты, смена страниц, мигание боёв.'))}${part('Игра', opt('guide', 'Первые шаги', 'Подсказка в углу карты: что сделать дальше.')
       + row('Скорость на старте', 'С ней пойдёт время, когда снимешь паузу в начале партии.', seg('Скорость на старте', 'data-m="opt" data-k="spd"', o.spd, [1, 2, 3, 4, 5].map(n => [n, n])), 'wide')
@@ -69,6 +69,7 @@ const Pages = (() => {
     else if (k === 'help') Howto.open();
     else if (k === 'next') { sound().next(); if (onSettings()) drawSettings(); }
     else if (k === 'sound') { Sound.set({ muted: v !== '1' }); drawSettings(); }
+    else if (k === 'style') { Sound.set({ style: v }); drawSettings(); }
     else if (k === 'full') full.set(v === '1');
     else if (k === 'prev') sound().prev();
     else if (k === 'toggle') sound().toggle();
