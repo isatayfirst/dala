@@ -9,7 +9,7 @@ OUT=$(mktemp -d)
 git archive HEAD | tar -x -C "$OUT"
 cd "$OUT"
 # сайту нужны только файлы игры
-rm -rf gemini tools server.js start.bat package.json *.md
+rm -rf prototypes docs tools server.js start.bat package.json *.md
 cat > vercel.json <<'JSON'
 {
   "rewrites": [
