@@ -199,3 +199,4 @@ html.home-2 .menu .tile{height:3.8rem;flex-direction:row;align-items:center;just
 html.home-2 .menu .tile .i{margin:0;width:1.6rem;height:1.6rem;flex:none}html.home-2 .menu .tile b{font-size:.92rem}
 html.home-2 .menu .tile small,html.home-2 .menu .tile kbd{display:none}
 #panel[data-tab=one] .acts2 .cards{gap:.4rem}#panel[data-tab=one] .about .kv{padding:.1rem 0}
+#panel[data-tab=one] .acts2 .cards:has(>:nth-child(7)){gap:.3rem}#panel[data-tab=one] .acts2 .cards:has(>:nth-child(7)) .cd{padding-block:.2rem}

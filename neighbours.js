@@ -90,7 +90,7 @@ const Neigh = (() => {
     }
   }
   function day(A, S) {
-    for (const o of S.of.filter(o => o.t === 'nbr' && o.e <= S.day)) if (o.k !== 'sale' && S.r[o.a].alive && !A.war(S, o.a, o.b)) { A.addRel(S, o.a, o.b, -4); remember(A, S, o.a, o.b, 'ignore', -6); A.log(S, `${A.nm(S, o.a)} не дождались ответа на просьбу`, 'd', [o.b]); }
+    for (const o of S.of.filter(o => o.t === 'nbr' && o.e <= S.day)) if (o.k !== 'sale' && S.r[o.a].alive && !A.war(S, o.a, o.b)) { A.addRel(S, o.a, o.b, -4); remember(A, S, o.a, o.b, 'ignore', -6); A.log(S, `Просьба осталась без ответа: ${A.nm(S, o.a)}`, 'd', [o.b]); }
     for (const h of S.hum) {
       if (!can(A, S, h)) continue;
       const q = S.nbq || (S.nbq = {}); if (q[h] === undefined) q[h] = S.day + FIRST;

@@ -107,3 +107,6 @@ body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--nav) + var(--safe) + 
 body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 
 .mscards,.mscards.two{grid-template-columns:1fr}
+/* на телефоне итоги года короче и не стоят поверх обучения и полосы стрел */
+#feed .yr ul{display:none}body:has(#feed>div) #guide{display:none}body:has(#army.wide:not([hidden])) #feed .yr{display:none}
+@media(orientation:landscape){body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + 3.6rem)}#feed .yr .row{display:none}#feed{max-height:calc(100% - var(--toph) - 3.6rem);overflow:hidden}}
