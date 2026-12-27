@@ -1,6 +1,6 @@
 # Как продолжить: пауза, армия, стройка, соседи
 
-> **27 декабря 2026 файлы разложены по папкам.** Ниже имена файлов часто даны без пути, ищи так: `sim.js`, `ai.js`, `missions.js`, `neighbours.js`, `joint.js` в `src/engine/`; `data.js`, `districts.js`, `district-focus.js`, `events.js`, `revolt-text.js`, `startups.js`, `kz.js`, `map.json` в `src/data/`; `render.js`, `view3d.js`, `view3d-kit.js`, `bloc-name.js`, `front.js`, `orders.js`, `buildmap.js`, `live.js` в `src/map/`; `ui.js`, `net.js`, `audio.js`, `icons.js`, `goals.js`, `news.js`, `year.js` в `src/ui/`; `pages.js`, `passport.js`, `solo.js`, `howto.js` в `src/pages/`; стили в `styles/`; `test-*.js` в `tools/tests/`, `check-*.js` в `tools/checks/`. `server.js`, `index.html` и `start.bat` остались в корне.
+> **27 декабря 2026 файлы разложены по папкам.** Ниже имена файлов часто даны без пути, ищи так: `sim.js`, `ai.js`, `missions.js`, `neighbours.js`, `joint.js` в `src/engine/`; `data.js`, `districts.js`, `district-focus.js`, `events.js`, `revolt-text.js`, `startups.js`, `kz.js`, `map.json` в `src/data/`; `render.js`, `view3d.js`, `view3d-kit.js`, `bloc-name.js`, `front.js`, `orders.js`, `buildmap.js`, `live.js` в `src/map/`; `ui.js`, `net.js`, `audio.js`, `icons.js`, `goals.js`, `troops.js`, `news.js`, `year.js` в `src/ui/`; `pages.js`, `passport.js`, `solo.js`, `howto.js` в `src/pages/`; стили в `styles/`; `test-*.js` в `tools/tests/`, `check-*.js` в `tools/checks/`. `server.js`, `index.html` и `start.bat` остались в корне.
 
 Этот файл для друга Isatay и его ИИ. Он описывает большую работу, начатую 26 декабря 2026 года: что уже готово, что осталось и как это должно работать. Прочитай его целиком, прежде чем менять код.
 
@@ -342,3 +342,13 @@ node tools/balance.js ai 5 3 баланс: режим ИИ, 5 лет, 3 парт
 - «Рано мириться» больше не висит вечно у войны, начатой в день 0.
 - **Выбрал ИИ:** 10 дней на ответ, 1–2 бригады охраны, слова «Перевес у нас / Силы почти равны / Перевес у врага». Баланс боёв не менялся.
 - Проверки: `tools/tests/test-brief.js`, `tools/checks/check-orders.js`.
+
+## Новый вид «Армии» (27.12, ветка claude/project-thread-idgevt)
+
+Правила не менялись, только раздел. Код страниц переехал из `ui.js` и `front.js` в `src/ui/troops.js` (модуль `Troops`), вид в `styles/troops.css` (ноутбук и телефон вместе). Общий расчёт стрел, табличка и полоса внизу остались в `front.js` и `orders.js`.
+
+- Страниц четыре вместо шести: «Войска» (состояние, бригады и набор вместе), «Наступление», «Оборона», «Войны». Ключи в `pgs.army`: `over`, `go`, `def`, `wars`.
+- Бригада — фишка: зелёная полоска состав, жёлтая дух, в углу одна главная метка дела, цифра слева — номер армии, звезда — элитная.
+- Пояснения живут в подсказках `data-tip="tr:…"` (`Troops.tip`): `u` бригада, `t` род войск, `g` прибор.
+- Листание общее: `cut(ключ, список, по сколько)` и действие `trp`.
+- Классы с частыми именами идут с приставкой `a-` и `t-`, чтобы не ловить чужие стили.
