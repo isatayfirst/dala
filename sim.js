@@ -107,6 +107,7 @@ const Sim = (() => {
       const R = S.r[id], m = {}, add = o => { for (const k in o) m[k] = (m[k] || 0) + o[k]; };
       add(DATA.regions[id].m);
       for (const t in R.tech) { const e = DATA.tech[t].m; for (const k in e) m[k] = (m[k] || 0) + e[k] * R.tech[t]; }
+      for (const t in R.doc || {}) add(DATA.doctrines[t][R.doc[t]].m);
       for (const f of R.foc.done) { const F = focus(id, f); if (F && F.m) add(F.m); }
       for (const [, q] of specials(S, id)) add(q.m); // особые здания в своих и взятых районах
       for (const p in R.pol) add(DATA.policies[p].o[R.pol[p]][1]);
@@ -123,6 +124,9 @@ const Sim = (() => {
   }
   const focusList = id => DATA.focusCommon.concat(DATA.focusOwn[id], DATA.focusOwn2[id]);
   const focus = (id, f) => focusList(id).find(x => x.id === f);
+  const focusShut = (R, F) => !!F.ex && !R.foc.done.includes(F.id) && (R.foc.done.includes(F.ex) || R.foc.cur === F.ex); // выбран соседний путь развилки
+  const focusReady = (R, F) => !R.foc.done.includes(F.id) && !focusShut(R, F) && (F.any ? F.p.some(p => R.foc.done.includes(p)) : (F.p || []).every(p => R.foc.done.includes(p)));
+  const docWhy = (R, t) => (R.doc || {})[t] !== undefined ? 'Путь уже выбран' : R.tech[t] < DATA.DOC_AT ? `Откроется на ${DATA.DOC_AT}-м уровне ветки` : '';
   const ftime = (R, F) => Math.round(F.t * (1 + .09 * R.foc.done.length)); // чем больше пройдено, тем дольше следующий шаг
   const gm = (R, k) => R.m[k] || 0;
 
@@ -365,7 +369,7 @@ const Sim = (() => {
       }
       f.mk = mk; R.mkA = (R.mkA || 0) * .9 + mk * .1; f.total = f.net + mk;
       R.money += f.total; R.sci += 0; R.infl = Math.min(300, R.infl + f.infl);
-      if (R.res) { R.sciP = (R.sciP || 0); const L = R.tech[R.res]; R.sciP += f.sci + Math.min(R.sci, f.sci); R.sci = Math.max(0, R.sci - f.sci); if (R.sciP >= DATA.techCost[L]) { R.sciP -= DATA.techCost[L]; R.tech[R.res]++; log(S, `${R.s}: изучено «${DATA.tech[R.res].l[L]}»`, 't', [id]); if (R.tech[R.res] >= 5) R.res = null; recompute(S, id); } }
+      if (R.res) { R.sciP = (R.sciP || 0); const L = R.tech[R.res]; R.sciP += f.sci + Math.min(R.sci, f.sci); R.sci = Math.max(0, R.sci - f.sci); if (R.sciP >= DATA.techCost[L]) { R.sciP -= DATA.techCost[L]; R.tech[R.res]++; log(S, `${R.s}: изучено «${DATA.tech[R.res].l[L]}»`, 't', [id]); if (!docWhy(R, R.res) && R.tech[R.res] === DATA.DOC_AT) log(S, `${R.s}: «${DATA.tech[R.res].n}» — можно выбрать путь`, 't', [id]); if (R.tech[R.res] >= 5) R.res = null; recompute(S, id); } }
       else R.sci = Math.min(400, R.sci + f.sci);
       R.happy += (f.happyT - R.happy) * .018; R.eco += (f.ecoT - R.eco) * .008;
       R.mp = Math.min(mpCap(S, id), R.mp + f.pop * .00005 * (1 + gm(R, 'mp')) + (R.way ? WAY.mpDay : 0));
@@ -1239,6 +1243,7 @@ const Sim = (() => {
       case 'adv': return int(c.v, 0, 4);
       case 'res': return has(R.tech, c.k);
       case 'focus': return typeof c.f === 'string';
+      case 'doc': return has(DATA.doctrines, c.k) && int(c.v, 0, 1);
       case 'pol': return has(DATA.policies, c.k) && int(c.v, 0, DATA.policies[c.k].o.length - 1);
       case 'auto': return GOODS.includes(c.g) && (c.v === 0 || c.v === 1);
       case 'mkprep': return true;
@@ -1304,7 +1309,8 @@ const Sim = (() => {
       case 'gen': R.gen = c.v; return yes('');
       case 'adv': R.adv = c.v; return yes('');
       case 'res': if (R.tech[c.k] >= 5) return no('Ветка изучена'); if (R.res !== c.k) { R.res = c.k; R.sciP = 0; } return yes('');
-      case 'focus': { const F = focus(id, c.f); if (!F || R.foc.done.includes(c.f)) return no(''); if (R.foc.cur) return no('Сначала закончи текущий шаг'); if ((F.p || []).some(p => !R.foc.done.includes(p))) return no('Сначала пройди предыдущие шаги'); R.foc.cur = c.f; R.foc.p = 0; return yes(`Начато: «${F.n}»`); }
+      case 'focus': { const F = focus(id, c.f); if (!F || R.foc.done.includes(c.f)) return no(''); if (R.foc.cur) return no('Сначала закончи текущий шаг'); if (focusShut(R, F)) return no('Этот путь закрыт: выбран другой'); if (!focusReady(R, F)) return no('Сначала пройди предыдущие шаги'); R.foc.cur = c.f; R.foc.p = 0; return yes(`Начато: «${F.n}»`); }
+      case 'doc': { const w = docWhy(R, c.k); if (w) return no(w); (R.doc = R.doc || {})[c.k] = c.v; recompute(S, id); const n = DATA.doctrines[c.k][c.v].n; log(S, `${R.s}: выбран путь «${n}»`, 't', [id]); return yes(`Выбран путь «${n}»`); }
       case 'pol': if ((R.cd['pol' + c.k] || 0) > S.day) return no('Менять чаще раза в 90 дней нельзя'); if (R.pol[c.k] === c.v) return yes(''); R.pol[c.k] = c.v; R.cd['pol' + c.k] = S.day + 90; recompute(S, id); return yes('');
       case 'auto': R.auto[c.g] = c.v; return yes('');
       case 'mkprep': { const q = mkPrep(S, id); if (!q || q.done) return no('Готовиться сейчас не к чему'); return mkAct(S, id) ? yes(q.k === 'water' ? 'Полив готовим к засухе' : 'Контракт подписан') : no('Не хватает денег'); }
@@ -2023,7 +2029,7 @@ const Sim = (() => {
     if (S.day % 10 === 0) victory(S);
     if (typeof AI !== 'undefined') AI.tick(S);
   }
-  const API = { MKE, MKX, mkF, mkPrep, BRK, liar, bound, soon, invited, conq, need, ways: ways4, CAPS, capsOf, payers, khanNeed, arrows, arrowOf, GO, goWhy, goTrim, tacWhy, tacHint, outlook, aimPath, flankPlan, frontPlan, feintPlan, freeUnits, hike, busy, musters, musterWhy, musterPlan, musterIds, edge, loud, baits, spotFor, foesNear, FEINT, KEEP2, guardPlan, GLS, explain, HP, HPUR, isHelp, helpSend, helpFor, helpWorth, helpMax, helpWhy, helpMind, helpT, EXT, slotParts, extCost, extWhy, extBar, SPEC, SPK, suits, maxOf, specHint, specWhy, LOSS, FILL, FILLK, TAC, TACCD, tacK, terms, subs, termT, ransom, lordWhy, FREEDOM, TERMMAX, fairTerms, termWhy, yieldWhy, release, WAY, wayAreas, wayBase, wayHard, wayNeed, wayShut, wayRise, wayPull, wayNear, wooWhy, wooGain, inWay, locked, lockedT, LOW, FATE, fateOn, tribOn, lowAt, isLowOffer, lowDay, lowList, lowInc, lowCost, lowTime, lowName, lowWhy, lowRate, lowGain, lowForce, lowBrig, lowAskWhy, lowRiseWhy, lowCalmWhy, lowFireWhy, lowProbeWhy, lowSendWhy, hostKind, secFor, seat, unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, defendX, planOf, planShare, callWhy, GOALS, forecast, battleInfo, WIDTH, widthOf, dig, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor, suCan, suStep, suBusy, growCost, growWhy };
+  const API = { MKE, MKX, mkF, mkPrep, BRK, liar, bound, soon, invited, conq, need, ways: ways4, CAPS, capsOf, payers, khanNeed, arrows, arrowOf, GO, goWhy, goTrim, tacWhy, tacHint, outlook, aimPath, flankPlan, frontPlan, feintPlan, freeUnits, hike, busy, musters, musterWhy, musterPlan, musterIds, edge, loud, baits, spotFor, foesNear, FEINT, KEEP2, guardPlan, GLS, explain, HP, HPUR, isHelp, helpSend, helpFor, helpWorth, helpMax, helpWhy, helpMind, helpT, EXT, slotParts, extCost, extWhy, extBar, SPEC, SPK, suits, maxOf, specHint, specWhy, LOSS, FILL, FILLK, TAC, TACCD, tacK, terms, subs, termT, ransom, lordWhy, FREEDOM, TERMMAX, fairTerms, termWhy, yieldWhy, release, WAY, wayAreas, wayBase, wayHard, wayNeed, wayShut, wayRise, wayPull, wayNear, wooWhy, wooGain, inWay, locked, lockedT, LOW, FATE, fateOn, tribOn, lowAt, isLowOffer, lowDay, lowList, lowInc, lowCost, lowTime, lowName, lowWhy, lowRate, lowGain, lowForce, lowBrig, lowAskWhy, lowRiseWhy, lowCalmWhy, lowFireWhy, lowProbeWhy, lowSendWhy, hostKind, secFor, seat, unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, focusShut, focusReady, docWhy, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, defendX, planOf, planShare, callWhy, GOALS, forecast, battleInfo, WIDTH, widthOf, dig, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor, suCan, suStep, suBusy, growCost, growWhy };
   return API;
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

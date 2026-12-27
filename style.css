@@ -121,6 +121,9 @@ table{width:100%;border-collapse:collapse}td,th{padding:.1rem .4rem;text-align:r
 .nd.done i{color:#1b2629}.nd.done i::before{background:#e6b14a;box-shadow:inset 0 0 0 3px #ffd98a}.nd.done:hover i{color:#1b2629}.nd.done:hover i::before{box-shadow:inset 0 0 0 3px #fff,0 0 1.5rem rgba(255,217,138,.7)}
 .nd.ok{cursor:pointer}.nd.ok i{color:#ffd98a}.nd.ok i::before{box-shadow:inset 0 0 0 3px #ffd98a,0 0 1.25rem rgba(255,217,138,.45)}
 .nd.cur i{color:#ffd98a}.nd.cur i::before{background:linear-gradient(#173840,#173840) padding-box,conic-gradient(from -45deg,#ffd98a calc(var(--p)*1%),#43636a 0) border-box;border:4px solid transparent;box-shadow:none;animation:fpulse 1.6s ease-in-out infinite}
+.nd.shut{cursor:default;color:#7f9396;opacity:.45}.nd.shut b{text-decoration:line-through}
+.tree>.or{position:absolute;left:71%;top:56%;transform:translate(-50%,-50%);font-style:normal;font-weight:700;font-size:.8rem;color:#ffd98a;pointer-events:auto}
+.doc .two2{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.doc .ch:disabled:not(.on){opacity:.55}
 .nd.lock{cursor:default;color:#b3c3c4}.nd.lock small{opacity:.6}
 #tip:has(.ftip){width:19.375rem;padding:0;overflow:hidden;background:#fffdf7;color:var(--ink);box-shadow:0 0 0 2px #e6b14a,0 0.875rem 2.125rem rgba(0,0,0,.45)}
 .ftip{animation:ftip .18s ease-out}
