@@ -660,7 +660,8 @@ const Sim = (() => {
   const spotFor = (S, id) => Object.keys(S.go || {}).filter(o => o !== id && S.r[id] && (S.r[id].intel || {})[o] > S.day && war(S, id, o)).flatMap(o => arrows(S, o).filter(a => a.st === 'go' && ally(S, id, S.d[a.path[a.i]].o)).map(a => ({ o, t: a.path[a.i], fn: a.fn ? 1 : 0 })));
   const foesNear = (S, id, t) => S.u.filter(u => war(S, id, u.o) && (u.d === t || M.nb[t].includes(u.d))).length; // сколько вражеских бригад в районе t и рядом
   function goFree(S, id, a) { for (const u of S.u) if (u.o === id && u.ar === a.id) { delete u.ar; } S.go[id] = arrows(S, id).filter(x => x !== a); }
-  function join(S, id, u, k) { const a = u.ar && arrowOf(S, u); if (a && a.id !== k) a.n = Math.max(1, a.n - 1); u.ar = k; delete u.gd; delete u.mu; delete u.hd; if (!u.f) { u.path = []; u.p = 0; } } // бригада переходит в стрелу; прежняя не считает её потерей
+  function leave(S, u) { const a = u.ar && arrowOf(S, u); if (a) a.n = Math.max(1, a.n - 1); delete u.ar; } // ушла по приказу: стрела не считает её потерей
+  function join(S, id, u, k) { if (u.ar !== k) leave(S, u); u.ar = k; delete u.gd; delete u.mu; delete u.hd; if (!u.f) { u.path = []; u.p = 0; } } // бригада переходит в стрелу; прежняя не считает её потерей
   function feign(S, id, a, fd) { a.fn = 1; a.fd = fd || a.fd || FEINT.days[1]; a.bl = {}; for (const e of enemies(S, id)) if (!isHum(S, e)) a.bl[e] = +(rnd(S) < FEINT.trust[S.diff]); }
   function goCmd(S, id, c) {
     const L = arrows(S, id), tacNo = (us, p) => { const e = c.tac ? tacWhy(S, id, us, p, c.tac) : ''; return e && `Эта тактика сейчас не подойдёт. ${e}`; };
@@ -680,7 +681,7 @@ const Sim = (() => {
     if (c.k === 'pause') { halt(); a.st = 'pause'; a.m = ''; return yes('Наступление на паузе'); }
     if (c.k === 'run') { a.st = 'go'; a.ph = 'gather'; a.t0 = S.day; a.fail = 0; a.go1 = 1; delete a.ns; delete a.rs; a.m = ''; a.n = us.length; march(S, id, a); return yes('Наступление продолжается'); }
     if (c.k === 'back') { halt(); a.st = 'back'; a.m = ''; march(S, id, a); return yes('Отходим'); }
-    if (c.path) { const e = goWhy(S, id, c.path); if (e) return no(e); const t = goTrim(S, id, c.path); halt(); if (a.fn) t.path = t.path.slice(0, 1); Object.assign(a, t, { i: 0, ph: 'gather', t0: S.day }); delete a.ns; }
+    if (c.path) { const e = goWhy(S, id, c.path); if (e) return no(e); const t = goTrim(S, id, c.path); halt(); if (c.fn === undefined ? a.fn : c.fn) t.path = t.path.slice(0, 1); Object.assign(a, t, { i: 0, ph: 'gather', t0: S.day }); delete a.ns; }
     if (c.fn !== undefined && c.fn !== (a.fn || 0)) { if (c.fn) { a.path = a.path.slice(a.i, a.i + 1); a.i = 0; feign(S, id, a, c.fd); } else for (const k of ['fn', 'fd', 'bl', 'ns', 'e0']) delete a[k]; halt(); a.ph = 'gather'; a.t0 = S.day; } if (c.keep !== undefined) a.keep = c.keep; if (c.fd && a.fn) a.fd = c.fd; if (c.dl !== undefined && a.d0 === undefined) a.dl = c.dl;
     if (c.tac !== undefined && c.tac !== a.tac) { if ((a.tcd || 0) > S.day) return no(`Войска ещё перестраиваются: ${a.tcd - S.day} дн.`); const e = tacNo(us, a.path.slice(a.i)); if (e) return no(e); a.tac = c.tac; a.tcd = S.day + TACCD; }
     if (c.rule) { a.rule = c.rule; if (a.st === 'wait' && c.rule !== 'wait') a.st = 'go'; } if (c.back !== undefined) a.back = c.back; return yes('');
@@ -1237,7 +1238,7 @@ const Sim = (() => {
       case 'recruit': { const U = DATA.units[c.u]; if (U.tech && R.tech[U.tech[0]] < U.tech[1]) return no(`Нужна технология «${DATA.tech[U.tech[0]].l[U.tech[1] - 1]}»`); const k = cost(S, id, 'u', c.u); if (unitsOf(S, id).length + R.rq.length >= cap(S, id)) return no('Предел бригад. Построй военную базу'); if (R.money < k) return no(`Нужно ${k} млрд ₸`); if (R.metal < U.metal) return no(`Нужно металла: ${U.metal}`); if (R.mp < U.mp) return no('Не хватает призывников'); R.money -= k; R.metal -= U.metal; R.mp -= U.mp; R.rq.push({ t: c.u, p: 0, k }); return yes(`${U.n}: набор начат`); }
       case 'unrecruit': { const p = R.rq[c.i]; if (!p) return no(''); R.money += Math.round(p.k * .8); R.mp += DATA.units[p.t].mp; R.rq.splice(c.i, 1); return yes('Набор отменён'); }
       case 'disband': { const l = S.u.filter(u => u.o === id && c.ids.includes(u.id)); if (l.some(u => u.f)) return no('Бригада в бою: сначала отведи её'); if (l.some(u => u.ho)) return no('Это бригада друга, распускать её нельзя'); for (const u of l) R.mp += DATA.units[u.t].mp * Math.max(0, u.s) / 100; S.u = S.u.filter(u => !l.includes(u)); return yes('Бригады распущены'); }
-      case 'move': { for (const u of S.u) if (u.o === id && c.ids.includes(u.id)) { delete u.ar; delete u.mu; delete u.hd; } if (wayShut(S, id, c.d) && war(S, id, S.d[c.d].o)) return no(wayShutT(S, id)); let k = 0; for (const u of S.u) if (u.o === id && c.ids.includes(u.id)) { if (u.d === c.d) { u.path = []; u.p = 0; k++; continue; } delete u.gd; const p = route(S, id, u.d, c.d); if (p) { if (u.path[0] !== p[0]) u.p = 0; u.path = p; k++; } } return k ? yes('') : no('Туда не пройти: чужая территория закрыта без войны или союза'); }
+      case 'move': { for (const u of S.u) if (u.o === id && c.ids.includes(u.id)) { leave(S, u); delete u.mu; delete u.hd; } if (wayShut(S, id, c.d) && war(S, id, S.d[c.d].o)) return no(wayShutT(S, id)); let k = 0; for (const u of S.u) if (u.o === id && c.ids.includes(u.id)) { if (u.d === c.d) { u.path = []; u.p = 0; k++; continue; } delete u.gd; const p = route(S, id, u.d, c.d); if (p) { if (u.path[0] !== p[0]) u.p = 0; u.path = p; k++; } } return k ? yes('') : no('Туда не пройти: чужая территория закрыта без войны или союза'); }
       case 'war': return inWay(S, id) ? dip(S, id, { t: 'dip', k: 'war', b: c.b }) : planWar(S, id, c); // за свою область район воюет без плана и союзников
       case 'army': { // армия: до 9 групп бригад со своим приказом (man — сам, hold — держать границу, att — наступать)
         const A = R.arm || (R.arm = {}), has = g => S.u.some(u => u.o === id && u.g === g);
@@ -1246,7 +1247,7 @@ const Sim = (() => {
         if (c.k === 'ord') { A[c.g].ord = c.v; return yes(c.v === 'man' ? 'Армия ждёт твоих приказов' : c.v === 'hold' ? 'Армия держит границу' : 'Армия наступает'); }
         delete A[c.g]; for (const u of S.u) if (u.o === id && u.g === c.g) delete u.g; return yes('Армия распущена');
       }
-      case 'stop': { for (const u of S.u) if (u.o === id && c.ids.includes(u.id)) { u.path = []; u.p = 0; delete u.ar; delete u.mu; delete u.hd; } return yes(''); }
+      case 'stop': { for (const u of S.u) if (u.o === id && c.ids.includes(u.id)) { u.path = []; u.p = 0; leave(S, u); delete u.mu; delete u.hd; } return yes(''); }
       case 'go': return goCmd(S, id, c);
       case 'mu': return musterCmd(S, id, c);
       case 'hd': { let k = 0; for (const u of S.u) if (u.o === id && u.hd) { delete u.hd; k++; } return k ? yes(`Охрана взятых районов снята, бригад свободно: ${k}`) : no('Во взятых районах охраны нет'); }

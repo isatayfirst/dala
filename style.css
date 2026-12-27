@@ -452,3 +452,8 @@ button.key{background:#f4f3ea;color:var(--dark);box-shadow:0 .22rem 0 #a9ada1;tr
 .ug{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;gap:.25rem .8rem!important;padding:.8rem .9rem!important}.ug>.i{grid-row:1/4;width:2rem;height:2rem;align-self:center}.ug>b{grid-column:2}.ug>:is(small,p){grid-column:2;font-size:.88rem}.ug>.acts{grid-column:3;grid-row:1/4;align-self:center;display:grid;gap:.35rem}
 .rulet{font-size:.8rem;line-height:1.3;opacity:.8}
 .pkb{display:flex;gap:.8rem;align-items:center}.pkb>div{flex:1}
+/* приказы на карте: полоса бригад, стрелы и «кто командует» */
+#army .gen3{display:inline-flex;gap:2px;flex:none}#army .idl{flex-wrap:nowrap}#army .idl .dsay{flex:1;min-width:0}#army .dsay .num{display:inline-grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--gold);color:var(--dark);font:700 .8rem/1 var(--t)}#army .dtop .mut{flex:none;white-space:nowrap}
+.arl{display:flex!important;align-items:center;gap:.55rem;width:100%;text-align:left}.arl b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arl small{display:inline-flex;align-items:center}.arl .num{flex:none;display:grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--gold);color:var(--dark);font:700 .8rem/1 var(--t)}
+.how1{margin:0 0 .7rem;padding:0 0 0 1.3rem;display:grid;gap:.4rem;line-height:1.35}.how1 li::marker{font-weight:700;color:var(--gold)}.gos .tools{flex-wrap:wrap}.pre{margin-left:auto}.pre small{opacity:.75}.pre button:disabled{opacity:.5}
+.gos .ls+.tools{margin-top:.6rem}
