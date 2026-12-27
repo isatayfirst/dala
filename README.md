@@ -746,6 +746,7 @@ prototypes/    черновики, в игру не входят
 | `src/engine/neighbours.js` | Просьбы соседей и их память |
 | `src/engine/joint.js` | Общие стройки областей |
 | `src/ui/news.js`, `src/ui/year.js` | газета «Дала» и итоги года |
+| `src/ui/market.js` | раздел «Рынок»: табло товаров, займы, таблица предприятий, фильтры |
 | `styles/menus.css` | Варианты меню в партии |
 | `src/map/buildmap.js` | Карта стройки и «Что срочно» |
 | `src/data/startups.js` | Названия и идеи стартапов |
