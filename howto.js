@@ -26,7 +26,7 @@ const Howto = (() => {
   const ROWS = [['Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', '6', '7', '8', '9', '0', 'Minus', 'Equal'], ['.5', 'KeyQ', 'KeyW', 'E', 'KeyR', 'T', 'Y', 'U', 'I', 'O', 'KeyP'], ['.8', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'G', 'KeyH', 'J', 'K', 'KeyL'], ['Shift', 'Z', 'X', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', '=', 'ArrowUp', '1.03'], ['2.4', 'Space', '=', 'ArrowLeft', 'ArrowDown', 'ArrowRight']], WIDE = { Escape: 1.3, Shift: 1.6, Space: 5 };
   const TOUR = ['Space', 'Digit3', 'KeyB', 'KeyA', 'KeyD', 'KeyM', 'KeyN', 'KeyV', 'KeyC', 'Shift'];
   const board = () => `<div class="kb">${ROWS.map(r => `<div>${r.map(c => c === '=' ? '<s></s>' : /^\d?\.\d+$/.test(c) ? `<u style="--w:${c}"></u>` : KEYS[c] ? `<button class="key" data-k="${c}" style="--w:${WIDE[c] || 1}" aria-label="${KEYS[c][0]}: ${KEYS[c][1]}"><b>${KEYS[c][0]}</b><small>${KEYS[c][1]}</small></button>` : `<i class="key">${c}</i>`).join('')}</div>`).join('')}</div>`;
-  const TOUCH = [['Нажать на район', 'Откроется его карточка'], ['Нажать на армию, потом на район', 'Армия пойдёт туда'], ['Провести пальцем', 'Двигает карту'], ['Свести или развести два пальца', 'Масштаб']];
+  const TOUCH = [['Нажать на район', 'Откроется его карточка'], ['Нажать на армию, потом на район', 'Армия пойдёт туда'], ['Потянуть от армии к врагу', 'Нарисует стрелу наступления'], ['Провести пальцем', 'Двигает карту'], ['Свести или развести два пальца', 'Масштаб']];
   const hands = () => `<ul class="tch">${TOUCH.map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul>`;
 
   // ---------- тексты ----------

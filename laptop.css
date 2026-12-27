@@ -176,3 +176,4 @@ div.go{margin-top:auto}
 .pst .cards{grid-template-columns:repeat(5,minmax(0,1fr))}.ways2 .cards{grid-template-columns:1fr 1fr}#panel .ways2 .wy2{align-content:start}
 #panel .bd>.mapb{flex:none}
 body:has(#modes .leg) #card{max-height:calc(100% - var(--toph) - 6.4rem)}#army.wide:has(.pkb){width:min(34rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
+#army.wide:is(:has(.ats),:has(.gto)){width:min(66rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}.thr2 .cards{grid-template-columns:repeat(3,minmax(0,1fr))}#panel[data-tab=army] .pgs em{margin-left:.2rem;padding-inline:.3rem}
