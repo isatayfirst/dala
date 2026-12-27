@@ -1,11 +1,12 @@
 // Звук игры: эффекты и музыка. Эффекты синтезируются прямо в браузере (свои, без чужих файлов),
-// музыка берётся из папки music/ по списку music/tracks.json (источники: MUSIC.md).
+// музыка берётся из папки music/ по списку music/tracks.json (источники: MUSIC.md),
+// а рок — это свои записи игрока в той же папке (сервер отдаёт их список, в git их нет).
 const Sound = (() => {
   const KEY = 'dala.sound';
-  const cfg = { music: .5, sfx: .8, muted: false, style: 'all' }; // style: classic, rock, all
+  const cfg = { music: .5, sfx: .8, muted: false, style: 'rock', v: 2 }; // style: classic, rock, all
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    if (saved) Object.assign(cfg, saved);
+    if (saved) Object.assign(cfg, saved, saved.v === 2 ? {} : { style: 'rock', v: 2 }); // с появлением своего рока он стал выбором по умолчанию
     else cfg.muted = (JSON.parse(localStorage.getItem('dala.opt')) || {}).snd === 0; // старый переключатель «Звук выключен»
   } catch { }
   const clamp = v => Math.max(0, Math.min(1, +v || 0));
@@ -92,7 +93,8 @@ const Sound = (() => {
   const past = []; // что играло до этой мелодии, для кнопки «предыдущая»
   const broken = new Set(); // файл не загрузился (например, главной темы нет на сайте): больше его не берём
   // menu — главное меню: только главная тема; в партии peace/war — классика своего настроения и рок (mood: any), по выбору игрока
-  const styled = t => t.menu || cfg.style !== (t.style === 'rock' ? 'classic' : 'rock');
+  const hasRock = () => tracks.some(t => t.style === 'rock' && !broken.has(t.file)); // нет своих записей — играет классика, что бы ни было выбрано
+  const styled = t => t.menu || (hasRock() ? cfg.style : 'classic') !== (t.style === 'rock' ? 'classic' : 'rock');
   const fits = (t, m) => !broken.has(t.file) && styled(t) && (m === 'menu' ? !!t.menu : t.mood === m || t.mood === 'any');
   const listeners = [];
   const target = () => !cfg.muted ? cfg.music * (performance.now() < ducked ? .25 : 1) : 0;
@@ -105,7 +107,7 @@ const Sound = (() => {
   const on = () => !cfg.muted && cfg.music > 0, tell = () => listeners.forEach(f => f(cur));
   function start(t, back) {
     if (!t) return; if (cur && !back) { past.push(cur); if (past.length > 40) past.shift(); } cur = t; recent.push(t.file); fading = 0;
-    el.src = 'music/' + t.file; el.volume = 0; if (on() && !held) el.play().catch(() => { }); tell();
+    el.src = 'music/' + encodeURIComponent(t.file); el.volume = 0; if (on() && !held) el.play().catch(() => { }); tell();
   }
   const next = any => { if (el && (any === true || on())) start(pickNext(any === true)); };
   function prev() { // первые секунды мелодии — назад к прошлой, дальше — эту сначала, как в обычных плеерах
@@ -134,13 +136,20 @@ const Sound = (() => {
     if (pool.length) { held = false; start(pool[Math.random() * pool.length | 0]); }
   }
 
+  // «AC_DC - Thunderstruck (hitmo.net).mp3» → AC/DC: Thunderstruck
+  function own(file) {
+    const n = file.replace(/\.[a-z0-9]+$/i, '').replace(/\s*\((hitmo\.net|\d+-\d+)\)/gi, '').replace(/AC_?DC/g, 'AC/DC').replace(/_/g, ' '), i = n.indexOf(' - ');
+    return { file, composer: i < 0 ? 'Моя музыка' : n.slice(0, i), title: i < 0 ? n : n.slice(i + 3), mood: 'any', style: 'rock' };
+  }
+
   function boot() { // музыка: сразу при загрузке страницы; если браузер не даёт играть без клика, tickVolume повторяет play()
     if (el) return;
     el = new Audio(); el.preload = 'auto';
     el.addEventListener('ended', next); el.addEventListener('playing', () => failed = 0);
     el.addEventListener('error', () => { if (cur) broken.add(cur.file); if (++failed < 5) setTimeout(next, 500); });
     setInterval(tickVolume, 100);
-    fetch('music/tracks.json').then(r => r.ok ? r.json() : []).then(l => { tracks = l; next(); }).catch(() => { });
+    const list = url => fetch(url).then(r => r.ok ? r.json() : []).catch(() => []); // на сайте своих записей нет, это не ошибка
+    Promise.all([list('music/tracks.json'), list('music/local.json')]).then(([l, mine]) => { tracks = l.concat(mine.map(own)); next(); }).catch(() => { });
   }
   function unlock() { if (started) return; started = true; boot(); if (el && cur && el.paused && on() && !held) el.play().catch(() => { }); }
   if (typeof document !== 'undefined') setTimeout(boot, 0);
@@ -152,7 +161,7 @@ const Sound = (() => {
     play, setMood, next: () => { held = false; next(true); }, prev, toggle,
     now: () => ({ title: cur ? cur.title : '', composer: cur ? cur.composer : '', on: !!cur && on() && !held, at: el && el.currentTime || 0, len: el && isFinite(el.duration) && el.duration || 0 }),
     settings: () => ({ ...cfg }),
-    hasRock: () => tracks.some(t => t.style === 'rock'),
+    hasRock,
     set(p) { if ('style' in p) setStyle(p.style); if ('music' in p) cfg.music = clamp(p.music); if ('sfx' in p) cfg.sfx = clamp(p.sfx); if ('muted' in p) cfg.muted = !!p.muted; keep(); if (out) out.gain.value = cfg.sfx; },
     nowPlaying: () => cur && !cfg.muted && cfg.music ? `${cur.composer}: ${cur.title}` : '',
     onTrack(f) { listeners.push(f); },
