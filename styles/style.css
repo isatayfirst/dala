@@ -605,3 +605,7 @@ body:has(#panel[data-tab=log]:not([hidden])) :is(#card,#modes,#guide,#feed,#army
 .cps::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(27,42,47,.5) calc(10% - 1px) 10%);-webkit-mask:repeating-linear-gradient(0deg,#000 0 3px,transparent 3px 5px);mask:repeating-linear-gradient(0deg,#000 0 3px,transparent 3px 5px)}
 .cps>i{position:absolute;top:-.3rem;margin-left:-.35rem;border:.35rem solid transparent;border-bottom:0;border-top:.45rem solid #a85c05;z-index:3}
 .mdl{display:flex;gap:.35rem;align-items:center;min-height:1.85rem}.mdl .b.s{flex:1 1 0;padding-inline:.15rem;font-size:.82rem}.mdl .wt{font-size:.8rem;color:var(--sf);white-space:nowrap}
+/* переключатель под вариантами события: окна можно отключить прямо здесь */
+#modal .evq{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .9rem;margin-top:.7rem}#modal .evq small{color:var(--mut);font-size:.82rem}
+#modal .evq [role=switch]{display:flex;align-items:center;gap:.55rem;min-height:2rem;font-size:.9rem;cursor:pointer}
+#modal .evq i{position:relative;width:2.2rem;height:1.2rem;border-radius:1rem;background:var(--gold);flex:none}#modal .evq i::after{content:'';position:absolute;top:.15rem;right:.15rem;width:.9rem;height:.9rem;border-radius:50%;background:#17242a}
