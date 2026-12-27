@@ -31,8 +31,6 @@ div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + 
 .tools{flex-direction:column;align-items:stretch;margin-bottom:.6rem}.tools .seg button{font-size:.8125rem;padding:.2rem}.pager{justify-content:space-between}
 .tc ol{margin:.6rem 0}.tc>.b{width:100%}.tg{display:grid;grid-template-columns:1fr 1fr;gap:.35rem}.tg button{min-height:2.6rem;font-size:.8125rem}.busy .two{display:grid;gap:.5rem}
 .rank{overflow-x:auto}td,th{padding:.4rem .25rem;font-size:.8125rem}td:first-child{white-space:normal}.bx .nw{grid-template-columns:1fr;gap:.1rem}.wy{padding:.85rem}
-[data-tab=focus] .ftabs{flex-wrap:wrap;gap:.35rem}[data-tab=focus] .ftabs button{padding:.4rem .6rem;font-size:.8125rem}#panel[data-tab=focus] .bd{display:block;padding:.7rem}
-.tree{min-height:0;display:flex;flex-direction:column;gap:.6rem;padding-top:.8rem}.tree>svg,.tree.own::after,.tree>.or{display:none}.nd,.tree.own .nd{position:static;transform:none;width:auto;min-width:0;display:grid;grid-template-columns:4.25rem 1fr;column-gap:.6rem;text-align:left;align-items:center;min-height:4.25rem}.nd i{grid-row:1/4;margin:0}
 /* рынок и предложения */
 .flt{display:grid;grid-template-columns:1fr 1fr}.flt select{min-height:2.5rem}.flt .b{grid-column:1/-1;grid-row:2}.of1 .acts .b{min-height:2.6rem;padding:.2rem .3rem}.of1 input{min-height:2.6rem}#tabs em.cnt{right:.15rem}#tabs button[data-long]{font-size:.55rem}.co small{white-space:normal}
 /* район: лист снизу */

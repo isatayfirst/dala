@@ -19,7 +19,7 @@ function look(root) {
     for (const e of [top, ...top.querySelectorAll('*')]) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && !e.closest('[data-page]:not([data-page=""])') && e.checkVisibility() && e.scrollHeight > e.clientHeight + 2) bad.add('прокрутка ' + (e.id || e.className) + ' ' + e.scrollHeight + '>' + e.clientHeight);
     for (const e of top.querySelectorAll('.co small,.co>b,.of1 p')) if (e.checkVisibility() && e.scrollHeight > e.clientHeight + 2) bad.add('сжато ' + name(e));
     const K = [...top.querySelectorAll('button,.bx>h3,header h2,dl>div')].filter(e => e.checkVisibility()).map(e => [e, e.getBoundingClientRect()]);
-    for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) { const [a, p] = K[i], [b, q] = K[j]; if (a.contains(b) || b.contains(a) || a.matches('.nd')) continue; if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3) bad.add('наезжает ' + name(a) + ' / ' + name(b)); }
+    for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) { const [a, p] = K[i], [b, q] = K[j]; if (a.contains(b) || b.contains(a)) continue; if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3) bad.add('наезжает ' + name(a) + ' / ' + name(b)); }
   }
   return [...bad];
 }

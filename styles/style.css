@@ -95,36 +95,10 @@ table{width:100%;border-collapse:collapse}td,th{padding:.1rem .4rem;text-align:r
 #panel dl{display:flex;align-items:center;gap:1.6rem;margin-left:auto;white-space:nowrap}#panel dl div{display:flex;gap:.45rem;align-items:baseline}#panel dt{opacity:.85;font-size:.9rem}#panel dd{font-weight:700}
 #panel .of{background:var(--felt);color:var(--dark);border-radius:.5rem;padding:.3rem .7rem;font-size:.875rem;font-weight:600}
 #panel,#card{position:absolute;background:var(--deep);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 .6rem 2.2rem rgba(8,20,24,.5)}#panel{z-index:12}#card{z-index:11}
-/* дерево развития: тёмное поле, ромбы со своими значками, золотые связи */
 .fi{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}.fi .t{fill:currentColor;fill-opacity:.24;stroke:none}
-#panel[data-tab=focus] .bd{background:radial-gradient(120% 100% at 50% 0,#22474f,#102a30);color:#eef3f0;display:flex;flex-direction:column;padding:0.75rem 0.875rem 0.375rem}
-.ftabs{display:flex;justify-content:center;flex-wrap:wrap;gap:0.5rem;flex:none}
-.ftabs button{display:flex;gap:0.5rem;align-items:center;padding:0.438rem 0.812rem;border-radius:99px;background:rgba(255,255,255,.08);color:#eef3f0;font-weight:600;font-size:0.875rem;position:relative;transition:background .15s,transform .15s}
-.ftabs button:hover{background:rgba(255,255,255,.17);transform:translateY(-1px)}.ftabs button.on{background:#e6b14a;color:#1b2629}.ftabs .fi{width:1.25rem;height:1.25rem;stroke-width:3}.ftabs small{opacity:.7;font-size:0.75rem}
-.ftabs em{position:absolute;right:-1px;top:-1px;width:0.625rem;height:0.625rem;border-radius:50%;background:#ffd98a;box-shadow:0 0 0 2px #17343b;animation:fblink 1.6s ease-in-out infinite}
-.prize{flex:none;align-self:center;max-width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:0.1rem 0.6rem;margin:0.5rem auto 0;padding:0.35rem 0.9rem;border-radius:0.6rem;background:rgba(255,217,138,.12);color:#eef3f0;font-size:0.84rem;line-height:1.3;text-align:center}.prize b,.prize em{color:#ffd98a;font-style:normal}.prize em{opacity:.85}.prize.got{background:#e6b14a;color:#1b2629}.prize.got b,.prize.got em{color:#1b2629}
 .spb{margin:0 0 0.35rem;font-size:0.8rem;line-height:1.3;color:#ffd98a;font-weight:600}
 .ln.el{position:relative}.ln.el::after{content:"★";position:absolute;right:-.2rem;top:-.35rem;color:#ffd98a;font-size:.8rem;line-height:1}
-.tree{flex:1;position:relative;min-height:21.875rem}
-.tree>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.tree>svg path{fill:none;stroke:#35555d;stroke-width:4;vector-effect:non-scaling-stroke;stroke-linecap:round}
-.tree>svg path.done{stroke:#e6b14a}.tree>svg path.ok{stroke:#8a7a50}.tree>svg path.cur{stroke:#ffd98a;stroke-dasharray:2 11;animation:fflow 1s linear infinite}
-.tree.own::after{content:"";position:absolute;left:56%;top:12%;bottom:12%;width:1px;background:rgba(255,255,255,.14)}
-.nd{position:absolute;width:11.5rem;transform:translate(-50%,-2.125rem);display:flex;flex-direction:column;align-items:center;text-align:center;color:#eef3f0;animation:fin .28s ease-out backwards}
-.tree.own .nd{width:min(9.875rem,12.6%);min-width:8rem}
-.nd *{pointer-events:none}
-.nd i{position:relative;display:grid;place-items:center;width:4.25rem;height:4.25rem;margin-bottom:0.375rem;color:#7f9a9f;flex:none;transition:transform .18s cubic-bezier(.3,1.6,.5,1),color .15s}
-.nd i::before{content:"";position:absolute;inset:0.5rem;border-radius:0.875rem;transform:rotate(45deg);background:#173840;box-shadow:inset 0 0 0 3px #43636a;transition:box-shadow .15s,background .15s}
-.nd i .fi{position:relative;width:2.375rem;height:2.375rem}
-.nd b{font:600 0.812rem/1.2 var(--u)}.nd small{font-size:0.781rem;line-height:1.25;opacity:.75;margin-top:3px}.nd span{font-size:0.75rem;font-weight:700;color:#ffd98a;margin-top:3px}
-.nd:hover{z-index:2}.nd:hover i{transform:scale(1.16) translateY(-2px);color:#fff}.nd:hover i::before{box-shadow:inset 0 0 0 3px #ffd98a,0 0 1.5rem rgba(255,217,138,.6)}
-.nd.done i{color:#1b2629}.nd.done i::before{background:#e6b14a;box-shadow:inset 0 0 0 3px #ffd98a}.nd.done:hover i{color:#1b2629}.nd.done:hover i::before{box-shadow:inset 0 0 0 3px #fff,0 0 1.5rem rgba(255,217,138,.7)}
-.nd.ok{cursor:pointer}.nd.ok i{color:#ffd98a}.nd.ok i::before{box-shadow:inset 0 0 0 3px #ffd98a,0 0 1.25rem rgba(255,217,138,.45)}
-.nd.cur i{color:#ffd98a}.nd.cur i::before{background:linear-gradient(#173840,#173840) padding-box,conic-gradient(from -45deg,#ffd98a calc(var(--p)*1%),#43636a 0) border-box;border:4px solid transparent;box-shadow:none;animation:fpulse 1.6s ease-in-out infinite}
-.nd.shut{cursor:default;color:#7f9396;opacity:.45}.nd.shut b{text-decoration:line-through}
-.tree>.or{position:absolute;left:71%;top:56%;transform:translate(-50%,-50%);font-style:normal;font-weight:700;font-size:.8rem;color:#ffd98a;pointer-events:auto}
 .doc .two2{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.doc .ch:disabled:not(.on){opacity:.55}
-.nd.lock{cursor:default;color:#b3c3c4}.nd.lock small{opacity:.6}
 #tip:has(.ftip){width:19.375rem;padding:0;overflow:hidden;background:#fffdf7;color:var(--ink);box-shadow:0 0 0 2px #e6b14a,0 0.875rem 2.125rem rgba(0,0,0,.45)}
 .ftip{animation:ftip .18s ease-out}
 .ftip .h{display:flex;gap:0.688rem;align-items:center;padding:0.625rem 0.812rem;background:#17343b;color:#ffd98a}.ftip .h .fi{width:2.375rem;height:2.375rem;flex:none}
@@ -132,7 +106,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:.1rem .4rem;text-align:r
 #tip .ftip p{margin:0;padding:0.375rem 0.812rem 0;opacity:1;font-size:0.844rem;line-height:1.3}#tip .ftip p b{display:block}#tip .ftip p span{color:var(--mut);font-size:0.781rem}
 .ftip .ft{margin-top:0.562rem;padding:0.438rem 0.812rem;background:var(--soft);font-weight:600;font-size:0.812rem}.ftip.ok .ft{background:#fdf0d5;color:#7a5006}
 @keyframes ftip{from{opacity:0;transform:translateY(0.375rem) scale(.97)}}@keyframes fin{from{opacity:0;scale:.85}}
-@keyframes fflow{to{stroke-dashoffset:-13}}@keyframes fpulse{50%{filter:drop-shadow(0 0 0.562rem rgba(255,217,138,.85))}}@keyframes fblink{50%{opacity:.35}}
+@keyframes fpulse{50%{filter:drop-shadow(0 0 0.562rem rgba(255,217,138,.85))}}@keyframes fblink{50%{opacity:.35}}
 
 
 /* верхняя полоса и разделы */
