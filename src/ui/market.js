@@ -46,13 +46,13 @@ const Market = (() => {
     const { S, R, ic, n0, n1, sg, pc } = u, p = S.mk[g].p, pr = Sim.PRICE[g] * p, ev = news(g), d = R.f[g] - R.f[g + 'D'], k = 100 * pr * 1.12;
     const h = S.mkh || [], was = h.length > 1 ? h[h.length - 2][Sim.GOODS.indexOf(g)] : p, dp = Math.round((p - was) * 100); // за последний месяц
     const say = p < .92 ? 'Дёшево: пора покупать' : p > 1.08 ? 'Дорого: пора продавать' : 'Цена обычная';
-    return `<section class="mkg"><header>${ic(g)}<h3>${u.GN[g]}</h3><small title="Запас на складе и сколько прибывает в день"><b>${n0(R[g])}</b> <span class="${d < 0 ? 'bad' : 'good'}">${sg(d, n1)}</span></small><strong title="Цена от обычной${dp ? `, за месяц ${sg(dp, n0)}` : ''}">${dp ? `<i class="${dp > 0 ? 'good' : 'bad'}">${dp > 0 ? '▲' : '▼'}</i>` : ''}${pc(p)}</strong></header>
+    return `<section class="mkg ${g}"><header>${ic(g)}<h3>${u.GN[g]}</h3><small title="Запас на складе и сколько прибывает в день"><b>${n0(R[g])}</b> <span class="${d < 0 ? 'bad' : 'good'}">${sg(d, n1)}</span></small><strong title="Цена от обычной${dp ? `, за месяц ${sg(dp, n0)}` : ''}">${dp ? `<i class="${dp > 0 ? 'good' : 'bad'}">${dp > 0 ? '▲' : '▼'}</i>` : ''}${pc(p)}</strong></header>
       ${chart(g, ev)}${ev ? ev.html : `<p class="mev"><span>${say}</span></p>`}
       <div class="acts"><button class="b s" data-a="deal" data-g="${g}" data-n="-100" title="Продать до 100" ${R[g] < 1 ? 'disabled' : ''}>Продать +${n1(Math.min(100, R[g]) * pr)}</button><button class="b s" data-a="deal" data-g="${g}" data-n="100" title="Купить 100" ${R.money < k ? 'disabled' : ''}>Купить −${n1(k)}</button><button class="b s auto ${R.auto[g] ? 'on' : ''}" data-a="auto" data-g="${g}" aria-pressed="${!!R.auto[g]}" title="Продаёт излишки выше ${Sim.KEEP[g]} и докупает нехватку. Купленное на рынке не продаёт">Авто</button></div></section>`;
   }
   function loan() {
     const { S, R, me, n0, n1 } = u, debt = R.debt || 0, lim = Sim.loanLimit(S, me), pay = Math.min(Sim.LOAN, debt);
-    return `<section class="mkl" title="Ставка растёт с долгом и во время войны"><h3>Займы</h3><p><span>Долг <b>${n0(debt)}</b> из ${n0(lim)}</span><span>Ставка <b>${n1(Sim.loanRate(S, me))}%</b> в год</span></p><div class="acts"><button class="b s" data-a="loan" data-v="1" ${debt + Sim.LOAN > lim ? 'disabled' : ''}>Занять ${Sim.LOAN}</button><button class="b s" data-a="loan" data-v="-1" ${!debt || R.money < pay ? 'disabled' : ''}>Вернуть ${n0(pay || Sim.LOAN)}</button></div></section>`;
+    return `<section class="mkl" title="Ставка растёт с долгом и во время войны">${u.ic('money')}<h3>Займы</h3><p><span>Долг <b>${n0(debt)}</b> из ${n0(lim)}</span><span>Ставка <b>${n1(Sim.loanRate(S, me))}%</b> в год</span></p><div class="acts"><button class="b s" data-a="loan" data-v="1" ${debt + Sim.LOAN > lim ? 'disabled' : ''}>Занять ${Sim.LOAN}</button><button class="b s" data-a="loan" data-v="-1" ${!debt || R.money < pay ? 'disabled' : ''}>Вернуть ${n0(pay || Sim.LOAN)}</button></div></section>`;
   }
 
   // ---------- предприятия ----------
