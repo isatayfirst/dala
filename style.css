@@ -488,3 +488,10 @@ body:has(#army.wide:not([hidden])) #guide{display:none}
 .nwg{flex:1;display:flex;align-items:flex-end;justify-content:flex-end;gap:.35rem;height:4.8rem}.nwg i{flex:0 1 2rem;height:var(--v);min-height:1.2rem;border-radius:.3rem .3rem 0 0;background:rgba(238,243,240,.2);text-align:center;font-style:normal}.nwg i.on{background:var(--gold);color:var(--dark)}.nwg b{font-size:.75rem}
 .nwn .kv{display:grid;grid-template-columns:minmax(0,1fr) auto 4.6rem;gap:.5rem;font-size:.86rem;padding:.14rem 0}.nwn .kv em{font-style:normal;font-weight:700;text-align:right}.nwn p{margin:.4rem 0 0;font-size:.84rem}
 .nwb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.6rem;align-items:start}.nwb>div{display:grid;gap:.6rem;align-content:start}.nwb ul,.nwb ol{list-style:none;margin:0;padding:0;display:grid;gap:.25rem;font-size:.83rem}.nwb ul small{display:block;color:var(--mut);font-size:.72rem}.nwb ul span{line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.nwb ol li{display:flex;gap:.4rem;align-items:center;padding:.08rem .3rem;border-radius:.4rem}.nwb ol li.on{background:rgba(230,177,74,.18)}.nwb ol i{font-style:normal;color:var(--mut);min-width:1.2rem}.nwb ol span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* корочка соперника по сети: полоска в отношениях с областью и раскрытая целиком поверх игры */
+.idm{grid-column:1/-1;display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;padding:.4rem .7rem .4rem .5rem;border-radius:.5rem;border-left:.3rem solid var(--c);background:color-mix(in srgb,var(--c) 7%,#f1eee0);color:#1d2b2f;cursor:pointer}
+.idm .fc{position:static;margin:.2rem;flex:none;width:3.6rem;height:4.5rem}.idm .fc b{font-size:2rem}
+.idm .t{flex:1;min-width:0;display:grid;gap:.1rem}.idm small,.idm em{color:#5c6a68;font-style:normal;font-size:.8rem}.idm b{font:600 1.1rem/1.2 var(--u);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idm .o{flex:none;font-weight:600;font-size:.82rem;color:#3b4aa0}
+#modal .mo.idc{width:auto;max-width:100%;background:none;box-shadow:none;overflow:visible;display:grid;justify-items:center;gap:1rem}
