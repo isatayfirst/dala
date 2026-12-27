@@ -110,3 +110,19 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 /* на телефоне итоги года короче и не стоят поверх обучения и полосы стрел */
 #feed .yr ul{display:none}body:has(#feed>div) #guide{display:none}body:has(#army.wide:not([hidden])) #feed .yr{display:none}
 @media(orientation:landscape){body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + 3.6rem)}#feed .yr .row{display:none}#feed{max-height:calc(100% - var(--toph) - 3.6rem);overflow:hidden}}
+/* узкие экраны: слои карты в один ряд, 3D/2D под ними; ничего не налезает и не режется */
+@media(orientation:portrait){#modes .mds{flex-wrap:nowrap}#modes .mds>button{flex:1 1 auto;padding:.2rem .1rem;font-size:.72rem;min-height:2.4rem}#modes .dim{position:absolute;top:calc(100% + .3rem);right:0;margin:0;padding:.25rem;border:0;border-radius:.6rem;background:var(--pan)}#modes .dim button{min-height:2.2rem}}
+@media(max-width:380px){.rs{gap:.15rem;padding:0 .1rem}.rs .i{width:.85rem;height:.85rem}.rs b{font-size:.74rem}#modes .mds>button{font-size:.66rem;padding:.2rem .05rem}:is(#years,.years) strong{scale:.64}}
+#guide .tsk{padding:.55rem .2rem}
+#army.wide{grid-template-columns:minmax(0,1fr)}.bpal{min-width:0}
+@media(orientation:landscape){
+  #panel[data-tab=sci] .bd{grid-template-columns:1fr}
+  body.carded #modes{display:none}
+}
+@media(orientation:landscape) and (max-width:760px){
+  #panel .cards{grid-template-columns:1fr}#panel{width:58vw}
+  .menu{width:52vw;gap:.4rem}.menu .tile{padding:.5rem}.menu .tile b{font-size:.62rem}.menu .tile small{display:none}
+}
+@media(orientation:portrait){#army:has(.bpal) .bpal{margin-right:2.2rem}}
+#panel .cards:has(>.of1){grid-template-columns:1fr}#panel .of{min-height:2.3rem}
+@media(max-width:380px){.menu .tile b{font-size:.74rem}}
