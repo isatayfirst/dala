@@ -1,0 +1,68 @@
+/* «Стройка»: площадки под кранами на фоне степи, остальное на синем чертеже. Разметка в yard.js.
+   Ноутбук и телефон вместе; условия те же, что у laptop.css и phone.css. Рисунок здания везде в одной рамке, поэтому ничего не сдвигается. */
+.yp{display:block;width:1.9rem;height:1.9rem;flex:none}
+#panel[data-tab=build]{--blue:#1b4a66;--blue2:#2b6384;--blue3:#367598;background:#143a52}
+#panel[data-tab=build] .bd{background:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px) 0 0/1.4rem 1.4rem,linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px) 0 0/1.4rem 1.4rem,#143a52}
+
+/* площадки */
+.ysc{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto;gap:0 .3rem;overflow:hidden;border-radius:.6rem;--ft:1.9rem;background:radial-gradient(circle at 88% 26%,#fff0c0 0 1.1rem,transparent 1.2rem),linear-gradient(#3f84a6,#8fc0c8 70%,#e2cf9f 100%);color:#fff}
+.lot{position:relative;min-height:7rem;display:flex;align-items:flex-end;padding:0 .3rem 2.5rem .7rem}
+.ysc::after{content:"";position:absolute;left:0;right:0;bottom:var(--ft);height:2.35rem;background:#7a6242;border-top:.3rem solid;border-image:repeating-linear-gradient(115deg,#f0b942 0 .55rem,#24323a .55rem 1.1rem) 1;z-index:0}
+.lot>p{position:absolute;left:.6rem;right:.4rem;bottom:.12rem;z-index:1;display:flex;gap:.4rem;align-items:baseline;white-space:nowrap;line-height:1.75rem}.lot>p b{font-size:.95rem;font-weight:700;flex:none}.lot>p small{font-size:.82rem;color:#f7e9cb;overflow:hidden;text-overflow:ellipsis}
+.crn{position:absolute;right:.2rem;bottom:2.3rem;height:calc(100% - 2.6rem);fill:none;stroke:#f0b942;stroke-width:1.500;stroke-linejoin:round;filter:drop-shadow(0 0 .05rem #24323a)}
+.yb{position:relative;z-index:1;display:block;width:4.8rem;height:4.8rem;margin-bottom:-.35rem}.yb .yp{position:absolute;inset:0;width:100%;height:100%}.yb .yp:first-child{filter:grayscale(1) brightness(1.5);opacity:.45}.yb .yp:last-child{clip-path:inset(calc(100% - var(--v)) 0 0 0);transition:clip-path .4s}
+.yd{position:absolute;left:5.8rem;bottom:2.75rem;z-index:1;background:var(--dark);border-radius:.35rem;padding:.08rem .4rem;font-size:.82rem;font-weight:700;white-space:nowrap}
+.lot .x{position:absolute;right:.3rem;top:.3rem;z-index:2;width:1.7rem;height:1.7rem;background:rgba(20,40,45,.72)}.lot .x:hover{background:var(--red)}.lot .x .i{width:1rem;height:1rem}
+.lot.no em{display:grid;place-items:center;width:3.4rem;height:3.4rem;margin-bottom:.3rem;border:2px dashed #fff;border-radius:.5rem;font-size:1.7rem;font-weight:700;background:rgba(20,58,82,.35)}
+.ysc>footer{grid-column:1/-1;display:flex;align-items:center;gap:1.1rem;height:var(--ft);padding:0 .7rem;background:#5b4830;font-size:.84rem;color:#f7e9cb;white-space:nowrap;overflow:hidden}.ysc footer b{color:#fff}
+.yq{display:flex;align-items:center;gap:.3rem}.yq button{display:flex;align-items:center;gap:.1rem;height:1.5rem;padding:0 .2rem;border-radius:.35rem;background:rgba(255,255,255,.16)}.yq button:hover{background:var(--red)}.yq .yp{width:1.3rem;height:1.3rem}.yq .i{width:.8rem;height:.8rem}.yq u{text-decoration:none}.yx{margin-left:auto}
+
+/* срочное */
+.yur{display:grid;gap:.35rem}.yu{display:flex;align-items:center;gap:.3rem;border-radius:.5rem;background:#6b3a2c;box-shadow:inset .25rem 0 0 #ee8a4a;padding:.2rem .3rem .2rem .25rem}
+.yw{flex:1;display:flex;align-items:center;gap:.5rem;text-align:left;padding:.1rem .2rem .1rem .5rem;border-radius:.4rem;min-height:2.3rem}.yw:hover{background:rgba(255,255,255,.1)}.yw>.i{width:1.4rem;height:1.4rem;color:#ffc08f}.yw span{display:grid;line-height:1.2}.yw b{font-size:.86rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.yw small{font-size:.78rem;color:#ffd9c2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yok{grid-column:1/-1;display:grid;place-items:center;min-height:2.7rem;border-radius:.5rem;background:#235a4c;font-size:.88rem}
+.yg{flex:none;display:flex;align-items:center;justify-content:center;gap:.25rem;min-width:4.2rem;height:2.1rem;padding:0 .5rem 0 .3rem;border-radius:.45rem;background:var(--gold);color:var(--dark);font-weight:700;font-size:.92rem}.yg:hover:not(:disabled){background:#f4c564}.yg:disabled{opacity:.5}.yg .yp{width:1.6rem;height:1.6rem}.yu .yg{min-width:0}
+
+/* здания */
+.ysh{display:grid;gap:.35rem}
+.yt{position:relative;display:grid;grid-template:auto auto/auto minmax(0,1fr);column-gap:.4rem;align-content:center;align-items:center;padding:.2rem .3rem;border-radius:.5rem;background:var(--blue2);text-align:left;line-height:1.15;transition:background-color .15s,scale .12s}.yt:hover{background:var(--blue3)}.yt:active{scale:.97}
+.yt .yp{grid-row:1/3;width:2.4rem;height:2.4rem}.yt b{font-size:.86rem;font-weight:600;align-self:end}.yt small{font-size:.86rem;font-weight:700;color:#ffe09a;align-self:start}.yt small.bad{color:var(--bad)}.yt>i{position:absolute;right:.35rem;bottom:.2rem;color:var(--gold);font-size:.85rem}
+.yt.yoff{background:var(--blue)}.yt.yoff .yp{filter:grayscale(.9);opacity:.6}.yt.yoff small{font-weight:400;font-size:.76rem;color:#b9d2de}
+.yt.on{background:var(--gold);color:var(--dark)}.yt.on small,.yt.on>i{color:var(--dark)}
+
+/* районы */
+.yds>header{display:flex;align-items:center;gap:.5rem;height:2.4rem;margin-bottom:.35rem}.yds h3{font:600 .95rem/1 var(--u)}.yds header>small{color:#b9d2de;font-size:.8rem;white-space:nowrap}.yds header>.b{margin-left:auto;white-space:nowrap;flex:none}.yds header .pager{margin-left:auto;flex:none}.yds .pager~.b{margin-left:0}
+.yds header>p{flex:1;font-size:.84rem;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.yds header>p span{color:#c5dbe5}.yds header .yp{width:2.2rem;height:2.2rem}
+.yq1{display:grid;place-items:center;width:1.45rem;height:1.45rem;border-radius:50%;background:var(--blue3);font-weight:700;font-size:.85rem;flex:none}
+.ygr{display:grid;gap:.3rem .4rem}
+.yr{display:flex;align-items:center;gap:.4rem;height:2.75rem;padding:0 .35rem;border-radius:.5rem;background:var(--blue2)}
+.ysp{flex:none;display:grid;place-items:center;width:1.95rem;height:1.95rem;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85);font-weight:700}.ysp .i{width:1.15rem;height:1.15rem}.ysp.no{background:none;box-shadow:none;border:2px dashed #ffd27a;color:#ffd27a}.ysp:hover{filter:brightness(1.2)}
+.yn{flex:1;display:grid;gap:.06rem;align-content:center;height:100%;text-align:left}.yn:hover>b span{text-decoration:underline}.yn>b{display:flex;align-items:center;gap:.25rem;font-size:.88rem;font-weight:600;line-height:1.2}.yn>b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.yn>small{font-size:.77rem;line-height:1.2;color:#c5dbe5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yh{display:flex;gap:.22rem;height:1.25rem;align-items:center}.yh i{display:flex;align-items:flex-end;flex:none}.yh .yp{width:1.25rem;height:1.25rem}.yh b{font-size:.68rem;line-height:1;margin-left:-.1rem;color:#fff}.yh em{font-size:.75rem;color:#b9d2de}
+.yi{flex:none;display:grid;place-items:center;width:1.1rem;height:1.1rem;border-radius:.28rem;background:#d9692f;color:#fff}.yi .i{width:.85rem;height:.85rem}.yi.go{background:var(--gold);color:var(--dark)}
+.ym{flex:none;width:2.7rem;text-align:center;font-size:.84rem;line-height:1.15}.ym .meter{height:.3rem;margin-top:.15rem;background:rgba(0,0,0,.35)}.ym.full b{color:#ffc08f}.ym.full .meter i{background:#ee8a4a}
+.yex{flex:none;display:grid;justify-items:center;width:2.8rem;padding:.15rem 0;border-radius:.4rem;background:#1b4a66;line-height:1.1}.yex b{font-size:.84rem}.yex small{font-size:.72rem;color:#ffe09a;white-space:nowrap}.yex:hover:not(:disabled){background:#143a52}.yex:disabled{background:none}.yex:disabled small{color:#b9d2de}
+.yr.best{box-shadow:inset .22rem 0 0 var(--gold);background:var(--blue3)}.yr.best .yn>small{color:#ffe09a}.yr.no{background:var(--blue)}
+.ytp{margin-top:.35rem}#tip .ytp p{margin-top:.2rem;font-size:.86rem}#tip .ytp b{color:var(--dark)}#tip .ytp p.bad{color:var(--bad)}
+
+/* нижняя панель карты стройки */
+#army.wide:has(.bpal){display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem;padding:.45rem .5rem;background:#143a52}
+.bpal{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.25rem}.bpal button{display:grid;justify-items:center;padding:.2rem 0 .15rem;border-radius:.45rem;background:#2b6384;font-weight:600;line-height:1.15}.bpal button:hover{background:#367598}.bpal .yp{width:2.2rem;height:2.2rem}.bpal small{font-size:.76rem;white-space:nowrap}.bpal .yoff{background:#1b4a66}.bpal .yoff .yp{filter:grayscale(.9);opacity:.6}.bpal .on{background:var(--gold)!important;color:var(--dark)}
+.ybr{display:flex;align-items:center;gap:.7rem;min-height:2.1rem}#army .ybr p{font-size:.84rem;line-height:1.25;color:#d3e4eb}#army .ybr p b{color:#fff}.ybr>p:first-child:not(.leg){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#army .ybr .leg{flex:none;display:flex;flex-wrap:wrap;gap:.2rem .7rem;padding:0;margin:0}#army .ybr .leg:first-child{flex:1}.ybr .b{flex:none}.yhot{background:#a5502f;margin-left:auto}.yhot em{display:grid;place-items:center;min-width:1.2rem;height:1.2rem;border-radius:.6rem;background:#fff;color:#8d2f16;font-size:.78rem;font-weight:700}
+.bl .yp{width:1.5rem;height:1.5rem}.bl button:not(.has) .yp{opacity:.8}
+
+@media(min-width:861px) and (min-height:501px){
+  #panel[data-tab=build]{--w:44rem}#panel[data-tab=build] .bd{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(8.6rem,12rem) auto auto auto;gap:.5rem;align-content:start}
+  .yur{grid-template-columns:repeat(3,minmax(0,1fr))}.ysh{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:2.95rem}.ygr{grid-template-columns:1fr 1fr}
+  #army.wide:has(.bpal){width:min(52rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
+}
+@media(max-width:860px),(max-height:500px){
+  .ysc{min-height:10.4rem}.lot{padding-left:.4rem}.lot>p{display:grid;gap:0;line-height:1.1;left:.4rem;bottom:.2rem}.lot>p b{font-size:.84rem}.lot>p small{font-size:.75rem}.lot .yd{left:auto;right:.3rem}.yb{width:3.3rem;height:3.3rem}.lot .x{width:2.1rem;height:2.1rem}.ysc{--ft:2.4rem}.yq button{height:2rem;min-width:2.4rem}
+  .yu{min-height:3rem}.yg{height:2.5rem;min-width:4.6rem!important}.yw{min-height:2.6rem}
+  /* здания нужны чаще всего, поэтому на телефоне они первые */
+  .ysh{order:-2;grid-template-columns:repeat(6,minmax(0,1fr));gap:.3rem}.yur{order:-1}.yt{grid-template:none;justify-items:center;text-align:center;gap:0;padding:.3rem 0}.yt .yp{grid-row:auto}.yt b{font-size:.78rem}.yt small{font-size:.82rem}.yt.yoff small{font-size:.68rem}.yt>i{bottom:auto;top:.1rem;right:.25rem}
+  .ysc>footer{gap:.7rem}.yq u{display:none}.ybr .b{margin-left:auto}
+  .yds>header{height:auto;min-height:2.6rem;flex-wrap:wrap}.yds header>small{display:none}.yds header>p{flex:1 1 60%}.yr{height:3.4rem}.ysp{width:2.3rem;height:2.3rem}.yex{width:3.1rem;padding:.4rem 0}.yq1{width:2rem;height:2rem}
+  .bpal{grid-template-columns:repeat(6,minmax(0,1fr))}.ybr{flex-wrap:wrap;gap:.35rem .6rem}#army .ybr>p:first-child{flex:1 1 100%;white-space:normal}.ybr .x{margin-left:.2rem}
+}
+@media(max-height:500px) and (orientation:landscape){.bpal{grid-template-columns:repeat(12,minmax(0,1fr))}.bpal .yp{width:1.7rem;height:1.7rem}.bpal small{font-size:.68rem}#army .ybr>p:first-child{flex:1 1 0;white-space:nowrap}}

@@ -95,11 +95,11 @@ div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + 
 .pgs{overflow-x:auto;min-height:3.25rem;scrollbar-width:none;position:sticky;top:0;z-index:2;background:var(--pan)}.pgs button{flex:1 0 auto;padding:.3rem .7rem;font-size:.84rem;white-space:nowrap}.ov .mets{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.6rem}:is(.thr,.all,.wars,.lrd,.arms) .ls{display:grid;gap:.45rem}
 .rw{display:grid;gap:.5rem;padding:.6rem 0}.arms .it.arm{display:flex;flex-wrap:wrap;gap:.45rem;padding:.5rem}.arms .it.arm .ln{flex:1 1 100%}.arms .it.arm select{width:auto;min-height:2.4rem}.wr1{grid-template-columns:minmax(0,1fr) 5.4rem minmax(0,1fr);padding:.6rem;gap:.2rem .4rem}.wr1 .sd{font-size:.8rem;overflow-wrap:anywhere}.met span{font-size:.8rem}.trm{grid-template-columns:4.6rem 1fr 3rem}.trm small{grid-column:1/-1}
 
-.bdr{grid-template-columns:1fr 1fr}
+
 .pol{grid-template-columns:1fr}.pol .acts{justify-content:flex-start}
 .hrow .seg button{padding-inline:.6rem}#panel[data-tab=dip] .pgs button{padding-inline:.2rem;font-size:.74rem}
 /* стрелы, охрана, победа, карта стройки */
-#army.wide{gap:.5rem;max-height:56vh;overflow-y:auto}.bpal{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}.bpal button{flex:0 0 3.7rem}.bpal .hotb{flex:0 0 auto;order:-1}.grd .six{grid-template-columns:repeat(3,minmax(0,1fr))}.grd .mets{grid-template-columns:1fr}.pst .cards{grid-template-columns:1fr 1fr}.rank2{overflow-x:auto}.gt{min-width:34rem}.c3{grid-template-columns:1fr}.ug{grid-template-columns:auto minmax(0,1fr)!important}.ug>.acts{grid-column:1/-1;grid-row:auto;display:flex}.ar1 header{flex-wrap:wrap}.dgo{margin-left:0}
+#army.wide{gap:.5rem;max-height:56vh;overflow-y:auto}.grd .six{grid-template-columns:repeat(3,minmax(0,1fr))}.grd .mets{grid-template-columns:1fr}.pst .cards{grid-template-columns:1fr 1fr}.rank2{overflow-x:auto}.gt{min-width:34rem}.c3{grid-template-columns:1fr}.ar1 header{flex-wrap:wrap}.dgo{margin-left:0}
 body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--nav) + var(--safe) + 1rem + var(--ah,0px))}
 #army .dr1 .seg{flex-wrap:wrap}
 .atr{flex-wrap:nowrap!important;overflow-x:auto}.ats{flex-wrap:nowrap}.ats,.tpl,.at1,.addar{flex:none}.tpl{margin:0;flex-wrap:nowrap}.tpl small{white-space:nowrap}.dtop{flex-wrap:wrap!important}#army.wide:has(.ats){max-height:60vh}.thr2 .cards{grid-template-columns:1fr}.pst .tools{flex-wrap:wrap}.hsrc{flex-wrap:wrap}
@@ -114,7 +114,7 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 @media(orientation:portrait){#modes .mds{flex-wrap:nowrap}#modes .mds>button{flex:1 1 auto;padding:.2rem .1rem;font-size:.72rem;min-height:2.4rem}#modes .dim{position:absolute;top:calc(100% + .3rem);right:0;margin:0;padding:.25rem;border:0;border-radius:.6rem;background:var(--pan)}#modes .dim button{min-height:2.2rem}}
 @media(max-width:380px){.rs{gap:.15rem;padding:0 .1rem}.rs .i{width:.85rem;height:.85rem}.rs b{font-size:.74rem}#modes .mds>button{font-size:.66rem;padding:.2rem .05rem}:is(#years,.years) strong{scale:.64}}
 #guide .tsk{padding:.55rem .2rem}
-#army.wide{grid-template-columns:minmax(0,1fr)}.bpal{min-width:0}
+#army.wide{grid-template-columns:minmax(0,1fr)}
 @media(orientation:landscape){
   #panel[data-tab=sci] .bd{grid-template-columns:1fr}
   body.carded #modes{display:none}
@@ -123,7 +123,6 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
   #panel .cards{grid-template-columns:1fr}#panel{width:58vw}
   .menu{width:52vw;gap:.4rem}.menu .tile{padding:.5rem}.menu .tile b{font-size:.62rem}.menu .tile small{display:none}
 }
-@media(orientation:portrait){#army:has(.bpal) .bpal{margin-right:2.2rem}}
 #panel .cards:has(>.of1){grid-template-columns:1fr}#panel .of{min-height:2.3rem}
 @media(max-width:380px){.menu .tile b{font-size:.74rem}}
 

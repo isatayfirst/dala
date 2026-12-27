@@ -8,7 +8,7 @@ const SIZES = [[1280, 720], [1366, 650], [1536, 730], [1920, 945], [1920, 1080]]
 
 // что видно плохо внутри root
 function look(root) {
-  const bad = new Set(), name = e => ((e.closest('.bx') || e).getAttribute('class') || '').replace('bx ', '') + ': ' + e.textContent.trim().slice(0, 32), box = 'button,.bx,.co,.gd,.it,.wy,.nb,.kv,li,.mo,#panel,#card,#top';
+  const bad = new Set(), name = e => ((e.closest('.bx') || e).getAttribute('class') || '').replace('bx ', '') + ': ' + e.textContent.trim().slice(0, 32), box = 'button,.ysc,.yu,.yr,.yds,.ybr,.bx,.co,.gd,.it,.wy,.nb,.kv,li,.mo,#panel,#card,#top';
   for (const top of document.querySelectorAll(root)) {
     if (top.hidden) continue; const W = document.createTreeWalker(top, 4); let n;
     while ((n = W.nextNode())) { // каждая строка текста должна помещаться во все рамки вокруг неё
@@ -18,7 +18,7 @@ function look(root) {
     }
     for (const e of [top, ...top.querySelectorAll('*')]) if (/auto|scroll/.test(getComputedStyle(e).overflowY) && !e.closest('[data-page]:not([data-page=""])') && e.checkVisibility() && e.scrollHeight > e.clientHeight + 2) bad.add('прокрутка ' + (e.id || e.className) + ' ' + e.scrollHeight + '>' + e.clientHeight);
     for (const e of top.querySelectorAll('.co small,.co>b,.of1 p')) if (e.checkVisibility() && e.scrollHeight > e.clientHeight + 2) bad.add('сжато ' + name(e));
-    const K = [...top.querySelectorAll('button,.bx>h3,header h2,dl>div')].filter(e => e.checkVisibility()).map(e => [e, e.getBoundingClientRect()]);
+    const K = [...top.querySelectorAll('button,.bx>h3,.yr,.yu,.ybr>p,.ysc>footer,.yds>header>*,header h2,dl>div')].filter(e => e.checkVisibility()).map(e => [e, e.getBoundingClientRect()]);
     for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) { const [a, p] = K[i], [b, q] = K[j]; if (a.contains(b) || b.contains(a) || a.matches('.nd')) continue; if (Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3) bad.add('наезжает ' + name(a) + ' / ' + name(b)); }
   }
   return [...bad];
@@ -35,7 +35,8 @@ function look(root) {
       for (const t of TABS) { if (!await p.evaluate(t => !!document.querySelector(`#tabs [data-v=${t}]`), t)) continue; await tab(p, t); if (t === 'focus') for (const v of ['e', 'own']) { await p.evaluate(v => { const b = [...document.querySelectorAll('.ftabs button')]; (v === 'own' ? b[b.length - 1] : b[0]).click(); }, v); await check(p, `focus-${v} @${tag}`, '#panel,#top'); } else await check(p, `${t} @${tag}`, '#panel,#top');
         const hit = q => p.evaluate(q => { const b = document.querySelector(q); if (b) b.click(); return !!b; }, q);
         if (t === 'market') { for (const v of ['my', 'hum', 'ai', 'all']) if (await hit(`#panel [data-a=cof][data-v=${v}]`)) for (let n = 0; n < 11; n++) { await check(p, `market-${v} @${tag}`, '#panel'); if (!await p.evaluate(() => { const b = document.querySelector('#panel [data-a=copage][data-v="1"]'); if (b.disabled) return false; b.click(); return true; })) break; } await hit('#panel [data-a=coregs]'); await check(p, `market-области @${tag}`, '#panel'); await hit('#panel [data-a=coregs]'); await hit('#panel [data-a=cof][data-v=free]'); }
-        if (['army', 'build', 'dip', 'win', 'log'].includes(t)) for (const v of await p.evaluate(() => [...document.querySelectorAll('.pgs button')].map(b => b.dataset.v))) { await hit(`.pgs [data-v=${v}]`); await check(p, `${t}-${v} @${tag}`, '#panel'); } await hit('.pgs [data-v=over]'); if (t === 'sci' && await hit('#panel [data-t=sci][data-v=doc]')) { await check(p, `sci-пути @${tag}`, '#panel'); await hit('#panel [data-t=sci][data-v=res]'); }
+        if (['army', 'dip', 'win', 'log'].includes(t)) for (const v of await p.evaluate(() => [...document.querySelectorAll('.pgs button')].map(b => b.dataset.v))) { await hit(`.pgs [data-v=${v}]`); await check(p, `${t}-${v} @${tag}`, '#panel'); } await hit('.pgs [data-v=over]'); if (t === 'sci' && await hit('#panel [data-t=sci][data-v=doc]')) { await check(p, `sci-пути @${tag}`, '#panel'); await hit('#panel [data-t=sci][data-v=res]'); }
+        if (t === 'build') { for (const v of ['fact', 'road', 'aes']) { await hit(`.yt[data-v=${v}]`); await check(p, `build-${v} @${tag}`, '#panel'); await hit('.yds [data-a=place]'); } if (await hit('.yds [data-a=ypg][data-v="1"]')) { await check(p, `build-2 @${tag}`, '#panel'); await hit('.yds [data-a=ypg][data-v="-1"]'); } await hit('#panel [data-a=bmap]'); for (const v of ['', 'road', 'aes']) { if (v) await hit(`.bpal [data-v=${v}]`); await check(p, `карта стройки ${v} @${tag}`, '#army'); if (v) await hit('.ybr [data-a=place]'); } await hit('.ybr [data-a=mode]'); await tab(p, t); }
         if (t === 'offers') { if (await hit('#panel [data-a=ofedit]')) { await check(p, `offers-цена @${tag}`, '#panel'); await hit('#panel [data-a=ofedit][data-i=""]'); } if (await hit('#panel [data-a=ofpage][data-v="1"]')) await check(p, `offers-2 @${tag}`, '#panel'); } }
       // область из каждого вида отношений: война, союз, договор, просто сосед
       const who = await p.evaluate(() => { const S = game.S, me = S.hum[0], o = {}; for (const r of Sim.alive(S)) if (r !== me) o[Sim.war(S, me, r) ? 'war' : Sim.ally(S, me, r) ? 'ally' : Sim.pact(S, me, r) ? 'pact' : 'free'] = r; return Object.entries(o); });
