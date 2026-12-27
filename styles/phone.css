@@ -152,12 +152,10 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 .eh,.er{grid-template-columns:1.2rem minmax(0,1fr) minmax(0,1fr)}.eh>:nth-child(n+4),.er>:nth-child(n+4){display:none}.er .esc{grid-template-columns:2.4rem 1fr}
 .ech{height:8rem}.ech svg{height:0}.ekey .gold{display:none}
 
-/* рынок на телефоне: весь экран, две страницы, предприятия карточками */
-#panel[data-tab=market]{top:var(--toph);border-radius:0}#panel[data-tab=market] .bd{padding-top:0}
-.mks{display:grid;gap:.6rem}.mkg{gap:.35rem;padding:.7rem .8rem .8rem}.mkg header{flex-wrap:wrap}.mkg header h3{flex:1}.mkg header small{order:1;flex:1 0 100%}.mkc{height:8rem}.mkg .b.s,.mkl .b.s,.mkg .mev .b{min-height:2.75rem}.mev{min-height:2rem}
-.mkl{grid-template-columns:1fr;padding:.7rem .8rem .8rem}.mkl p{justify-content:space-between}
-.mkb{padding:.7rem .8rem}.mkt{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.4rem}.mkt .seg{grid-column:1/-1}.mkt .seg button{font-size:.8rem;padding:.2rem}.mkt select,.mkt>.b{min-height:2.75rem}.mkt select+.b{order:3}.mkt .pager{order:4;gap:.2rem}.mkt .pager span{min-width:0}.mkt .pager .b{min-width:2.75rem;min-height:2.75rem}.mkh{display:none}
-.mkr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.45rem .9rem;padding:.8rem 0}.mnm{grid-column:1/-1;min-height:2.4rem}.mgv{grid-column:1}.minc,.myr{text-align:right}.msh{grid-column:1/-1}
-.mdl{grid-column:1/-1;display:flex!important;gap:.4rem}.mdl .b.s{flex:1;min-height:2.75rem}.mdl>i{display:none}
-.mkb .rgs{grid-template-columns:1fr 1fr}.mkb .rgs button{min-height:2.75rem}
-#panel[data-tab=market] dl{font-size:.82rem;gap:0 .9rem}
+/* рынок на телефоне: весь экран, две страницы, акции одна под другой */
+#panel[data-tab=market]{top:var(--toph);border-radius:0}#panel[data-tab=market] .bd{padding-top:0;display:flex;flex-direction:column}#panel[data-tab=market] .bd>*{flex:none}#panel[data-tab=market] dl{font-size:.82rem}#panel[data-tab=market]>header dl{gap:0 .9rem}
+.mkg+.mkg{border-top:1px dashed var(--rl)}.mkg{gap:.4rem;padding:.9rem .9rem}.mkc{height:6.5rem;margin-top:.6rem}:is(.mkg,.mkl,.crt) .b.s,.mev .b.s{min-height:2.75rem}
+.mkl{flex-wrap:wrap;gap:.5rem 1rem;padding:.8rem .9rem}.mkl p{flex:1;justify-content:space-between}.mkl .acts{flex:1 0 100%}
+.mkt{display:grid;grid-template-columns:1fr 1fr}.mkt .seg{grid-column:1/-1}.mkt .seg button{font-size:.8rem;padding:.2rem}.mkt select,.mkt>.b{min-height:2.75rem}.mkt>.b{grid-column:1/-1;grid-row:3}
+.mkls{display:grid;gap:.6rem}.crt{padding:1.2rem 1.2rem 1.15rem;gap:.6rem}.crt::after{inset:.62rem}.cps{height:1.7rem}.crf b{font-size:1rem}.mkb{display:block;min-height:max-content}.mkls{margin-top:.6rem}.crt{min-height:0}.mnm>b.lg{font-size:.98rem}
+#panel[data-tab=market] .bd>.pager{justify-content:center;gap:1.2rem}#panel[data-tab=market] .bd>.pager .b{min-width:4rem;min-height:2.75rem}.mkp .rgs{grid-template-columns:1fr 1fr}.mkp .rgs button{min-height:2.75rem}
