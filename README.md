@@ -745,6 +745,7 @@ prototypes/    черновики, в игру не входят
 | `src/engine/missions.js` | Задания области |
 | `src/engine/neighbours.js` | Просьбы соседей и их память |
 | `src/engine/joint.js` | Общие стройки областей |
+| `src/ui/desk.js`, `styles/desk.css` | Раздел «Соседи»: список областей, дело области, договоры, союзы, помощь |
 | `src/ui/news.js`, `src/ui/year.js` | газета «Дала» и итоги года |
 | `styles/menus.css` | Варианты меню в партии |
 | `src/map/buildmap.js` | Карта стройки и «Что срочно» |
