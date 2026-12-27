@@ -746,7 +746,11 @@ prototypes/    черновики, в игру не входят
 | `src/engine/missions.js` | Задания области |
 | `src/engine/neighbours.js` | Просьбы соседей и их память |
 | `src/engine/joint.js` | Общие стройки областей |
+<<<<<<< HEAD
 | `src/ui/desk.js`, `styles/desk.css` | Раздел «Соседи»: список областей, дело области, договоры, союзы, помощь |
+=======
+| `src/ui/grow.js`, `styles/grow.css` | Раздел «Развитие»: ветки деревом снизу вверх; проверка `tools/checks/check-grow.js` |
+>>>>>>> origin/claude/project-thread-zjztj9
 | `src/ui/news.js`, `src/ui/year.js` | газета «Дала» и итоги года |
 | `src/ui/market.js` | раздел «Рынок»: товары с графиками, акции предприятий с купонами, займы, фильтры |
 | `styles/menus.css` | Варианты меню в партии |
