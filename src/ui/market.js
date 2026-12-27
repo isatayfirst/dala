@@ -46,7 +46,7 @@ const Market = (() => {
   function good(g) {
     const { S, R, ic, n0, n1, sg, pc } = u, p = S.mk[g].p, pr = Sim.PRICE[g] * p, ev = news(g), d = R.f[g] - R.f[g + 'D'], k = 100 * pr * 1.12;
     const say = p < .92 ? 'Дёшево: пора покупать' : p > 1.08 ? 'Дорого: пора продавать' : '';
-    return `<section class="mkg"><header>${ic(g)}<h3>${u.GN[g]}</h3><small>на складе <b>${n0(R[g])}</b>, <span class="${d < 0 ? 'bad' : 'good'}">${sg(d, n1)}</span> в день</small>${flap(g, pc(p))}</header>
+    return `<section class="mkg"><header>${ic(g)}<h3>${u.GN[g]}</h3><small>запас <b>${n0(R[g])}</b>, <span class="${d < 0 ? 'bad' : 'good'}">${sg(d, n1)}</span> в день</small>${flap(g, pc(p))}</header>
       ${ev ? ev.html : ''}${chart(g, ev, ev ? '' : say)}
       <div class="acts"><button class="b s" data-a="deal" data-g="${g}" data-n="-100" title="Продать до 100" ${R[g] < 1 ? 'disabled' : ''}>Продать +${n1(Math.min(100, R[g]) * pr)}</button><button class="b s" data-a="deal" data-g="${g}" data-n="100" title="Купить 100" ${R.money < k ? 'disabled' : ''}>Купить −${n1(k)}</button><button class="b s auto ${R.auto[g] ? 'on' : ''}" data-a="auto" data-g="${g}" aria-pressed="${!!R.auto[g]}" title="Продаёт излишки выше ${Sim.KEEP[g]} и докупает нехватку. Купленное на рынке не продаёт">Авто</button></div></section>`;
   }
