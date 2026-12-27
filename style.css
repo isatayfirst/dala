@@ -474,3 +474,7 @@ button.key{background:#f4f3ea;color:var(--dark);box-shadow:0 .22rem 0 #a9ada1;tr
 #feed .yr{display:grid;gap:.25rem;font-size:.85rem}#feed .yr p{margin:0}#feed .yr .yt{display:flex;gap:.5rem;align-items:baseline;font-size:.95rem}#feed .yr .yt small{opacity:.7}#feed .yr .yt .x{margin-left:auto}#feed .yr .ych{display:grid;grid-template-columns:1fr 1fr;gap:0 .8rem}#feed .yr .ych span{display:flex;justify-content:space-between;gap:.3rem}#feed .yr ul{margin:0;padding-left:1rem}#feed .yr li{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* полоса стрел занимает низ экрана: подсказку обучения на это время убираем */
 body:has(#army.wide:not([hidden])) #guide{display:none}
+/* общие стройки */
+.jpm .ls,.jpn .ls{display:grid;gap:.35rem}.jpn .ls{margin-top:.5rem}.jpm,.jpn .hrow label{display:flex;flex-direction:column;gap:.3rem}.jpn .hrow label{flex-direction:row;align-items:center;gap:.5rem}.it.jpo{grid-template-columns:1fr auto}.it.jpo small{grid-column:1/-1}.it.jpr .meter{grid-column:2/-1}
+.jpm .bx>.ls,.jpm .ls{grid-template-columns:repeat(2,minmax(0,1fr))}.jpm .ls>p{grid-column:1/-1}.jpn .ls{grid-template-columns:repeat(3,minmax(0,1fr))}.it.jpo{display:flex;flex-direction:column;align-items:stretch;gap:.3rem}.it.jpo small{flex:1}.it.jpr small{grid-column:1/-1}.it.jpr .meter{grid-column:1/-1}
+@media (max-width:700px){.jpm .ls,.jpn .ls{grid-template-columns:minmax(0,1fr)}}
