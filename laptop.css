@@ -177,3 +177,25 @@ div.go{margin-top:auto}
 #panel .bd>.mapb{flex:none}
 body:has(#modes :is(.leg,.legb)) #card{max-height:calc(100% - var(--toph) - 6.4rem)}body:has(#modes .legb):has(#modes .leg) #card{max-height:calc(100% - var(--toph) - 8.2rem)}#army.wide:has(.pkb){width:min(34rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
 #army.wide:is(:has(.ats),:has(.gto)){width:min(66rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}.thr2 .cards{grid-template-columns:repeat(3,minmax(0,1fr))}#panel[data-tab=army] .pgs em{margin-left:.2rem;padding-inline:.3rem}
+
+/* Война в «Соседях»: вклад в одну строку и сведения в три столбца, чтобы карточки переговоров помещались без прокрутки */
+#panel[data-tab=one] .bd:has(.contrib) .contrib{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:.1rem 1.1rem}
+#panel .bd:has(.contrib) .contrib>h3{margin:0}#panel .bd:has(.contrib) .contrib>.kv{border:0;padding:0;gap:.45rem;justify-content:flex-start}
+#panel[data-tab=one] .bd:has(.contrib) .about>div:not(.chips){grid-template-columns:repeat(3,minmax(0,1fr));gap:0 1rem;font-size:.8rem}
+#panel[data-tab=one] .acts2 .cd{padding-block:.25rem}#panel[data-tab=one] .acts2 .cd :is(small,em){line-height:1.18}
+
+/* Главная, вид «Столбец»: кнопки списком под названием, карта на всю высоту */
+html.home-1 .home::before{background:linear-gradient(90deg,var(--pan) 0,var(--pan) 27rem,rgba(23,52,59,0) 40rem)}
+html.home-1 .hero{top:2.4rem}html.home-1 .home h1{font-size:6.4rem}html.home-1 .home .sub{font-size:1.35rem;margin-top:.3rem}html.home-1 .home .orn{width:24rem;margin-top:1rem}html.home-1 .home .lead{font-size:1rem;margin-top:.8rem}html.home-1 .spot .menu{opacity:0;pointer-events:none}
+html.home-1 .menu{right:auto;width:25rem;bottom:2rem;grid-template-columns:1fr;gap:.45rem}
+html.home-1 .menu .tile{height:3.9rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:.9rem;padding:.4rem .9rem}
+html.home-1 .menu .tile .i{grid-column:1;grid-row:1/3;align-self:center;margin:0;width:1.8rem;height:1.8rem}
+html.home-1 .menu .tile b{grid-column:2;grid-row:1}html.home-1 .menu .tile small{grid-column:2;grid-row:2;min-height:0;display:block;white-space:nowrap}
+html.home-1 .menu .tile kbd{position:static;grid-column:3;grid-row:1/3;align-self:center}
+/* Главная, вид «Полоса»: низкий ряд кнопок, карта больше */
+html.home-2 .home::before{background:linear-gradient(0deg,var(--pan) 0,var(--pan) 4.5rem,rgba(23,52,59,0) 9rem),linear-gradient(90deg,var(--pan) 0,var(--pan) 24rem,rgba(23,52,59,0) 38rem)}
+html.home-2 .menu{left:2rem;right:2rem;bottom:1.4rem;gap:.6rem}
+html.home-2 .menu .tile{height:3.8rem;flex-direction:row;align-items:center;justify-content:flex-start;gap:.7rem;padding:0 .9rem}
+html.home-2 .menu .tile .i{margin:0;width:1.6rem;height:1.6rem;flex:none}html.home-2 .menu .tile b{font-size:.92rem}
+html.home-2 .menu .tile small,html.home-2 .menu .tile kbd{display:none}
+#panel[data-tab=one] .acts2 .cards{gap:.4rem}#panel[data-tab=one] .about .kv{padding:.1rem 0}

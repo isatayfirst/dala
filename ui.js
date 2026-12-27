@@ -20,7 +20,7 @@
   const plural = (n, a, b, c) => { const x = n % 100, y = n % 10; return x > 10 && x < 20 ? c : y === 1 ? a : y > 1 && y < 5 ? b : c; };
   const popT = p => p >= 1000 ? n2(p / 1000) + ' млн' : n0(p) + ' тыс.';
 
-  let S = null, me = null, R = null, screen = 'start', tab = null, sel = null, speed = 0, prev = 2, place = null, who = null, coF = { who: 'free', on: '', sort: 'cheap', regs: new Set() }, coRegs = false, coPage = 0, ofPage = 0, ofEdit = null, ofSeen = new Set(), cfg = { y: 2026, diff: 1, r: 'kyz', way: 0, d: '130', rand: true, mode: '' }, shownWon = false, opt = { snd: 1, guide: 1, anim: 1, g3d: 1, spd: 2, stop: 0, menu: 0 }, pre = null, acc = 0, down = false, logSeen = 0, lastMonth = -1, MAP = null, shownRise = new Set(), shownHeir = new Set(), dt3 = 'blds', dPage = 0, shownWin = false, shownLost = false, shownPick = -1, dead = false, secSeen = new Set();
+  let S = null, me = null, R = null, screen = 'start', tab = null, sel = null, speed = 0, prev = 2, place = null, who = null, coF = { who: 'free', on: '', sort: 'cheap', regs: new Set() }, coRegs = false, coPage = 0, ofPage = 0, ofEdit = null, ofSeen = new Set(), cfg = { y: 2026, diff: 1, r: 'kyz', way: 0, d: '130', rand: true, mode: '' }, shownWon = false, opt = { snd: 1, guide: 1, anim: 1, g3d: 1, spd: 2, stop: 0, menu: 0, home: 0 }, pre = null, acc = 0, down = false, logSeen = 0, lastMonth = -1, MAP = null, shownRise = new Set(), shownHeir = new Set(), dt3 = 'blds', dPage = 0, shownWin = false, shownLost = false, shownPick = -1, dead = false, secSeen = new Set();
   const PHONE = matchMedia('(max-width:860px),(max-height:500px)'), phone = () => PHONE.matches, rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize); // те же условия стоят у laptop.css и phone.css
   const RATE = [0, 1.4, 4, 9, 20, 45];
   const store = { get(k) { try { return localStorage.getItem('dala.' + k); } catch { return null; } }, set(k, v) { try { localStorage.setItem('dala.' + k, v); return true; } catch { return false; } }, del(k) { try { localStorage.removeItem('dala.' + k); } catch { } } };
@@ -194,7 +194,7 @@
   // где на странице остаётся место для карты
   function menuPad() {
     const sm = phone(), u = rem(), h = innerHeight, side = sm && innerWidth > h, page = screen === 'net' ? face() : 'start';
-    if (page === 'home') return side ? { l: innerWidth * .5, r: 8, t: 8, b: 8 } : sm ? { l: 0, r: 0, t: 120, b: 330 } : { l: 33 * u, r: 3 * u, t: 1.5 * u, b: 15 * u };
+    if (page === 'home') return side ? { l: innerWidth * .5, r: 8, t: 8, b: 8 } : sm ? { l: 0, r: 0, t: 120, b: 330 } : { l: 33 * u, r: 3 * u, t: 1.5 * u, b: [15, 2, 7.5][opt.home] * u };
     if (side) return { l: 6, r: innerWidth * .56, t: 52, b: 6 }; if (sm) return { l: 6, r: 6, t: 60, b: h - 56 - h * .3 };
     if (page === 'idp') return { l: 53 * u, r: 2.5 * u, t: 5.4 * u, b: 6 * u };
     if (page === 'rooms') return { l: 38 * u, r: 2.5 * u, t: 5.4 * u, b: 3.6 * u }; return { l: 26 * u, r: 26 * u, t: (page === 'lobby' ? 4.6 : 1.5) * u, b: 11.5 * u };
@@ -203,8 +203,8 @@
 
   // ---------- страницы меню ----------
   function autosave() { if (!store.get('auto')) return ''; try { const m = JSON.parse(store.get('auto.m') || '{}'); return `${m.n || 'последняя игра'}${m.d ? ', ' + m.d : ''}`; } catch { return 'последняя игра'; } }
-  const menuLook = () => [1, 2, 3].forEach(n => document.documentElement.classList.toggle('menu-' + n, opt.menu === n));
-  function setOpt(k, v) { opt[k] = v; menuLook(); View.st.calm = calm(); document.documentElement.classList.toggle('calm', calm()); store.set('opt', JSON.stringify(opt)); if (k === 'g3d' && window.Map3D) window.Map3D.set(!!v); if (k === 'snd') { Sound.set({ muted: !v }); if (v) SND.ok(); } }
+  const menuLook = () => [1, 2, 3].forEach(n => document.documentElement.classList.toggle('menu-' + n, opt.menu === n)), homeLook = () => [1, 2].forEach(n => document.documentElement.classList.toggle('home-' + n, opt.home === n));
+  function setOpt(k, v) { opt[k] = v; menuLook(); homeLook(); View.st.calm = calm(); document.documentElement.classList.toggle('calm', calm()); store.set('opt', JSON.stringify(opt)); if (k === 'g3d' && window.Map3D) window.Map3D.set(!!v); if (k === 'snd') { Sound.set({ muted: !v }); if (v) SND.ok(); } }
   const calm = () => !opt.anim || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // ---------- по сети ----------
@@ -948,7 +948,7 @@
     try { Object.assign(opt, JSON.parse(store.get('opt') || '{}')); } catch { }
     opt.snd = Sound.settings().muted ? 0 : 1;
     try { MAP = await (await fetch('map.json')).json(); } catch { $('pick').innerHTML = '<p>Карта не загрузилась. Обнови страницу.</p>'; return; }
-    Sim.init(MAP); menuLook(); View.st.calm = calm(); document.documentElement.classList.toggle('calm', calm()); View.setIcons(IC); View.init(cv, MAP); layout(); if (d && d.cfg) Object.assign(cfg, d.cfg); preview(); View.fit();
+    Sim.init(MAP); menuLook(); homeLook(); View.st.calm = calm(); document.documentElement.classList.toggle('calm', calm()); View.setIcons(IC); View.init(cv, MAP); layout(); if (d && d.cfg) Object.assign(cfg, d.cfg); preview(); View.fit();
     if (d && d.S) { try { S = d.S; Sim.recompute(S); enter(); tab = d.tab || null; paint(1); } catch { toStart(); } }
     else Pages.home(); booting = false;
     if (document.fonts && document.fonts.ready) { const go = () => View.fonts(); document.fonts.ready.then(go); document.fonts.load('800 20px "Golos Text"', 'АҚ').then(go, go); } requestAnimationFrame(frame);
