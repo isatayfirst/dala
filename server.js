@@ -166,8 +166,14 @@ function file(req, res, name) {
 function music(req, res, name) { // музыка: без сжатия, браузеру можно хранить
   fs.readFile(path.join(__dirname, name), (err, body) => {
     if (err) return send(req, res, 404, 'Не найдено', 'text/plain');
-    res.writeHead(200, { 'Content-Type': name.endsWith('.ogg') ? 'audio/ogg' : 'audio/mpeg', 'Content-Length': body.length, 'Cache-Control': 'max-age=86400', 'X-Content-Type-Options': 'nosniff' }); res.end(body);
+    res.writeHead(200, { 'Content-Type': /\.ogg$/i.test(name) ? 'audio/ogg' : /\.m4a$/i.test(name) ? 'audio/mp4' : 'audio/mpeg', 'Content-Length': body.length, 'Cache-Control': 'max-age=86400', 'X-Content-Type-Options': 'nosniff' }); res.end(body);
   });
+}
+
+// Свои записи игрока: всё, что он сам положил в music/ сверх списка tracks.json. В git и на сайт они не попадают
+function ownMusic() {
+  try { const known = new Set(JSON.parse(fs.readFileSync(path.join(__dirname, 'music/tracks.json'), 'utf8')).map(t => t.file)); return fs.readdirSync(path.join(__dirname, 'music')).filter(f => /\.(mp3|ogg|m4a)$/i.test(f) && !f.startsWith('.') && !known.has(f)).sort(); }
+  catch { return []; }
 }
 
 function sync(req, res, pid, since) { // долгий запрос: отвечаем, как только что-то изменилось
@@ -185,7 +191,9 @@ const server = http.createServer((req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     if (!url.pathname.startsWith('/api/')) {
+      if (req.method === 'GET' && url.pathname === '/music/local.json') return send(req, res, 200, JSON.stringify(ownMusic()));
       if (req.method === 'GET' && /^\/music\/[\w-]+\.(ogg|mp3)$/.test(url.pathname)) return music(req, res, url.pathname);
+      if (req.method === 'GET' && url.pathname.startsWith('/music/')) { const own = decodeURIComponent(url.pathname.slice(7)); if (ownMusic().includes(own)) return music(req, res, 'music/' + own); } // только имя из списка папки
       const f = Object.hasOwn(FILES, url.pathname) && FILES[url.pathname];
       if (!f || req.method !== 'GET') return send(req, res, 404, 'Не найдено', 'text/plain');
       return file(req, res, f);

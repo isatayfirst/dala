@@ -1310,6 +1310,7 @@ const Sim = (() => {
       case 'fire': case 'calm': case 'probe': case 'secret': return has(S.r, c.b) && !S.r[c.b].alive && !!S.r[c.b].low;
       case 'split': return int(c.id, 0, S.oid) && (c.auto ? true : Array.isArray(c.d) && c.d.every(d => has(S.d, d)));
       case 'event': { const e = S.ev.find(e => e.id === c.id && e.r === id); return !!e && int(c.o, 0, (e.h ? DATA.events : DATA.random)[e.i].o.length - 1); }
+      case 'evq': return c.v === 0 || c.v === 1;
       case 'proj': return !R.vic.projOn;
       case 'ask': { const a = (S.ask || []).find(a => a.id === c.id && a.r === id); return !!a && int(c.o, 0, askOpts(S, a).length - 1); }
       case 'step': return has(S.d, c.d) && int(c.n, 0, 4);
@@ -1390,6 +1391,7 @@ const Sim = (() => {
       case 'split': return pickSplit(S, id, c);
       case 'event': { const i = S.ev.findIndex(e => e.id === c.id && e.r === id); if (i < 0) return no(''); const e = S.ev[i]; S.ev.splice(i, 1); const E = (e.h ? DATA.events : DATA.random)[e.i]; fx(S, id, E.o[c.o][1], evK(S, id), { x: e.x, n: e.n, soft: e.soft }); return yes(''); }
       case 'proj': if (conq(S)) return no('В «Завоевании» этой победы нет'); if (Object.values(R.tech).some(v => v < 5)) return no('Сначала изучи все технологии'); if (R.money < 600) return no('Нужно 600 млрд ₸'); R.money -= 600; R.vic.projOn = 1; log(S, `${R.s}: запущен проект «Будущее». Когда его закончат, это победа`, 'h', [id]); return yes('Проект запущен');
+      case 'evq': { if (c.v) { if (!R.evq) for (const e of S.ev) if (e.r === id) e.due = S.day + EVDAYS; R.evq = 1; } else delete R.evq; return yes(''); }
       case 'ask': return reply(S, S.ask.find(a => a.id === c.id && a.r === id), c.o);
       case 'step': return startStep(S, id, c.d, c.n);
       case 'free': return setFree(S, id, c.d, c.lead);
@@ -2026,7 +2028,19 @@ const Sim = (() => {
   function give(S, id, h, i, at) {
     if (isHum(S, id)) { S.ev.push(Object.assign({ id: S.oid++, r: id, h, i, d: S.day }, at)); return; }
     const E = (h ? DATA.events : DATA.random)[i], R = S.r[id]; const k = evK(S, id);
-    const sc = E.o.map(([, o]) => (o.money || 0) * k * (R.money < 60 ? 1.6 : .6) + (o.happy || 0) * 6 + (o.sci || 0) * .8 + (o.infl || 0) * .8 + (o.eco || 0) * 2 + (o.food || 0) * .15 + (o.fuel || 0) * .2 + (o.metal || 0) * .2 + (o.pop || 0) * 12 + (o.mp || 0) * 6 + (o.loy || 0) * .5 + (o.nr || 0) * .5 + (o.nbr || 0) + (o.add ? 40 : 0) - (o.brk ? 40 : 0) + (o.mod ? 25 * Math.sign(o.mod[1]) : 0) + rnd(S) * 14); fx(S, id, E.o[sc.indexOf(Math.max(...sc))][1], k, at || {});
+    const sc = E.o.map(([, o]) => worth(R, o, k).reduce((a, b) => a + b, 0) + rnd(S) * 14); fx(S, id, E.o[sc.indexOf(Math.max(...sc))][1], k, at || {});
+  }
+  // во что обойдётся и что даст вариант ответа, по частям
+  const worth = (R, o, k) => [(o.money || 0) * k * (R.money < 60 ? 1.6 : .6), (o.happy || 0) * 6, (o.sci || 0) * .8, (o.infl || 0) * .8, (o.eco || 0) * 2, (o.food || 0) * .15, (o.fuel || 0) * .2, (o.metal || 0) * .2, (o.pop || 0) * 12, (o.mp || 0) * 6, (o.loy || 0) * .5, (o.nr || 0) * .5, o.nbr || 0, o.add ? 40 : 0, o.brk ? -40 : 0, o.mod ? 25 * Math.sign(o.mod[1]) : 0, o.rel ? o.rel[1] * .5 : 0];
+  // Игрок отключил окна событий: ответ ждёт в запросах два месяца. Не ответил — берём самый безобидный вариант:
+  // где меньше всего потерь, а при равных потерях где больше пользы
+  const EVDAYS = 60, evDue = e => e.due ?? e.d + EVDAYS;
+  function evSafe(S, e) {
+    const E = (e.h ? DATA.events : DATA.random)[e.i], k = evK(S, e.r), v = E.o.map(([, o]) => { const w = worth(S.r[e.r], o, k); return [w.reduce((a, b) => a + Math.min(0, b), 0), w.reduce((a, b) => a + b, 0)]; });
+    return v.reduce((best, x, i) => x[0] > v[best][0] || x[0] === v[best][0] && x[1] > v[best][1] ? i : best, 0);
+  }
+  function evDay(S) {
+    for (const e of S.ev.filter(e => S.r[e.r].evq && S.day >= evDue(e))) { const E = (e.h ? DATA.events : DATA.random)[e.i], o = evSafe(S, e); if (cmd(S, e.r, { t: 'event', id: e.id, o }).ok) log(S, `Срок ответа вышел. ${E.t}: выбрано «${E.o[o][0]}»`, 'n', [e.r]); }
   }
 
   // ---------- победа ----------
@@ -2085,7 +2099,7 @@ const Sim = (() => {
     S.day++; events(S); dailyEcon(S); districts(S); lows(S); ways(S); startups(S); military(S); Missions.day(API, S); Neigh.day(API, S); Joint.day(API, S); if (S.day % 30 === 0) desert(S);
     if (S.day % 7 === 0) for (const k in S.rel) { const [a, b] = k.split('|'); if (!S.r[a] || !S.r[b]) continue; let t = (ally(S, a, b) ? 60 : 0) + (trade(S, a, b) ? 22 : 0) + (pact(S, a, b) ? 12 : 0) - (S.r[a].threat + S.r[b].threat) * .6; if (S.r[a].rival === b || S.r[b].rival === a) t -= 28; t += gm(S.r[a], 'charm') + gm(S.r[b], 'charm'); if (war(S, a, b)) t = -80; S.rel[k] += clamp(t - S.rel[k], -1, 1) * .55; }
     if (S.day % 7 === 0) { const al = alive(S); for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) { const k = key(al[i], al[j]); if (S.rel[k] === undefined) S.rel[k] = 0; } for (const k in S.trade) { const [a, b] = k.split('|'); if (rel(S, a, b) < -30) { delete S.trade[k]; log(S, `Торговля прекращена: ${nm(S, a)} и ${nm(S, b)}`, 'd', [a, b]); } } }
-    helpDay(S);
+    helpDay(S); evDay(S);
     for (const o of S.of.filter(o => o.t === 'fall' && o.e <= S.day)) if (S.r[o.a].alive && S.r[o.a].out && S.r[o.b].alive) { const P = planOf(S, o.b, o.a); if (P && P.goal === 'vassal' && !blocWhy(S, o.b, o.a)) vassal(S, o.a, o.b); else annex(S, o.a, o.b); } // победитель молчит: область присоединяется
     S.of = S.of.filter(o => o.e > S.day && (o.t === 'fall' || (isLowOffer(o) ? lowLive(S, o) : S.r[o.a].alive && S.r[o.b].alive)));
     for (const s of (S.split || []).slice()) if (S.day >= s.e) { autoPick(S, s); s.turn++; s.e = S.day + 30; advance(S, s); } // игрок молчит месяц — выбираем за него
@@ -2095,7 +2109,7 @@ const Sim = (() => {
     if (typeof AI !== 'undefined') AI.tick(S);
     const H = S.ser; if (!H || S.day - H.t[H.t.length - 1] >= H.step || S.win && S.win.d === S.day) sample(S);
   }
-  const API = { MKE, MKX, mkF, mkPrep, BRK, liar, bound, soon, invited, conq, need, ways: ways4, CAPS, capsOf, payers, khanNeed, arrows, arrowOf, GO, goWhy, goTrim, tacWhy, tacHint, outlook, brief, arrowNow, aimPath, flankPlan, frontPlan, feintPlan, freeUnits, hike, busy, musters, musterWhy, musterPlan, musterIds, edge, loud, baits, spotFor, foesNear, FEINT, KEEP2, guardPlan, GLS, explain, HP, HPUR, isHelp, helpSend, helpFor, helpWorth, helpMax, helpWhy, helpMind, helpT, EXT, slotParts, extCost, extWhy, extBar, SPEC, SPK, suits, maxOf, specHint, specWhy, LOSS, FILL, FILLK, TAC, TACCD, tacK, terms, subs, termT, ransom, lordWhy, FREEDOM, TERMMAX, fairTerms, termWhy, yieldWhy, release, WAY, wayAreas, wayBase, wayHard, wayNeed, wayShut, wayRise, wayPull, wayNear, wooWhy, wooGain, inWay, locked, lockedT, LOW, FATE, fateOn, tribOn, lowAt, isLowOffer, lowDay, lowList, lowInc, lowCost, lowTime, lowName, lowWhy, lowRate, lowGain, lowForce, lowBrig, lowAskWhy, lowRiseWhy, lowCalmWhy, lowFireWhy, lowProbeWhy, lowSendWhy, hostKind, secFor, seat, unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, focusShut, focusReady, docWhy, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, defendX, planOf, planShare, callWhy, GOALS, forecast, battleInfo, WIDTH, widthOf, dig, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor, suCan, suStep, suBusy, growCost, growWhy };
+  const API = { MKE, MKX, mkF, mkPrep, BRK, liar, bound, soon, invited, conq, need, ways: ways4, CAPS, capsOf, payers, khanNeed, arrows, arrowOf, GO, goWhy, goTrim, tacWhy, tacHint, outlook, brief, arrowNow, aimPath, flankPlan, frontPlan, feintPlan, freeUnits, hike, busy, musters, musterWhy, musterPlan, musterIds, edge, loud, baits, spotFor, foesNear, FEINT, KEEP2, guardPlan, GLS, explain, HP, HPUR, isHelp, helpSend, helpFor, helpWorth, helpMax, helpWhy, helpMind, helpT, EXT, slotParts, extCost, extWhy, extBar, SPEC, SPK, suits, maxOf, specHint, specWhy, LOSS, FILL, FILLK, TAC, TACCD, tacK, terms, subs, termT, ransom, lordWhy, FREEDOM, TERMMAX, fairTerms, termWhy, yieldWhy, release, WAY, wayAreas, wayBase, wayHard, wayNeed, wayShut, wayRise, wayPull, wayNear, wooWhy, wooGain, inWay, locked, lockedT, LOW, FATE, fateOn, tribOn, lowAt, isLowOffer, lowDay, lowList, lowInc, lowCost, lowTime, lowName, lowWhy, lowRate, lowGain, lowForce, lowBrig, lowAskWhy, lowRiseWhy, lowCalmWhy, lowFireWhy, lowProbeWhy, lowSendWhy, hostKind, secFor, seat, unknown, UNKNOWN, HELP, rebels, judges, recogNeed, recogs, recogWhy, stirAt, heirs, needs, life, expect, mood, strong, lack, steps, akims, dakim, dev, charOf, askOpts, progs, PROGS, stepCost, stepWhy, FREE, freeWhy, secede, ASK, LEAVE, RISE, team, shares, splitPool, splitSize, M, D0, GOODS, PRICE, EVDAYS, evDue, evSafe, KEEP, NEED, MAXBLOC, AWARD, won, special, specials, blocMax, blocFull, blocWhy, init, create, tick, cmd, setHuman, iso, rnd, pick, alive, isHum, own, unitsOf, rel, addRel, war, enemies, ally, pact, truce, trade, sanc, nm, neighbours, log, recompute, focusList, focus, focusShut, focusReady, docWhy, ftime, gm, tally, econ, dyield, isCoOffer, coSides, askMax, coDealWhy, coVal, coInc, coOpen, coKind, coOut, coGet, coEco, coCut, coCount, coTax, resNeed, growPrice, CO_MAX, CO_STEP, buyPrice, sellPrice, LOAN, loanRate, loanLimit, mpCap, cap, slots, cost, slotsOf, used, canBuild, route, garrison, attack, defend, defendX, planOf, planShare, callWhy, GOALS, forecast, battleInfo, WIDTH, widthOf, dig, speed, value, regVal, strength, blocOf, blocStr, tradeCap, trades, warScore, consider, leader, offer, deal, dip, evK, shareOf, progress, score, passable, clamp, key, SU, suHome, resFar, mates, marksFor, suCan, suStep, suBusy, growCost, growWhy };
   return API;
 })();
 if (typeof module !== 'undefined') module.exports = Sim;
