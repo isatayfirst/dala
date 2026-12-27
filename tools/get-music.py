@@ -96,7 +96,7 @@ with open(listing, 'w', encoding='utf-8') as f:
     json.dump(menu + [{'file': n + '.ogg', 'composer': c, 'title': s, 'mood': m} for n, c, s, m, _, _ in T]
               + [{'file': t[0] + '.ogg', 'composer': 'Kevin MacLeod', 'title': t[1], 'mood': 'any', 'style': 'rock'} for t in R], f, ensure_ascii=False, indent=1)
     f.write('\n')
-doc = os.path.join(ROOT, 'MUSIC.md')
+doc = os.path.join(ROOT, 'docs', 'MUSIC.md')
 with open(doc, encoding='utf-8') as f: theme = re.search(r'## Главная тема\n.*?(?=\n## )', f.read(), re.S)
 with open(doc, 'w', encoding='utf-8') as f:
     f.write('# Музыка и звуки\n\n## Классика\nВсе классические записи взяты из проекта Musopen и выложены под CC0 (свободны и произведение, и сама запись). '
@@ -112,4 +112,4 @@ with open(doc, 'w', encoding='utf-8') as f:
     for t in R:
         f.write(f"| {t[0]}.ogg | {t[1]} | {ROCK}{urllib.parse.quote(t[1])}.mp3 |\n")
     if theme: f.write('\n' + theme.group(0))
-    f.write('\n## Звуковые эффекты\nЧужих файлов нет: все эффекты синтезируются кодом игры в `audio.js`.\n')
+    f.write('\n## Звуковые эффекты\nЧужих файлов нет: все эффекты синтезируются кодом игры в `src/ui/audio.js`.\n')
