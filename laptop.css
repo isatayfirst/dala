@@ -74,7 +74,7 @@ html{font-size:clamp(12.5px,min(1.04vw,2.14vh),24px)}
 #modes{right:.8rem;bottom:.8rem;white-space:nowrap}#guide{left:calc(var(--rail) + .8rem);bottom:.8rem}
 #army{left:calc((100% + var(--fl,0px) - var(--fr,0px))/2);bottom:4.2rem;transform:translateX(-50%);max-width:calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem);flex-wrap:wrap;width:max-content}
 #feed{right:calc(var(--fr,0px) + .8rem);bottom:4.2rem;width:21rem}#toast{top:calc(var(--toph) + .9rem);left:calc((100% + var(--fl,0px) - var(--fr,0px))/2)}
-body:has(#modes .leg) #feed{bottom:6.4rem}body:has(#army:not([hidden])) #feed{bottom:8.4rem}
+body:has(#modes :is(.leg,.legb)) #feed{bottom:6.4rem}body:has(#army:not([hidden])) #feed{bottom:8.4rem}
 /* окна */
 #modal{padding:1.2rem}.mo{width:58rem}.mo>header{padding:1rem 1.6rem 1.1rem}.mo .bd{padding:1.2rem 1.6rem 1.5rem}.mo .op{grid-template-columns:repeat(auto-fit,minmax(14rem,1fr))}
 .mo.pause{width:72rem}.mo.pause>header{display:grid;grid-template-columns:auto 1fr 21rem;align-items:center;gap:0 1.4rem;padding:1.3rem 1.8rem}.mo.pause>header .horn{order:3;margin:0}.mo.pause>header p{padding-top:.45rem}.mo.pause>header h2{font-size:2.1rem}.mo.pause .bd{padding:1.6rem 1.8rem 1.8rem;gap:1.3rem;overflow:visible}.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem}.tiles .tile{height:10rem;padding:1.1rem 1.2rem}.tiles .tile .i{width:2rem;height:2rem;margin-bottom:auto}
@@ -170,10 +170,10 @@ div.go{margin-top:auto}
 /* карточки переговоров с длинными причинами: прокрутка вместо обрезки */
 #panel[data-tab=one] .acts2{overflow-y:auto}#panel[data-tab=one] .acts2 .cards{flex:none;grid-auto-rows:minmax(min-content,max-content)!important}#panel[data-tab=one] .acts2 .cd{overflow:visible}#panel[data-tab=one] .acts2 .cd :is(small,em){-webkit-line-clamp:unset;overflow:visible;white-space:normal}.grw{margin-bottom:.35rem;gap:.3rem}.grw .b{min-height:1.8rem;font-size:.78rem;padding:.1rem .5rem}
 /* стрелы, охрана, победа, карта стройки */
-#army.wide{width:min(62rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem));max-width:none;padding:.6rem .9rem}body:has(#modes .leg) #army.wide{bottom:5.9rem}body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + 4.8rem)}body:has(#modes .leg):has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + 6.5rem)}
-#army.wide:has(.bpal){grid-template-columns:minmax(0,1fr) auto}#army.wide .bpal{grid-column:1/-1}#army.wide:has(.bpal){width:min(60rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
+#army.wide{width:min(62rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem));max-width:none;padding:.6rem .9rem}body:has(#modes :is(.leg,.legb)) #army.wide{bottom:5.9rem}body:has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + 4.8rem)}body:has(#modes :is(.leg,.legb)):has(#army.wide:not([hidden])) #feed{bottom:calc(var(--ah,0px) + 6.5rem)}
+#army.wide:has(.bpal){grid-template-columns:minmax(0,1fr) auto}#army.wide .bpal{grid-column:1/-1}body:has(#army:not([hidden]) .bpal) :is(#modes,#guide){display:none}.bpal{flex-wrap:nowrap}.bpal button{width:3.6rem}body:has(#modes) #army.wide:has(.bpal){bottom:.8rem}#army.wide:has(.bpal){width:min(60rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
 #panel[data-tab=army] .pgs button{font-size:.86rem;padding-inline:.3rem}.mst .tools{align-items:center;margin:0}.mst .chips{margin-top:.45rem}
 .pst .cards{grid-template-columns:repeat(5,minmax(0,1fr))}.ways2 .cards{grid-template-columns:1fr 1fr}#panel .ways2 .wy2{align-content:start}
 #panel .bd>.mapb{flex:none}
-body:has(#modes .leg) #card{max-height:calc(100% - var(--toph) - 6.4rem)}#army.wide:has(.pkb){width:min(34rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
+body:has(#modes :is(.leg,.legb)) #card{max-height:calc(100% - var(--toph) - 6.4rem)}body:has(#modes .legb):has(#modes .leg) #card{max-height:calc(100% - var(--toph) - 8.2rem)}#army.wide:has(.pkb){width:min(34rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}
 #army.wide:is(:has(.ats),:has(.gto)){width:min(66rem,calc(100% - var(--fl,0px) - var(--fr,0px) - 1.2rem))}.thr2 .cards{grid-template-columns:repeat(3,minmax(0,1fr))}#panel[data-tab=army] .pgs em{margin-left:.2rem;padding-inline:.3rem}
