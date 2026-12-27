@@ -8,7 +8,7 @@ const SIZES = [[1280, 720], [1366, 650], [1536, 730], [1920, 945], [1920, 1080]]
 
 // что видно плохо внутри root
 function look(root) {
-  const bad = new Set(), name = e => ((e.closest('.bx,.mkg,.mkl,.crt') || e).getAttribute('class') || '').replace('bx ', '') + ': ' + e.textContent.trim().slice(0, 32), box = 'button,.bx,.wt-s dl div,.wt-t,.wt-l,.mkg,.mkl,.crt,.cps u,.it,.wy,.nb,.kv,li,.mo,#panel,#card,#top';
+  const bad = new Set(), name = e => ((e.closest('.bx,.mkg,.mkl,.crt') || e).getAttribute('class') || '').replace('bx ', '') + ': ' + e.textContent.trim().slice(0, 32), box = 'button,.bx,.wt-s dl div,.wt-t,.wt-l,.mkg,.mkl,.crt,.cps u,.it,.wy,.nb,.kv,li,.mo,.khall,.kyard,.stele,.ksqr,#panel,#card,#top';
   for (const top of document.querySelectorAll(root)) {
     if (top.hidden) continue; const W = document.createTreeWalker(top, 4); let n;
     while ((n = W.nextNode())) { // каждая строка текста должна помещаться во все рамки вокруг неё
@@ -33,6 +33,7 @@ function look(root) {
     for (const [width, height] of SIZES) {
       await p.setViewportSize({ width, height }); await p.waitForTimeout(80);
       for (const t of TABS) { if (!await p.evaluate(t => !!document.querySelector(`#tabs [data-v=${t}]`), t)) continue; await tab(p, t); if (t === 'focus') for (const v of ['e', 'own']) { await p.evaluate(v => { const b = [...document.querySelectorAll('.ftabs button')]; (v === 'own' ? b[b.length - 1] : b[0]).click(); }, v); await check(p, `focus-${v} @${tag}`, '#panel,#top'); } else await check(p, `${t} @${tag}`, '#panel,#top');
+        if (t === 'region' && await p.evaluate(() => { const R = game.S.r[game.S.hum[0]], b = document.querySelector('#panel .khall'); if (b) for (const k of Object.keys(DATA.policies)) R.cd['pol' + k] = game.S.day + 90; return !!b; })) { await tab(p, 'region'); await check(p, `region-законы ждут @${tag}`, '#panel'); }
         const hit = q => p.evaluate(q => { const b = document.querySelector(q); if (b) b.click(); return !!b; }, q);
         if (t === 'sci') for (const v of ['ind', 'energy', 'agro', 'dig', 'mil']) { if (!await hit(`#panel [data-a=lab][data-v=${v}]`)) found.set('нет колбы ' + v, tag); await check(p, `sci-${v} @${tag}`, '#panel'); }
         if (t === 'market') { for (const v of ['my', 'hum', 'ai', 'all']) if (await hit(`#panel [data-a=cof][data-v=${v}]`)) for (let n = 0; n < 11; n++) { await check(p, `market-${v} @${tag}`, '#panel'); if (!await p.evaluate(() => { const b = document.querySelector('#panel [data-a=copage][data-v="1"]'); if (b.disabled) return false; b.click(); return true; })) break; } await hit('#panel [data-a=coregs]'); await check(p, `market-области @${tag}`, '#panel'); await hit('#panel [data-a=coregs]'); await hit('#panel [data-a=cof][data-v=free]'); for (const k of ['oilDown', 'drought', 'metalUp']) for (const at of [60, -20]) { await p.evaluate(([k, at]) => { const S = game.S, R = S.r[S.hum[0]]; window._mx = window._mx || S.mx; S.mx = { k, at: S.day + at, e: S.day + at + 360, s: 1 }; R.mkc = at < 0 ? { at: S.mx.at, e: S.mx.e, g: Sim.MKE[k].g, pr: .53 } : undefined; window.dispatchEvent(new Event('resize')); }, [k, at]); await tab(p, t); await check(p, `market-${k}${at > 0 ? '' : ' идёт'} @${tag}`, '#panel'); } await p.evaluate(() => { game.S.mx = window._mx; delete window._mx; delete game.S.r[game.S.hum[0]].mkc; }); }

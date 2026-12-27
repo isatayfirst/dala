@@ -352,16 +352,10 @@
   const cd = (at, i, n, pr, d, x = '', c = '') => `<button class="cd ${c}" ${at}>${ic(i)}<b>${n}</b><span class="pr">${pr}</span><small>${d}</small>${x}</button>`;
   const kv = (a, b, c = '') => `<div class="kv"><span class="mut">${a}</span><b class="${c}">${b}</b></div>`;
   const empty = (i, t) => `<p class="none">${ic(i)}<span>${t}</span></p>`;
-  const ADV = [['Строю сам', 'Решаешь всё сам'], ['Поровну', 'Всего понемногу'], ['Деньги', 'Доход области'], ['Люди', 'Быт и жильё'], ['Армия', 'Базы и бригады']];
   const P = {
     region() {
       if (!R.alive) return R.low ? lowPanel() : watchPanel();
-      const f = R.f, ak = DATA.akimRows(me, Sim.iso(S), R.akim), mods = Object.entries(R.m).filter(([, v]) => Math.abs(v) > .004);
-      return [R.n, bx('about', esc(DATA.regions[me].trait), `<p title="${esc(DATA.regions[me].td)}">${esc(DATA.regions[me].td)}</p><div>${ak.map(a => kv(`Аким${ak.length > 1 ? ', ' + (a[0] === 'Область' ? 'область' : a[0]) : ''}`, esc(a[1]))).join('')}</div>`)
-        + bx('mods', 'Что действует', `<div class="chips">${Sim.liar(S, me) ? `<span class="bad" title="Мы разорвали перемирие без откупа: мириться с нами соглашаются труднее">Мы нарушили слово, до ${dt(dayIso(R.word))}</span>` : ''}${Sim.unknown(S, me) ? `<span class="bad" title="Доход, наука и влияние −25%, пока область не признали соседи или прежняя область не подписала мир">Нас признали ${Sim.recogs(S, me)} из ${Sim.recogNeed(S, me)}, доход −25%</span>` : ''}${R.tm.slice(0, 4).map(t => `<span class="tm ${cls(t.v)}" title="Временно">${DATA.fmtMod(t.k, t.v)}, ${t.e - S.day} дн.</span>`).join('')}${mods.map(([k, v]) => `<span class="${cls(v)}">${DATA.fmtMod(k, v)}</span>`).join('') || (R.tm.length ? '' : '<span>Пока ничего</span>')}</div>`)
-        + bx('laws', 'Законы', Object.entries(DATA.policies).map(([k, p]) => `<div class="law"><b>${p.n}</b>${p.o.map((o, i) => cho(`data-a="pol" data-k="${k}" data-v="${i}"`, R.pol[k] === i, o[0], modT(o[1]) || 'Без изменений', R.pol[k] !== i && (R.cd['pol' + k] || 0) > S.day)).join('')}</div>`).join(''))
-        + bx('adv', 'Советник по стройке', `<div class="chs">${ADV.map(([n, d], v) => cho(`data-a="adv" data-v="${v}"`, R.adv === v, n, d)).join('')}</div><p class="note">${R.adv ? 'Советник тратит лишние деньги, 60 млрд ₸ не трогает. В войну набирает бригады, в мирное время держит гарнизон.' : 'Если экономика утомит, поручи её советнику.'}</p>`),
-        [['Население', popT(f.pop)], ['Районов', f.n]]];
+      return Akimat.panel();
     },
     // состояние всех районов; действия — в карточке района справа
     way() { // путь от района к области
@@ -851,9 +845,9 @@
   }
   const homeMap = () => { if (preY !== cfg.y) stageMap(cfg.y, cfg.diff); };
   Net.attach({ repaint: () => { if (screen === 'game') paint(1); }, relayout, phone, calm, morph, say, showNet, remote, toStart, turn, table, roomDraw, stageMap, yearNow: () => preY, homeMap, lots, infoRand, infoRegion, infoWay, posterHtml, posterVal, wayOptions, regionOptions, plural });
-  const kit = { get who() { return who; }, set who(v) { who = v; }, offers: () => myOffers(), requests: () => dpReq(), ofTitle: o => ofTitle(o), ofText: o => ofText(o), ofBtns: o => ofBtns(o), stat, brief, land1() { if (phone()) sel = null, View.st.sel = null; paint(1); }, get S() { return S; }, get R() { return R; }, get me() { return me; }, get tab() { return tab; }, set tab(v) { tab = v; }, get place() { return place; }, set place(v) { setPlace(v); }, pgs, go, paint, say, esc, sw, ic, bx, cho, kv, bar, met, pager, pages, plural, n0, n1, n2, pc, sg, popT, empty, up1, low, modT, fxT, spT, phone, dt, dayIso, TACT, GN, cls, CON, coQ, snd: SND.mv,
+  const kit = { get who() { return who; }, set who(v) { who = v; }, offers: () => myOffers(), requests: () => dpReq(), ofTitle: o => ofTitle(o), ofText: o => ofText(o), ofBtns: o => ofBtns(o), stat, brief, land1() { if (phone()) sel = null, View.st.sel = null; paint(1); }, get S() { return S; }, get R() { return R; }, get me() { return me; }, get tab() { return tab; }, set tab(v) { tab = v; }, get place() { return place; }, set place(v) { setPlace(v); }, pgs, go, paint, say, esc, sw, ic, bx, cho, kv, bar, met, pager, pages, plural, n0, n1, n2, pc, sg, popT, empty, up1, low, modT, fxT, spT, phone, modalOn, dt, dayIso, TACT, GN, cls, CON, coQ, snd: SND.mv,
     army, ordSeg, enemies: () => Sim.enemies(S, me), hide() { tab = null; }, land() { sel = null; View.st.sel = null; setPlace(null); if (phone()) tab = null; $('tip').hidden = true; tipAt = null; }, clear() { Orders.off(); modalOff(); setPlace(null); tab = null; sel = null; View.st.sel = null; View.st.units.clear(); $('tip').hidden = true; tipAt = null; }, show(p) { tab = 'army'; pgs.army = p; }, sel(d) { sel = d; View.st.sel = d; View.touch(); paint(1); }, mode(v) { A.mode({ v }); } };
-  for (const M of [Front, Orders, Goals, BuildMap, News, Market, Desk, Lab, Grow, Wire]) { M.attach(kit); Object.assign(A, M.A); }
+  for (const M of [Front, Orders, Goals, BuildMap, News, Market, Desk, Lab, Grow, Wire, Akimat]) { M.attach(kit); Object.assign(A, M.A); }
   Ending.attach({ get me() { return me; }, esc, ic, n0, n1, plural, dt });
   Howto.attach({ turn, table, phone, popT, ic, showNet, toStart, yearMap(y) { if (preY !== y) stageMap(y, cfg.diff); } });
   Pages.attach({ morph, turn, say, homeMap, relayout, ic, phone, showNet, toStart, autosave, setOpt, opt: () => opt, resume: () => load('auto') });
