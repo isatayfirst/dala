@@ -2,7 +2,7 @@
 // поэтому в игре по сети каждый видит свои итоги, а сервер ничего нового не присылает. Время не останавливают.
 const Yearly = (() => {
   const SHOW = 40000, MAJOR = /^(Война|Восстание)!|присоединена|Победа|проект «Будущее»|новую область|независимост/;
-  let base = null, data = null, until = 0, seen = -1;
+  let base = null, data = null, until = 0, seen = -1, past = null; // past: итоги прошедших лет для раздела «Лента»
   const year = S => +Sim.iso(S).slice(0, 4);
   function snap(S, me) {
     const R = S.r[me], f = R.f || {}, al = Sim.alive(S);
@@ -28,20 +28,21 @@ const Yearly = (() => {
       a, z, place: at(is, me) + 1, was: at(was, me) + 1, of: is.length,
       up: both.filter(r => at(was, r) > at(was, me) && at(is, r) < at(is, me)), // были позади, стали впереди
       down: both.filter(r => at(was, r) < at(was, me) && at(is, r) > at(is, me)),
-      ev: base.ev.slice().sort((x, y) => y.w - x.w || y.d - x.d).slice(0, 3).sort((x, y) => x.d - y.d)
+      ev: base.ev.slice().sort((x, y) => y.w - x.w || y.d - x.d).slice(0, 5).sort((x, y) => x.d - y.d),
+      top: [...is.slice(0, 5).map((r, i) => [r, i + 1]), ...(at(is, me) >= 5 ? [[me, at(is, me) + 1]] : [])]
     };
   }
   function tick(S, me, on) {
     const R = S.r[me]; if (!R || !R.alive || !R.f) return;
-    if (!base || base.me !== me || base.y > year(S)) { base = S.yb && S.yb.me === me && S.yb.y === year(S) ? S.yb : snap(S, me); data = null; seen = -1; }
+    if (!base || base.me !== me || base.y > year(S)) { past = S.yh && S.yh.me === me ? S.yh.l.filter(d => d.y < year(S)) : []; base = S.yb && S.yb.me === me && S.yb.y === year(S) ? S.yb : snap(S, me); data = null; seen = -1; }
     if (S.day === seen) return; seen = S.day;
     if (year(S) !== base.y) {
       const jan = Math.round((Date.UTC(base.y, 0, 1) - Date.UTC(S.y0, 0, 1)) / 864e5), next = Math.round((Date.UTC(base.y + 1, 0, 1) - Date.UTC(S.y0, 0, 1)) / 864e5);
       base.ev = base.ev.filter(e => e.d < next); collect(S, me); base.ev = base.ev.filter(e => e.d < next);
-      if (on && year(S) === base.y + 1) { data = sum(S, me, Math.max(0, jan)); until = performance.now() + SHOW; }
+      if (year(S) === base.y + 1) { const d = sum(S, me, Math.max(0, jan)); past = [...past.filter(x => x.y !== d.y), d].slice(-50); if (on) { data = d; until = performance.now() + SHOW; } }
       base = snap(S, me);
     } else collect(S, me);
-    S.yb = base; // сохраняется вместе с партией
+    S.yb = base; S.yh = { me, l: past }; // сохраняется вместе с партией
   }
   // h — помощники интерфейса: числа, названия областей и даты
   function card(S, h) {
@@ -55,10 +56,12 @@ const Yearly = (() => {
       <p>Место <b>${d.place}</b> из ${d.of}${d.was !== d.place ? ` <span class="${d.place < d.was ? 'good' : 'bad'}">(было ${d.was})</span>` : ''}</p>
       ${rows.length ? `<p class="ych">${rows.map(r => `<span>${r.n} <b class="${r.v > 0 ? 'good' : 'bad'}">${r.v > 0 ? '+' : '−'}${r.f(Math.abs(r.v))}</b></span>`).join('')}</p>` : ''}
       ${d.up.length ? `<p class="bad">Обошли нас: ${names(d.up)}</p>` : ''}${d.down.length ? `<p class="good">Мы обошли: ${names(d.down)}</p>` : ''}
-      ${d.ev.length ? `<ul>${d.ev.map(e => `<li>${h.esc(e.t)}</li>`).join('')}</ul>` : ''}
-      <div class="row"><button class="b s" data-a="yearoff">Не показывать итоги</button></div></div>`;
+      ${d.ev.length ? `<ul>${d.ev.slice().sort((a, b) => b.w - a.w).slice(0, 3).sort((a, b) => a.d - b.d).map(e => `<li>${h.esc(e.t)}</li>`).join('')}</ul>` : ''}
+      <div class="row"><button class="b s p" data-a="yearopen">Подробнее в ленте</button><button class="b s" data-a="yearoff">Не показывать итоги</button></div></div>`;
   }
-  return { tick, card, close() { data = null; }, reset() { base = null; data = null; seen = -1; } };
+  // идущий год: от снимка на начало года до сегодняшнего дня
+  const current = (S, me) => { const R = S.r[me]; if (!base || base.me !== me || !R || !R.alive || !R.f) return null; collect(S, me); return sum(S, me, base.from); };
+  return { tick, card, current, history: () => past || [], close() { data = null; }, reset() { base = null; data = null; seen = -1; past = null; } };
 })();
 
 // Первые десять минут: по одной карточке в углу карты. Шаг закрывается сам, когда дело сделано; любой можно пропустить.

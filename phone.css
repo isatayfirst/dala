@@ -56,7 +56,7 @@ div.go{position:fixed;left:0;right:0;bottom:0;padding:.75rem 1rem calc(.75rem + 
   #top{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:1fr}#me{max-width:7rem;font-size:.7rem;padding:0 .5rem}#res{grid-area:1/2;grid-template-columns:repeat(11,minmax(0,1fr));padding:0 0 .3rem}.rs{flex-direction:column;justify-content:center;gap:0}.rs .i{width:.85rem;height:.85rem}.rs b{font-size:.72rem}.rs small{display:none}#time{grid-area:1/3}#time button{width:2.2rem}#date{font-size:.66rem;width:5.8rem}
   #tabs{top:var(--toph);right:auto;width:6.4rem;height:auto;grid-template-columns:1fr 1fr;grid-template-rows:repeat(6,1fr);padding:.2rem}#tabs button{font-size:.62rem}#tabs .i{width:1.2rem;height:1.2rem}#tabs em{right:.3rem}
   #panel{left:6.4rem;right:auto;width:54vw;top:var(--toph);bottom:0;border-radius:0}#panel dl{display:none}body:has(#panel:not([hidden])) #modes{display:none}#panel>header{flex-wrap:nowrap;padding:.2rem .4rem .2rem 1rem}#panel h2{white-space:nowrap}
-  #panel .cards{grid-template-columns:1fr 1fr}#panel[data-tab=sci] .bd,#panel[data-tab=log] .bd{grid-template-columns:1fr 1fr}
+  #panel .cards{grid-template-columns:1fr 1fr}#panel[data-tab=sci] .bd{grid-template-columns:1fr 1fr}
   #card{left:auto;right:.4rem;width:21rem;top:calc(var(--toph) + .4rem);bottom:.4rem;max-height:none}#modes{left:auto;top:auto;bottom:.4rem}#modes button{padding:.2rem .5rem}#guide{left:6.9rem;right:auto;bottom:3rem}#feed{left:auto;width:19rem;bottom:3rem}body:has(#modes :is(.leg,.legb)) #feed{bottom:5.2rem}#army{left:6.9rem;bottom:3rem}
   .tiles{grid-template-columns:repeat(4,1fr)}.tiles .tile,.tiles .p,.tiles .r{grid-column:auto;height:4rem!important}.slots{grid-template-columns:repeat(3,1fr)}.sv p :is(b,small){display:block!important}.sv small{margin:0}
   #modal.docked{place-items:stretch end;top:var(--toph)}#modal.docked .mo{width:50vw;height:100%;border-radius:0}
@@ -126,3 +126,5 @@ body:has(#army:not([hidden]) .bpal) #modes :is(.leg,.legb){display:none}
 @media(orientation:portrait){#army:has(.bpal) .bpal{margin-right:2.2rem}}
 #panel .cards:has(>.of1){grid-template-columns:1fr}#panel .of{min-height:2.3rem}
 @media(max-width:380px){.menu .tile b{font-size:.74rem}}
+
+@media(max-width:860px),(max-height:500px){.nwb{grid-template-columns:1fr}.nwl button{padding:.35rem .45rem}.nwl b{font-size:.82rem}}
