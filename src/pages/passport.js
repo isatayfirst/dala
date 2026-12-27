@@ -173,5 +173,6 @@ const Passport = (() => {
     if (e.code === 'KeyN') { e.preventDefault(); fresh(q('.cv.blank')); }
     else if (arrow) { const l = Profiles.list(), i = l.findIndex(p => p.id === Profiles.current().id), p = l[(i + arrow + l.length) % l.length]; if (l.length > 1) { e.preventDefault(); take(q(`.cv[data-v="${p.id}"]`)); } }
   });
-  return { attach(x) { ui = x; }, open, share, card, mini };
+  const own = p => book(p, undefined, true); // своё удостоверение целиком, посреди партии
+  return { attach(x) { ui = x; }, open, share, card, own, face, mini };
 })();

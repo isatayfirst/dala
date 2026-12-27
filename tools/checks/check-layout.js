@@ -8,7 +8,7 @@ const SIZES = [[1280, 720], [1366, 650], [1536, 730], [1920, 945], [1920, 1080]]
 
 // что видно плохо внутри root
 function look(root) {
-  const bad = new Set(), name = e => ((e.closest('.bx') || e).getAttribute('class') || '').replace('bx ', '') + ': ' + e.textContent.trim().slice(0, 32), box = 'button,.bx,.co,.gd,.it,.wy,.nb,.kv,li,.mo,#panel,#card,#top';
+  const bad = new Set(), name = e => ((e.closest('.bx') || e).getAttribute('class') || '').replace('bx ', '') + ': ' + e.textContent.trim().slice(0, 32), box = 'button,.bx,.co,.gd,.it,.wy,.nb,.kv,li,.mo,.khall,.kyard,.stele,.ksqr,#panel,#card,#top';
   for (const top of document.querySelectorAll(root)) {
     if (top.hidden) continue; const W = document.createTreeWalker(top, 4); let n;
     while ((n = W.nextNode())) { // каждая строка текста должна помещаться во все рамки вокруг неё
@@ -33,6 +33,7 @@ function look(root) {
     for (const [width, height] of SIZES) {
       await p.setViewportSize({ width, height }); await p.waitForTimeout(80);
       for (const t of TABS) { if (!await p.evaluate(t => !!document.querySelector(`#tabs [data-v=${t}]`), t)) continue; await tab(p, t); if (t === 'focus') for (const v of ['e', 'own']) { await p.evaluate(v => { const b = [...document.querySelectorAll('.ftabs button')]; (v === 'own' ? b[b.length - 1] : b[0]).click(); }, v); await check(p, `focus-${v} @${tag}`, '#panel,#top'); } else await check(p, `${t} @${tag}`, '#panel,#top');
+        if (t === 'region' && await p.evaluate(() => { const R = game.S.r[game.S.hum[0]], b = document.querySelector('#panel .khall'); if (b) for (const k of Object.keys(DATA.policies)) R.cd['pol' + k] = game.S.day + 90; return !!b; })) { await tab(p, 'region'); await check(p, `region-законы ждут @${tag}`, '#panel'); }
         const hit = q => p.evaluate(q => { const b = document.querySelector(q); if (b) b.click(); return !!b; }, q);
         if (t === 'market') { for (const v of ['my', 'hum', 'ai', 'all']) if (await hit(`#panel [data-a=cof][data-v=${v}]`)) for (let n = 0; n < 11; n++) { await check(p, `market-${v} @${tag}`, '#panel'); if (!await p.evaluate(() => { const b = document.querySelector('#panel [data-a=copage][data-v="1"]'); if (b.disabled) return false; b.click(); return true; })) break; } await hit('#panel [data-a=coregs]'); await check(p, `market-области @${tag}`, '#panel'); await hit('#panel [data-a=coregs]'); await hit('#panel [data-a=cof][data-v=free]'); }
         if (['army', 'build', 'dip', 'win', 'log'].includes(t)) for (const v of await p.evaluate(() => [...document.querySelectorAll('.pgs button')].map(b => b.dataset.v))) { await hit(`.pgs [data-v=${v}]`); await check(p, `${t}-${v} @${tag}`, '#panel'); } await hit('.pgs [data-v=over]'); if (t === 'sci' && await hit('#panel [data-t=sci][data-v=doc]')) { await check(p, `sci-пути @${tag}`, '#panel'); await hit('#panel [data-t=sci][data-v=res]'); }
