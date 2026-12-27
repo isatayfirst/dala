@@ -158,9 +158,9 @@ const AI = (() => {
     if (S.day < D.peace || en.length || R.infl < 45 || R.lord || R.happy < 38 || R.money < 20 || R.f.loy < (S.diff === 3 ? 50 : 62)) return;
     const my = X.blocStr(S, id); let best = null, bs = 0;
     for (const b of nb) {
-      if (X.ally(S, id, b) || S.r[b].lord === id || X.locked(S, id, b) || X.pact(S, id, b) || X.truce(S, id, b) || X.rel(S, id, b) > (b === R.rival ? 25 : 10) + Math.min(30, S.day / 365)) continue;
+      if (Neigh.mind(S, id, b) >= Neigh.KIND || X.ally(S, id, b) || S.r[b].lord === id || X.locked(S, id, b) || X.pact(S, id, b) || X.truce(S, id, b) || X.rel(S, id, b) > (b === R.rival ? 25 : 10) + Math.min(30, S.day / 365)) continue;
       const q = my / Math.max(15, X.blocStr(S, b)), hum = X.isHum(S, b), need = 1.42 - D.aggr * .12 - R.ai.aggr * .2 - Math.min(.35, S.day / 365 * .015); if (q < need) continue;
-      let s = (q - need + .25) * (1 + X.enemies(S, b).length * .6) * (1 - X.rel(S, id, b) / 120) * Math.sqrt(X.regVal(S, b) / 40); if (hum) { if (S.day < D.calm) continue; s *= D.hum; } if (b === lead) s *= 1.5; if (b === R.rival) s *= 1.6; const wu = X.unitsOf(S, b); if (S.r[b].exh > 6 || wu.length && wu.reduce((a, u) => a + u.s, 0) / wu.length < 65) s *= 1.5; /* ослаблен войной */ if (s > bs) { bs = s; best = b; }
+      let s = (q - need + .25) * (1 + X.enemies(S, b).length * .6) * (1 - X.rel(S, id, b) / 120) * Math.sqrt(X.regVal(S, b) / 40); if (hum) { if (S.day < D.calm) continue; s *= D.hum; } s *= 1 - Neigh.mind(S, id, b) / 60; /* помнит добро и обиду */ if (b === lead) s *= 1.5; if (b === R.rival) s *= 1.6; const wu = X.unitsOf(S, b); if (S.r[b].exh > 6 || wu.length && wu.reduce((a, u) => a + u.s, 0) / wu.length < 65) s *= 1.5; /* ослаблен войной */ if (s > bs) { bs = s; best = b; }
     }
     if (best && rnd(S) < Math.min(.4, bs * .04 * D.aggr * (.4 + R.ai.aggr))) go('war', best);
   }
