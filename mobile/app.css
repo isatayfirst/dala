@@ -1,0 +1,27 @@
+/* Приложение: телефон всегда лежит боком. Карта в середине, разделы двумя столбцами под большими пальцами, ресурсы сверху.
+   Подключается последним, поверх phone.css; правила сайта не трогает. */
+:root{--rail:4.4rem}
+button,select,input[type=range]{touch-action:manipulation}
+/* шапка */
+#me{width:var(--rail);max-width:none!important;flex:none;font-size:.68rem!important;padding:0 .2rem!important;text-align:center;justify-content:center;white-space:normal!important;line-height:1.1;overflow-wrap:anywhere}
+.rs{padding:0!important}.rs .i{width:1rem!important;height:1rem!important}.rs b{font-size:.8rem!important}.rs small.up,.rs small.dn{display:block!important;position:absolute;right:.1rem;top:.3rem;margin:0}
+#time button{width:2.6rem!important}#date{width:5.9rem!important;font-size:.72rem!important}
+/* разделы: слева и справа */
+#tabs{left:0!important;right:0!important;top:var(--toph)!important;bottom:0;width:auto!important;height:auto!important;padding:0!important;background:none;pointer-events:none;display:grid;grid-template-columns:var(--rail) 1fr var(--rail)!important;grid-template-rows:repeat(60,minmax(0,1fr))!important;gap:0!important}
+#tabs::before,#tabs::after{content:"";background:var(--pan);grid-row:1/-1}#tabs::before{grid-column:1}#tabs::after{grid-column:3}
+#tabs button{pointer-events:auto;margin:.12rem .2rem;font-size:.7rem!important;gap:.2rem!important}#tabs .i{width:1.55rem!important;height:1.55rem!important}#tabs em{right:.55rem!important;top:.3rem!important}#tabs em.cnt{right:.3rem!important}
+/* раздел открывается у своей кнопки */
+#panel{left:var(--rail);width:min(34rem,58vw)!important}#panel.rt{left:auto;right:var(--rail)}#panel.rt[hidden]{translate:1.6rem 0}
+@starting-style{#panel.rt{translate:1.6rem 0}}
+#panel>header{min-height:2.7rem}#panel>header .x,#card>header .x{min-width:2.9rem;min-height:2.6rem}
+#panel[data-tab=log]{left:var(--rail)!important;right:var(--rail)!important;width:auto!important}
+#panel .bd,#card .bd,.solo,.mo .bd{scrollbar-width:none}
+#card{right:calc(var(--rail) + .4rem)!important;width:20rem!important}
+#modes{right:calc(var(--rail) + .4rem)!important}#modes button{min-height:2.4rem}
+#guide{left:calc(var(--rail) + .4rem)!important;bottom:3.4rem!important}#army{left:calc(var(--rail) + .4rem)!important;right:calc(var(--rail) + .4rem)!important;bottom:3.4rem!important}
+#feed{right:calc(var(--rail) + .4rem)!important;bottom:3.4rem!important}
+#modal.docked{right:var(--rail)}
+/* главная: пять кнопок без мультиплеера */
+.menu{grid-template-columns:repeat(6,1fr)!important}.menu .tile{grid-column:span 2}.menu .tile:nth-child(-n+2){grid-column:span 3}.menu .tile small{display:block!important}.menu .tile b{font-size:.8rem!important}
+.hnd{display:grid;grid-template-columns:1fr 1fr;gap:0 1.6rem}.hnd .kv{font-size:.9rem;gap:.8rem}
+#me{font-size:.56rem!important;letter-spacing:-.02em;overflow-wrap:normal}

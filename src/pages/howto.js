@@ -44,7 +44,7 @@ const Howto = (() => {
       peace: `<h2>Миром</h2><p>Ни одной войны и договор или союз с каждой областью. Людям живётся хорошо, воздух чистый. Так нужно прожить три года, но не раньше десятого года игры.</p><div class="cnt" data-e="calm"><b>0</b><span>договоров из ${n - 1}</span></div><ul class="chk"><li>Быт от 70</li><li>Экология от 45</li></ul>${years('peaceY', 'Прожить три года')}`,
       sci: `<h2>Наукой</h2><p>Изучи все пять наук до последнего шага, потом запусти проект «Будущее» за 600 млрд ₸. Когда он закончится, партия твоя.</p><div class="tch5" data-e="tech">${Object.values(DATA.tech).map(t => `<div><span>${t.n}</span><i></i><i></i><i></i><i></i><i></i></div>`).join('')}</div>${meter('proj', 'Проект «Будущее»', '100%', '')}`,
       keys: `<h2>${ui.phone() ? 'Управление' : 'Всё под рукой'}</h2>${ui.phone() ? hands() : `<div class="kx" aria-live="polite"><p>Нажми любую светлую клавишу на своей клавиатуре.</p></div>${board()}`}`,
-      end: `<h2>Степь ждёт</h2><div class="acts"><button class="b p" data-h="play">Играть</button><button class="b" data-h="multi">С друзьями</button></div><small class="src">${SRC}</small>`
+      end: `<h2>Степь ждёт</h2><div class="acts"><button class="b p" data-h="play">Играть</button>${document.documentElement.classList.contains('app') ? '' : '<button class="b" data-h="multi">С друзьями</button>'}</div><small class="src">${SRC}</small>`
     };
   }
   const SIDE = { all: 'mid', pick: 'left', war: 'right', money: 'left', peace: 'right', sci: 'left', keys: 'full', end: 'low' };

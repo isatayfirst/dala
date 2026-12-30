@@ -89,7 +89,7 @@ const Sound = (() => {
   }
 
   // ---------- музыка ----------
-  let tracks = [], el = null, cur = null, mood = 'menu', recent = [], ducked = 0, fading = 0, failed = 0, held = false; // held — музыку остановил сам игрок
+  let asleep = false, tracks = [], el = null, cur = null, mood = 'menu', recent = [], ducked = 0, fading = 0, failed = 0, held = false; // held — музыку остановил сам игрок
   const past = []; // что играло до этой мелодии, для кнопки «предыдущая»
   const broken = new Set(); // файл не загрузился (например, главной темы нет на сайте): больше его не берём
   // menu — главное меню: только главная тема; в партии peace/war — классика своего настроения и рок (mood: any), по выбору игрока
@@ -118,7 +118,7 @@ const Sound = (() => {
     tell();
   }
   function tickVolume() {
-    if (!el) return;
+    if (!el || asleep) return;
     if (cfg.muted || !cfg.music) { if (!el.paused) el.pause(); return; }
     if (held) { if (!el.paused) { el.volume = clamp(el.volume - .06); if (!el.volume) el.pause(); } return; }
     if (!cur) return next();
@@ -158,6 +158,7 @@ const Sound = (() => {
   addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled) return; play(b.dataset.a === 'tab' ? 'tab' : 'click'); }, true);
 
   return {
+    sleep(v) { asleep = v; if (v && el) el.pause(); if (ac) v ? ac.suspend() : ac.resume(); }, // приложение свернули или вернули
     play, setMood, next: () => { held = false; next(true); }, prev, toggle,
     now: () => ({ title: cur ? cur.title : '', composer: cur ? cur.composer : '', on: !!cur && on() && !held, at: el && el.currentTime || 0, len: el && isFinite(el.duration) && el.duration || 0 }),
     settings: () => ({ ...cfg }),

@@ -119,7 +119,7 @@ async function build() {
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
   renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; let shade = true; // тени пересчитываются, только когда что-то сдвинулось: иначе наезд камеры каждый кадр рисует страну дважды
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const aniso = renderer.capabilities.getMaxAnisotropy(), phone = matchMedia('(max-width:860px),(max-height:500px)').matches;
+  const aniso = renderer.capabilities.getMaxAnisotropy(), phone = document.documentElement.classList.contains('app') || matchMedia('(max-width:860px),(max-height:500px)').matches;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 20000);
   scene.background = new THREE.Color('#2b2119'); scene.fog = new THREE.Fog('#2b2119', 4000, 9000);
 

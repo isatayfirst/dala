@@ -2,7 +2,7 @@
 const Pages = (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  let ui = null;
+  let ui = null; const APP = document.documentElement.classList.contains('app');
   const bx = (c, t, b, x = '') => `<section class="bx ${c}">${t ? `<h3>${t}${x ? `<span>${x}</span>` : ''}</h3>` : ''}${b}</section>`;
   const page = (title, body, c = '') => `<header class="ph"><button class="back" data-m="home" data-back>← <span>Главное меню</span> <kbd>Esc</kbd></button><h2 class="nt">${title}</h2></header><div class="body ${c}">${body}</div>`;
   const show = (name, html) => { ui.showNet(); Net.show(name, html); };
@@ -14,7 +14,7 @@ const Pages = (() => {
     if (typeof Sound !== 'undefined') Sound.setMood('menu');
     ui.homeMap();
     const me = Profiles.current(), sv = ui.autosave();
-    const items = [['resume', 'play', 'Продолжить', sv ? esc(sv) : 'Сохранений нет', !sv], ['single', 'region', 'Одиночная игра', 'Ты против ИИ'], ['multi', 'users', 'Мультиплеер', 'Игра с друзьями'], ['profile', 'user', 'Профиль', me ? `<i class="dot" style="--c:${me.col}"></i>${esc(me.name)}` : 'Получить удостоверение'], ['settings', 'gear', 'Настройки', 'Звук, экран, игра'], ['help', 'help', 'Как играть', 'Победа и клавиши']];
+    const items = [['resume', 'play', 'Продолжить', sv ? esc(sv) : 'Сохранений нет', !sv], ['single', 'region', 'Одиночная игра', 'Ты против ИИ'], ['multi', 'users', 'Мультиплеер', 'Игра с друзьями'], ['profile', 'user', 'Профиль', me ? `<i class="dot" style="--c:${me.col}"></i>${esc(me.name)}` : 'Получить удостоверение'], ['settings', 'gear', 'Настройки', 'Звук, экран, игра'], ['help', 'help', 'Как играть', APP ? 'Победа и жесты' : 'Победа и клавиши']].filter(x => !APP || x[0] !== 'multi');
     show('home', `<div class="hero"><h1>Дала</h1><p class="sub">Битва областей</p><div class="orn"></div><p class="lead">Возьми свою область и объедини степь: войной, деньгами, миром или наукой.</p></div>
       <nav class="menu">${items.map(([k, i, t, d, off], n) => `<button class="tile" data-m="${k}" ${off ? 'disabled' : ''}><kbd>${n + 1}</kbd>${ui.ic(i)}<b>${t}</b><small>${d}</small></button>`).join('')}</nav>`);
     $('net').className = 'home'; ui.relayout(); const first = $('net').querySelector('.tile:not([disabled])'); if (first && !ui.phone()) first.focus({ preventScroll: true });
@@ -49,12 +49,12 @@ const Pages = (() => {
     const part = (t, b) => `<section><h3>${t}</h3>${b}</section>`;
     return page('Настройки', `<div class="opts">${part('Звук', flip('Звук', 'Музыка и эффекты сразу.', 'data-m="sound"', !S.muted)
       + (A.hasRock() ? row('Стиль музыки', 'Что играет в партии. Рок — твои записи из папки music.', seg('Стиль музыки', 'data-m="style"', S.style, [['classic', 'Классика'], ['rock', 'Рок'], ['all', 'Всё']]), 'wide') : '') + vol('music', 'Громкость музыки', 'Музыка в партии и тема в меню.') + vol('sfx', 'Громкость эффектов', 'Домбра, барабаны, нажатия кнопок.')
-      + row('Мелодия', song ? esc(song) : 'Сейчас ничего не играет.', `<button class="b" data-m="next" ${song ? '' : 'disabled'}>Другая мелодия</button>`, 'wide'))}${part('Экран и карта', (full.can() ? flip('Полный экран', 'Игра без вкладок и рамок браузера.', 'data-m="full"', full.on()) : '')
+      + row('Мелодия', song ? esc(song) : 'Сейчас ничего не играет.', `<button class="b" data-m="next" ${song ? '' : 'disabled'}>Другая мелодия</button>`, 'wide'))}${part('Экран и карта', (full.can() && !APP ? flip('Полный экран', 'Игра без вкладок и рамок браузера.', 'data-m="full"', full.on()) : '')
       + opt('g3d', 'Объёмная карта', 'Здания и фигурки в 3D. На слабом компьютере лучше выключить.') + opt('anim', 'Анимация', 'Плавные перелёты карты, смена страниц, мигание боёв.'))}${part('Игра', opt('guide', 'Обучение и подсказки', 'Карточка в углу карты: что сделать дальше.')
       + opt('year', 'Итоги года', 'В январе: что выросло, кто обошёл, что случилось. Игру не останавливает.')
       + row('Скорость на старте', 'С ней пойдёт время, когда снимешь паузу в начале партии.', seg('Скорость на старте', 'data-m="opt" data-k="spd"', o.spd, [1, 2, 3, 4, 5].map(n => [n, n])), 'wide')
-      + row('Меню в партии', 'Верхняя полоса и разделы на ноутбуке.', seg('Меню в партии', 'data-m="opt" data-k="menu"', o.menu, [[0, 'Обычное'], [1, 'Острова'], [2, 'Снизу'], [3, 'Минимум']]), 'wide')
-      + row('Главная страница', 'Как стоят кнопки на ноутбуке.', seg('Главная страница', 'data-m="opt" data-k="home"', o.home, [[0, 'Плитки'], [1, 'Столбец'], [2, 'Полоса']]), 'wide')
+      + (APP ? '' : row('Меню в партии', 'Верхняя полоса и разделы на ноутбуке.', seg('Меню в партии', 'data-m="opt" data-k="menu"', o.menu, [[0, 'Обычное'], [1, 'Острова'], [2, 'Снизу'], [3, 'Минимум']]), 'wide')
+      + row('Главная страница', 'Как стоят кнопки на ноутбуке.', seg('Главная страница', 'data-m="opt" data-k="home"', o.home, [[0, 'Плитки'], [1, 'Столбец'], [2, 'Полоса']]), 'wide'))
       + opt('ev', 'Окна событий', 'Выкл: события не прерывают игру, а два месяца ждут в запросах.')
       + opt('stop', 'Пауза на предложениях', 'Время встаёт и тогда, когда сосед что-то предлагает.'))}</div>`);
   }
