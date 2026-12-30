@@ -18,10 +18,16 @@ button,select,input[type=range]{touch-action:manipulation}
 #panel .bd,#card .bd,.solo,.mo .bd{scrollbar-width:none}
 #card{right:calc(var(--rail) + .4rem)!important;width:20rem!important}
 #modes{right:calc(var(--rail) + .4rem)!important}#modes button{min-height:2.4rem}
-#guide{left:calc(var(--rail) + .4rem)!important;bottom:3.4rem!important}#army{left:calc(var(--rail) + .4rem)!important;right:calc(var(--rail) + .4rem)!important;bottom:3.4rem!important}
-#feed{right:calc(var(--rail) + .4rem)!important;bottom:3.4rem!important}
+#guide{left:calc(var(--rail) + .4rem)!important;bottom:3.4rem!important}#army{left:calc(var(--rail) + .4rem)!important;right:auto!important;width:fit-content;max-width:calc(100% - 2*var(--rail) - .8rem);bottom:3.4rem!important}
+#feed{right:calc(var(--rail) + .4rem)!important;bottom:3.4rem}
 #modal.docked{right:var(--rail)}
 /* главная: пять кнопок без мультиплеера */
 .menu{grid-template-columns:repeat(6,1fr)!important}.menu .tile{grid-column:span 2}.menu .tile:nth-child(-n+2){grid-column:span 3}.menu .tile small{display:block!important}.menu .tile b{font-size:.8rem!important}
 .hnd{display:grid;grid-template-columns:1fr 1fr;gap:0 1.6rem}.hnd .kv{font-size:.9rem;gap:.8rem}
 #me{font-size:.56rem!important;letter-spacing:-.02em;overflow-wrap:normal}
+#tabs button[data-long]{font-size:.56rem!important}
+#panel .wy2>b{min-width:0;font-size:.74rem;overflow-wrap:anywhere}#panel .wy2>strong{font-size:.74rem;white-space:nowrap}
+/* короткая полоса приказов оставляет место новостям справа, длинная поднимает их над собой */
+body:has(#army.wide:not([hidden]) .idl) #feed{bottom:3.4rem!important}
+#army.wide:has(.idl){width:22rem}#feed{width:17rem!important}
+#feed .xtra{padding:.45rem .7rem}#feed .xtra b{font-size:.92rem!important;line-height:1.15}#feed .xtra .row{margin-top:.3rem}#feed .xtra .b{min-height:2rem;font-size:.8rem}#feed .xtra~.xtra{display:none}
